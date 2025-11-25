@@ -1,4 +1,4 @@
-import './global.css';
+import '../global.css';
 import { Navigation } from '../../components/navigation';
 
 export const metadata = {

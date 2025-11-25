@@ -4,10 +4,15 @@ import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button, useToast } from "@spmfrontend/ui-components";
 import { FcGoogle } from "react-icons/fc";
-import { PiMicrosoftOutlookLogoThin } from "react-icons/pi";
+import { useSignIn } from "@clerk/nextjs";
+import { OAuthStrategy } from "@clerk/types";
+import { PiEyeSlashLight, PiEyeLight } from "react-icons/pi";
+import { CircleCheck } from 'lucide-react';
+import { CircleX } from 'lucide-react';
 
 export default function LoginPage() {
   const router = useRouter();
+  const { signIn } = useSignIn();
   let toast;
   try {
     toast = useToast();
@@ -18,11 +23,13 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [errorEmail, setErrorEmail] = useState<string | null>(null);
   const [errorPassword, setErrorPassword] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [currentStep, setCurrentStep] = useState<
-    "signup" | "login" | "create-password"
+    "signup" | "login" | "create-password" | "verify-email"
   >("signup");
 
   const validateEmail = (v: string) => {
@@ -37,12 +44,23 @@ export default function LoginPage() {
     return null;
   };
 
-  const validatePassword = (v: string) => {
-    if (!v || v.length === 0) return "Password is required.";
+  const validatePassword = (pass: string): string | null => {
+    if (pass.length < 8) {
+      return "Password must be at least 8 characters long";
+    }
+    if (!/[A-Z]/.test(pass)) {
+      return "Password must contain at least 1 uppercase letter";
+    }
+    if (!/[0-9]/.test(pass)) {
+      return "Password must contain at least 1 number";
+    }
+    if (pass !== confirmPassword) {
+      return "Passwords do not match";
+    }
     return null;
   };
 
-  const handleEmailSubmit = async (e: React.FormEvent) => {
+  const handleVerifyEmail = async (e: React.FormEvent) => {
     e.preventDefault();
     const v = validateEmail(email);
     setErrorEmail(v);
@@ -51,23 +69,66 @@ export default function LoginPage() {
     setSubmitting(true);
     try {
       const res = await fetch(
-        `${process.env.NEXT_PUBLIC_BASE_URL}/users/signup`,
+        `${
+          process.env.NEXT_PUBLIC_SPMCORE_BASE_URL
+        }/users/email/exists?email=${email.trim()}`,
+        {
+          method: "GET",
+          headers: { "Content-Type": "application/json" },
+        }
+      );
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const msg =
+          body?.message || `Verification failed with status (${res.status})`;
+        toast.push({ message: msg, type: "error" });
+        return;
+      }
+
+      if (body.exists) {
+        toast.push({
+          message: body.message || "Account with this email already exists.",
+          type: "error",
+        });
+      } else {
+        setCurrentStep("create-password");
+      }
+    } catch (err) {
+      console.error(err);
+      toast.push({
+        message: "Unexpected error. Please try again later.",
+        type: "error",
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleCreatePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const isInvalid = validatePassword(password);
+    setErrorPassword(isInvalid);
+
+    if (isInvalid) return;
+    setSubmitting(true);
+    try {
+      const res = await fetch(
+        `${process.env.NEXT_PUBLIC_SPMCORE_BASE_URL}/users/signup`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email: email.trim() }),
+          body: JSON.stringify({ email: email.trim(), password }),
         }
       );
 
       if (!res.ok) {
-        debugger;
         const body = await res.json().catch(() => ({}));
         const msg =
           body?.message || `Signup failed with status (${res.status})`;
         toast.push({ message: msg, type: "error" });
         return;
       }
-      router.push("/create-password");
+      setCurrentStep("verify-email");
     } catch (err) {
       console.error(err);
       toast.push({
@@ -85,7 +146,7 @@ export default function LoginPage() {
     setSubmitting(true);
     try {
       const res = await fetch(
-        `${process.env.NEXT_PUBLIC_BASE_URL}/users/login`,
+        `${process.env.NEXT_PUBLIC_SPMCORE_BASE_URL}/users/login`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -115,9 +176,37 @@ export default function LoginPage() {
     }
   };
 
-  const handleSSO = (provider: "google" | "microsoft" | "xero") => {
-    toast.push({ message: `Redirecting to ${provider}...`, type: "info" });
-    window.location.href = `${process.env.NEXT_PUBLIC_BASE_URL}/auth/oauth/${provider}`;
+  const handleSSO = async (provider: "google" | "microsoft" | "xero") => {
+    try {
+      if (!signIn) return;
+      const strategy = `oauth_${provider}` as OAuthStrategy;
+
+      await signIn.authenticateWithRedirect({
+        strategy,
+        redirectUrl: "/sso-callback",
+        redirectUrlComplete: `/onboarding?query=${encodeURIComponent(
+          JSON.stringify({ is_verified: true })
+        )}`,
+      });
+    } catch (err: any) {
+      const clerkErrors = err?.errors || err?.data?.errors;
+      if (Array.isArray(clerkErrors)) {
+        const alreadySignedIn = clerkErrors.find(
+          (e: any) => e?.code === "session_exists"
+        );
+        if (alreadySignedIn) {
+          router.push(
+            `/onboarding?query=${encodeURIComponent(
+              JSON.stringify({ is_verified: true })
+            )}`
+          );
+          return;
+        }
+      }
+
+      console.error("SSO redirect unexpected error:", err);
+      toast.push({ message: "OAuth error occurred", type: "error" });
+    }
   };
 
   const handleLoginClick = () => {
@@ -136,7 +225,7 @@ export default function LoginPage() {
     setSubmitting(false);
   };
 
-  const localImagePath = "/assests/login/login-image.png";
+  const localImagePath = "/assets/login/login-image.png";
 
   return (
     <div className="min-h-screen bg-[#F6F4FF] p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -185,8 +274,8 @@ export default function LoginPage() {
         </div>
       </div>
 
-      {/* sign up panel */}
-      <div className="max-h-[96vh] p-6 shadow-lg items-center bg-white rounded-2xl flex flex-col">
+      {/* right panel */}
+      <div className="max-h-[96vh] p-6 shadow-lg items-center bg-white rounded-2xl flex flex-col overflow-scroll">
         <div className="flex items-center justify-between w-full">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-white shadow flex items-center justify-center">
@@ -211,7 +300,7 @@ export default function LoginPage() {
           </div>
         </div>
 
-        <div className="mt-12 max-w-md">
+        <div className="w-full p-16">
           <div className="text-center">
             <div className="mx-auto mb-4 flex items-center justify-center">
               {/* OUTER RING */}
@@ -224,30 +313,31 @@ export default function LoginPage() {
                       rgba(229, 231, 235, 0.48) 100%
                     )
                   `,
-                  border: "1px solid rgba(228, 229, 231, 1), rgba(228, 229, 231, 0)",
+                  border:
+                    "1px solid rgba(228, 229, 231, 1), rgba(228, 229, 231, 0)",
                 }}
               >
                 {/* INNER DISC */}
                 <div className="flex items-center justify-center rounded-full bg-white w-[55px] h-[55px] border-[1px] border-solid border-[#E2E4E9]">
-                  {/* THE PERSON ICON (no extra wrapper div) */}
-                  <svg
-                    width="32"
-                    height="32"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    xmlns="http://www.w3.org/2000/svg"
-                  >
-                    <path
-                      d="M12 12.5C14.4853 12.5 16.5 10.4853 16.5 8C16.5 5.51472 14.4853 3.5 12 3.5C9.51472 3.5 7.5 5.51472 7.5 8C7.5 10.4853 9.51472 12.5 12 12.5Z"
-                      fill="#1A1F36"
-                      opacity="0.9"
+                  {currentStep === "signup" ? (
+                    <img
+                      src="/assets/login/username.svg"
+                      alt="lock icon"
+                      className="w-6 h-6"
                     />
-                    <path
-                      d="M4 20.5C4 16.9101 7.13401 14 11 14H13C16.866 14 20 16.9101 20 20.5V21H4V20.5Z"
-                      fill="#1A1F36"
-                      opacity="0.85"
+                  ) : currentStep === "create-password" ? (
+                    <img
+                      src="/assets/login/password-lock.svg"
+                      alt="lock icon"
+                      className="w-6 h-6"
                     />
-                  </svg>
+                  ) : (
+                    <img
+                      src="/assets/login/username.svg"
+                      alt="lock icon"
+                      className="w-6 h-6"
+                    />
+                  )}
                 </div>
               </div>
             </div>
@@ -255,17 +345,22 @@ export default function LoginPage() {
             <h2 className="text-2xl font-semibold text-slate-800">
               {currentStep === "signup"
                 ? "Create Your Sole Business Account"
+                : currentStep === "create-password"
+                ? "Password Setup"
                 : "Sign in to your account"}
             </h2>
             <p className="text-slate-500 mt-2">
               {currentStep === "signup"
                 ? "Get started by submitting email address."
+                : currentStep === "create-password"
+                ? "Set up a secure password to protect your account."
                 : "Use your email and password or continue with single sign-on."}
             </p>
           </div>
 
           {currentStep === "signup" ? (
-            <form onSubmit={handleEmailSubmit} className="mt-8">
+            // signup form
+            <form onSubmit={handleVerifyEmail} className="mt-8">
               <label className="block text-sm text-slate-600 mb-2">
                 Email Address
               </label>
@@ -299,6 +394,172 @@ export default function LoginPage() {
                   className="w-full py-3 rounded-lg bg-indigo-600 text-white font-medium"
                 >
                   {submitting ? "Processing..." : "Sign Up"}
+                </button>
+              </div>
+            </form>
+          ) : currentStep === "create-password" ? (
+            // create-password form
+            <form onSubmit={handleCreatePassword} className="mt-8">
+              <div className="mb-4">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Password
+                </label>
+                <div className={`relative ${
+                    errorPassword ? "border-red-400" : "border-slate-200"
+                  }`}>
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    value={password}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      setErrorPassword(null);
+                    }}
+                    className="w-full px-4 py-3 pr-12 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition"
+                    placeholder="Enter your password"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                  >
+                    {!showPassword ? (
+                      <PiEyeSlashLight className="w-5 h-5" />
+                    ) : (
+                      <PiEyeLight className="w-5 h-5" />
+                    )}
+                  </button>
+                </div>
+
+                {errorPassword && !password && (
+                  <p className="text-sm text-red-600 mt-1">Password is required.</p>
+                )}
+
+                {password && (
+                  <div className="mt-4">
+                    {(() => {
+                      const rules = [
+                        password.length >= 8,
+                        /[A-Z]/.test(password),
+                        /[0-9]/.test(password),
+                      ];
+                      const satisfiedCount = rules.filter(Boolean).length;
+                      return (
+                        <>
+                          <div className="flex gap-2 mb-3">
+                            {[0, 1, 2].map((i) => (
+                              <div
+                                key={i}
+                                className={`h-2 flex-1 rounded-full transition-all duration-300 ${
+                                  i < satisfiedCount ? satisfiedCount == 1 ? "bg-red-500" : satisfiedCount == 2 ? "bg-orange-500" : "bg-green-500" : "bg-gray-300"
+                                }`}
+                              />
+                            ))}
+                          </div>
+
+                          {satisfiedCount === 3 ? (
+                            <p className="text-sm font-medium mb-3">
+                              Strong password. Your password is secure.
+                            </p>
+                          ) : (
+                            <p className="text-sm font-medium mb-3">
+                              Weak password. Must contain at least:
+                            </p>
+                          )}
+
+                          <ul className="space-y-2 text-sm">
+                            <li className="flex items-center gap-3">
+                              {password.length >= 8 ? (
+                                <CircleCheck className="w-5 h-5 text-white" fill="#16a34a" />
+                              ) : (
+                                <CircleX className="w-5 h-5 text-white" fill="#9ca3af" />
+                              )}
+                              <span className={password.length >= 8 ? "text-green-600" : "text-gray-500"}>
+                                At least 8 characters
+                              </span>
+                            </li>
+
+                            <li className="flex items-center gap-3">
+                              {/[A-Z]/.test(password) ? (
+                                <CircleCheck className="w-5 h-5 text-white" fill="#16a34a" />
+                              ) : (
+                                <CircleX className="w-5 h-5 text-white" fill="#9ca3af" />
+                              )}
+                              <span className={/[A-Z]/.test(password) ? "text-green-600" : "text-gray-500"}>
+                                At least 1 uppercase
+                              </span>
+                            </li>
+
+                            <li className="flex items-center gap-3">
+                              {/[0-9]/.test(password) ? (
+                                <CircleCheck className="w-5 h-5 text-white" fill="#16a34a" />
+                              ) : (
+                                <CircleX className="w-5 h-5 text-white" fill="#9ca3af" />
+                              )}
+                              <span className={/[0-9]/.test(password) ? "text-green-600" : "text-gray-500"}>
+                                At least 1 number
+                              </span>
+                            </li>
+                          </ul>
+                        </>
+                      );
+                    })()}
+                  </div>
+                )}
+              </div>
+
+              {/* Confirm Password */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Confirmation Password
+                </label>
+                <div className="relative">
+                  <input
+                    type={showConfirmPassword ? "text" : "password"}
+                    value={confirmPassword}
+                    onChange={(e) => {
+                      setConfirmPassword(e.target.value);
+                      setErrorPassword(null);
+                    }}
+                    className={`w-full px-4 py-3 pr-12 border rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 transition ${
+                      confirmPassword && password !== confirmPassword
+                        ? "border-red-500 focus:ring-red-500"
+                        : "border-gray-300"
+                    }`}
+                    placeholder="Confirm your password"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                  >
+                    {!showConfirmPassword ? (
+                      <PiEyeSlashLight className="w-5 h-5" />
+                    ) : (
+                      <PiEyeLight className="w-5 h-5" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {errorPassword && (
+                <p className="text-sm text-red-600 mt-1">{errorPassword}</p>
+              )}
+
+              <div className="flex gap-3 pt-6">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setCurrentStep("signup")}
+                  className="py-6"
+                >
+                  ← Back
+                </Button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className={`w-full py-3 rounded-lg bg-indigo-600 text-white font-medium`}
+                >
+                  {submitting ? "Creating..." : "Create Password"}
                 </button>
               </div>
             </form>
@@ -408,52 +669,63 @@ export default function LoginPage() {
                 </button>
 
                 <button
+                  onClick={() => handleSSO("xero")}
+                  className="flex items-center gap-3 justify-center border rounded-lg px-3 py-2 bg-white"
+                  type="button"
+                >
+                  <img
+                    src="/assets/login/xero.svg"
+                    alt="Microsoft"
+                    className="w-5 h-5"
+                  />
+                  <span className="text-sm">Continue with Xero</span>
+                </button>
+
+                <button
                   onClick={() => handleSSO("microsoft")}
                   className="flex items-center gap-3 justify-center border rounded-lg px-3 py-2 bg-white"
                   type="button"
                 >
-                  <PiMicrosoftOutlookLogoThin size={25} color="blue" />
+                  <img
+                    src="/assets/login/ms_outlook.svg"
+                    alt="Microsoft"
+                    className="w-5 h-5"
+                  />
                   <span className="text-sm">Continue with Microsoft</span>
                 </button>
 
                 <button
-                  onClick={() => handleSSO("xero")}
+                  // onClick={() => handleSSO("xero")}
                   className="flex items-center gap-3 justify-center border rounded-lg px-3 py-2 bg-white"
                   type="button"
                 >
-                  <img src="/assets/xero.svg" alt="Xero" className="w-5 h-5" />
-                  <span className="text-sm">Continue with Xero</span>
-                </button>
-
-                <button
-                  onClick={() => handleSSO("xero")}
-                  className="flex items-center gap-3 justify-center border rounded-lg px-3 py-2 bg-white"
-                  type="button"
-                >
-                  <img src="/assets/xero.svg" alt="Xero" className="w-5 h-5" />
-                  <span className="text-sm">Continue with Xero</span>
+                  <img
+                    src="/assets/login/intuit.svg"
+                    alt="Intuit"
+                    className="w-5 h-5"
+                  />
+                  <span className="text-sm">Continue with Intuit</span>
                 </button>
 
                 <div />
               </div>
             </>
           )}
-
-          <div className="flex">
-            <div className="mt-8 text-slate-400 text-sm">
-              Sole Practice © 2025
-            </div>
-            <div className="mt-2 flex gap-4 text-sm text-slate-400">
-              <a className="underline" href="#">
-                Contact
-              </a>
-              <a className="underline" href="#">
-                Privacy
-              </a>
-              <a className="underline" href="#">
-                Terms
-              </a>
-            </div>
+        </div>
+        <div className="w-full flex justify-between">
+          <div className="text-dark text-sm">Sole Practice © 2025</div>
+          <div className="flex gap-4 text-sm text-dark">
+            <a className="" href="#">
+              Contact
+            </a>
+            <hr className="border h-5" />
+            <a className="" href="#">
+              Privacy
+            </a>
+            <hr className="border h-5" />
+            <a className="" href="#">
+              Terms
+            </a>
           </div>
         </div>
       </div>
