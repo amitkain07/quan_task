@@ -1,10 +1,10 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button, useToast } from "@spmfrontend/ui-components";
 import { FcGoogle } from "react-icons/fc";
-import { useSignIn } from "@clerk/nextjs";
+import { useSignIn, useUser, useSignUp } from "@clerk/nextjs";
 import { OAuthStrategy } from "@clerk/types";
 import { PiEyeSlashLight, PiEyeLight } from "react-icons/pi";
 import { CircleCheck } from 'lucide-react';
@@ -13,12 +13,9 @@ import { CircleX } from 'lucide-react';
 export default function LoginPage() {
   const router = useRouter();
   const { signIn } = useSignIn();
-  let toast;
-  try {
-    toast = useToast();
-  } catch (e) {
-    toast = { push: (_: any) => {} };
-  }
+  const { signUp } = useSignUp();
+  const { isLoaded, isSignedIn, user } = useUser();
+  let toast = useToast();
 
   const [email, setEmail] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -30,7 +27,7 @@ export default function LoginPage() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [currentStep, setCurrentStep] = useState<
     "signup" | "login" | "create-password" | "verify-email"
-  >("signup");
+  >("login");
 
   const validateEmail = (v: string) => {
     const raw = v.trim();
@@ -117,7 +114,7 @@ export default function LoginPage() {
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email: email.trim(), password }),
+          body: JSON.stringify({ email: email.trim(), password, verify_email: true }),
         }
       );
 
@@ -155,16 +152,22 @@ export default function LoginPage() {
         }
       );
 
+      const body = await res.json().catch(() => ({}));
       if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
         toast.push({
           message: body?.message || "Login failed",
           type: "error",
         });
         return;
       }
+      if (body.data?.is_email_verified === false) {
+        setCurrentStep("verify-email");
+      } else if (!body.data.org_id) {
+        router.push("/onboarding");
+      } else {
+        router.push("/dashboard");
+      }
 
-      router.push("/dashboard");
     } catch (err) {
       console.error("Login error", err);
       toast.push({
@@ -178,15 +181,16 @@ export default function LoginPage() {
 
   const handleSSO = async (provider: "google" | "microsoft" | "xero") => {
     try {
-      if (!signIn) return;
+      if (!signIn || !signUp) return;
       const strategy = `oauth_${provider}` as OAuthStrategy;
+      const isSignupFlow = currentStep === "signup";
 
-      await signIn.authenticateWithRedirect({
+      const authFn = isSignupFlow ? signUp : signIn;
+
+      await authFn.authenticateWithRedirect({
         strategy,
-        redirectUrl: "/sso-callback",
-        redirectUrlComplete: `/onboarding?query=${encodeURIComponent(
-          JSON.stringify({ is_verified: true })
-        )}`,
+        redirectUrl: `/sso-callback`,
+        redirectUrlComplete: `/signup`
       });
     } catch (err: any) {
       const clerkErrors = err?.errors || err?.data?.errors;
@@ -195,11 +199,21 @@ export default function LoginPage() {
           (e: any) => e?.code === "session_exists"
         );
         if (alreadySignedIn) {
-          router.push(
-            `/onboarding?query=${encodeURIComponent(
-              JSON.stringify({ is_verified: true })
-            )}`
-          );
+          if(currentStep === 'login') {
+            router.push(`/dashboard`);
+          } else {
+            router.push(`/onboarding?query=${encodeURIComponent(JSON.stringify({ is_verified: true }))}`);
+          }
+          return;
+        }
+        const invalidTransfer = clerkErrors.find((e: any) => e?.code === "account_transfer_invalid");
+        if (invalidTransfer && currentStep === "signup") {
+          toast.push({ 
+            message: "SSO signup incomplete. Please try email/password or contact support.", 
+            type: "error" 
+          });
+          setCurrentStep("signup");
+          setEmail("");
           return;
         }
       }
@@ -224,6 +238,42 @@ export default function LoginPage() {
     setEmail("");
     setSubmitting(false);
   };
+
+  const openInbox = async () => {
+    try {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_SPMCORE_BASE_URL}/users/email/domain?email=${email.trim()}`, {
+        method: "GET",
+        headers: { "Content-Type": "application/json" }
+      });
+      const body = await res.json().catch(() => ({}));
+      window.open(body.url, '_blank');
+    } catch (error) {
+      console.warn('Error fetching email domain URL:', error);
+    }
+  }
+
+  useEffect(() => {
+    if (isLoaded && isSignedIn && user) {
+      const email = user.primaryEmailAddress?.emailAddress;
+      if(email) {
+        (async () => {
+          const res = await fetch(
+            `${process.env.NEXT_PUBLIC_SPMCORE_BASE_URL}/users/email/exists?email=${email.trim()}`,
+            {
+              method: "GET",
+              headers: { "Content-Type": "application/json" }
+            })
+
+            const body = await res.json().catch(() => ({}));
+            if (!body?.data?.org_id) {
+              router.push("/onboarding");
+            } else {
+              router.push("/dashboard");
+            }
+        })();
+      }
+    }
+  }, [isLoaded, isSignedIn, user]);
 
   const localImagePath = "/assets/login/login-image.png";
 
@@ -275,7 +325,7 @@ export default function LoginPage() {
       </div>
 
       {/* right panel */}
-      <div className="max-h-[96vh] p-6 shadow-lg items-center bg-white rounded-2xl flex flex-col overflow-scroll">
+      <div className="max-h-[96vh] p-6 shadow-lg items-center bg-white rounded-2xl flex flex-col overflow-scroll justify-between">
         <div className="flex items-center justify-between w-full">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-white shadow flex items-center justify-center">
@@ -300,7 +350,7 @@ export default function LoginPage() {
           </div>
         </div>
 
-        <div className="w-full p-16">
+        <div className="w-full px-16 pt-6 pb-5">
           <div className="text-center">
             <div className="mx-auto mb-4 flex items-center justify-center">
               {/* OUTER RING */}
@@ -322,7 +372,7 @@ export default function LoginPage() {
                   {currentStep === "signup" ? (
                     <img
                       src="/assets/login/username.svg"
-                      alt="lock icon"
+                      alt="username icon"
                       className="w-6 h-6"
                     />
                   ) : currentStep === "create-password" ? (
@@ -331,10 +381,16 @@ export default function LoginPage() {
                       alt="lock icon"
                       className="w-6 h-6"
                     />
+                  ) : currentStep === "verify-email" ? (
+                    <img
+                      src="/assets/login/verify-email.svg"
+                      alt="verify icon"
+                      className="w-6 h-6"
+                    />
                   ) : (
                     <img
                       src="/assets/login/username.svg"
-                      alt="lock icon"
+                      alt="login icon"
                       className="w-6 h-6"
                     />
                   )}
@@ -347,6 +403,8 @@ export default function LoginPage() {
                 ? "Create Your Sole Business Account"
                 : currentStep === "create-password"
                 ? "Password Setup"
+                : currentStep === "verify-email"
+                ? "Verify Your Email Address"
                 : "Sign in to your account"}
             </h2>
             <p className="text-slate-500 mt-2">
@@ -354,6 +412,8 @@ export default function LoginPage() {
                 ? "Get started by submitting email address."
                 : currentStep === "create-password"
                 ? "Set up a secure password to protect your account."
+                : currentStep === "verify-email"
+                ? <span>Check your {' '}<span className="underline text-blue-600">{email}</span>{' '}inbox for an email verification link</span>
                 : "Use your email and password or continue with single sign-on."}
             </p>
           </div>
@@ -563,9 +623,23 @@ export default function LoginPage() {
                 </button>
               </div>
             </form>
+          ) : currentStep === "verify-email" ? (
+            // verify-email form
+            <form onSubmit={handleCreatePassword} className="mt-8">
+
+              <div className="flex gap-3 pt-6">
+                <button
+                  type="button"
+                  onClick={openInbox}
+                  className={`w-full py-3 rounded-lg bg-indigo-600 text-white font-medium`}
+                >
+                  Open Email
+                </button>
+              </div>
+            </form>
           ) : (
             // login form
-            <form onSubmit={handleSubmit} className="mt-8">
+            <form onSubmit={handleSubmit} className="mt-6">
               <label className="block text-sm text-slate-600 mb-2">
                 Email Address
               </label>
@@ -596,7 +670,7 @@ export default function LoginPage() {
                 </p>
               )}
 
-              <label className="block text-sm text-slate-600 mt-4 mb-2">
+              <label className="block text-sm text-slate-600 mt-2 mb-2">
                 Password
               </label>
               <div className="flex items-center gap-3">
@@ -638,7 +712,7 @@ export default function LoginPage() {
                 </p>
               )}
 
-              <div className="mt-6">
+              <div className="mt-4">
                 <button
                   type="submit"
                   disabled={submitting}
@@ -652,7 +726,7 @@ export default function LoginPage() {
 
           {(currentStep === "signup" || currentStep == "login") && (
             <>
-              <div className="mt-6 text-center text-slate-400">
+              <div className="mt-2 text-center text-slate-400">
                 {currentStep === "signup"
                   ? "Or sign up with"
                   : "Or sign in with"}

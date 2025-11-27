@@ -1,8 +1,9 @@
 "use client";
 
 import { useSearchParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useUser } from "@clerk/nextjs";
+import { useToast } from "@spmfrontend/ui-components";
 
 type Step = "account" | "industry" | "team-size" | "integrations" | "plan";
 
@@ -20,30 +21,54 @@ export default function OnboardingPage() {
 
   const [currentStep, setCurrentStep] = useState<Step>("account");
   const [verifiedEmail, setVerifiedEmail] = useState<string | null>(null);
+  const hasCalledSignupApi = useRef(false);
+  let toast = useToast();
 
   const { isLoaded, isSignedIn, user } = useUser();
 
   useEffect(() => {
-    if (!isLoaded) return;
+    if (!isLoaded || hasCalledSignupApi.current) return;
+
     const query = searchParams.get("query");
     if (!query && !isSignedIn) {
       router.replace("/signup");
       return;
     }
     if (query) {
-        const parsed = JSON.parse(decodeURIComponent(query));
-        if (parsed.is_verified) {
-            setCurrentStep("account");
-            setVerifiedEmail(parsed.email);
-            router.replace("/onboarding", { scroll: false });
+        try {
+            const parsed = JSON.parse(decodeURIComponent(query));
+            if (parsed.is_verified && parsed.email) {
+                setCurrentStep("account");
+                setVerifiedEmail(parsed.email);
+                return;
+            } else {
+                router.replace("/signup", { scroll: false });
+                return;
+            }
+        } catch (e) {
+            console.error("Failed to parse query:", e);
         }
-    } else if (isSignedIn && user) {
-        const email = user.primaryEmailAddress?.emailAddress || null;
-        setVerifiedEmail(email);
-    } else {
-      router.push("/signup");
     }
-  }, [isLoaded, isSignedIn, searchParams, router, user]);
+    const email = user?.primaryEmailAddress?.emailAddress;
+    if (email && !hasCalledSignupApi.current) {
+        hasCalledSignupApi.current = true;
+
+        fetch(`${process.env.NEXT_PUBLIC_SPMCORE_BASE_URL}/users/sso/signup`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, is_sso_user: true }),
+        })
+        .then((res) => {
+            if (!res.ok) throw new Error("Signup API failed");
+            setVerifiedEmail(email);
+            setCurrentStep("account");
+        })
+        .catch((err) => {
+            console.error("Signup API error:", err);
+            toast.push({ message: "Failed to register user", type: "error" });
+        });
+    }
+  }, [isLoaded, isSignedIn, user]);
 
   return (
     <div className="min-h-screen bg-gray-50 py-12 px-4">
