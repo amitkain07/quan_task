@@ -163,7 +163,7 @@ export default function LoginPage() {
       if (body.data?.is_email_verified === false) {
         setCurrentStep("verify-email");
       } else if (!body.data.org_id) {
-        router.push("/onboarding");
+        router.push(`/onboarding?query=${encodeURIComponent(JSON.stringify({ is_verified: true }))}`);
       } else {
         router.push("/dashboard");
       }
@@ -252,6 +252,25 @@ export default function LoginPage() {
     }
   }
 
+  const handleResendLink = async () => {
+    try {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_SPMCORE_BASE_URL}/users/resend/verification`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim() })
+      });
+
+      if(!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        toast.push({ message: body?.message || "Resend failed", type: "error" });
+        return;
+      }
+      toast.push({ message: "Verification link sent", type: "success" });
+    } catch (error) {
+      toast.push({ message: "Unexpected error. Please try again later.", type: "error" });
+    }
+  }
+
   useEffect(() => {
     if (isLoaded && isSignedIn && user) {
       const email = user.primaryEmailAddress?.emailAddress;
@@ -266,7 +285,7 @@ export default function LoginPage() {
 
             const body = await res.json().catch(() => ({}));
             if (!body?.data?.org_id) {
-              router.push("/onboarding");
+              router.push(`/onboarding`);
             } else {
               router.push("/dashboard");
             }
@@ -626,7 +645,7 @@ export default function LoginPage() {
           ) : currentStep === "verify-email" ? (
             // verify-email form
             <form onSubmit={handleCreatePassword} className="mt-8">
-
+              
               <div className="flex gap-3 pt-6">
                 <button
                   type="button"
@@ -635,6 +654,9 @@ export default function LoginPage() {
                 >
                   Open Email
                 </button>
+              </div>
+              <div className="flex justify-center mt-6">
+                <p className="cursor-pointer" onClick={handleResendLink}>Resend Verification Email</p>
               </div>
             </form>
           ) : (

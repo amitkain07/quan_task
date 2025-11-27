@@ -1,8 +1,8 @@
 "use client";
 
 import { useSearchParams, useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { useUser } from "@clerk/nextjs";
+import { useEffect, useState } from "react";
+import { useClerk, useUser } from "@clerk/nextjs";
 import { useToast } from "@spmfrontend/ui-components";
 
 type Step = "account" | "industry" | "team-size" | "integrations" | "plan";
@@ -18,41 +18,55 @@ const stepOrder: Step[] = [
 export default function OnboardingPage() {
   const searchParams = useSearchParams();
   const router = useRouter();
+  const { setActive } = useClerk();
 
   const [currentStep, setCurrentStep] = useState<Step>("account");
   const [verifiedEmail, setVerifiedEmail] = useState<string | null>(null);
-  const hasCalledSignupApi = useRef(false);
   let toast = useToast();
 
   const { isLoaded, isSignedIn, user } = useUser();
 
   useEffect(() => {
-    if (!isLoaded || hasCalledSignupApi.current) return;
-
+    if (!isLoaded) return;
     const query = searchParams.get("query");
     if (!query && !isSignedIn) {
-      router.replace("/signup");
-      return;
+        router.replace("/signup");
+        return;
     }
     if (query) {
+        const parsedQuery = JSON.parse(decodeURIComponent(query));
+        if (parsedQuery.is_verified == true) {
+            return;
+        }
+        const email = searchParams.get("email");
+        if(!email) {
+            toast.push({ message: "Link is invalid", type: "error" });
+            router.replace("/signup");
+            return;
+        }
+        setVerifiedEmail(email);
         try {
-            const parsed = JSON.parse(decodeURIComponent(query));
-            if (parsed.is_verified && parsed.email) {
-                setCurrentStep("account");
-                setVerifiedEmail(parsed.email);
-                return;
-            } else {
-                router.replace("/signup", { scroll: false });
-                return;
-            }
+            setActive({ session: query })
+            .then(() => {
+                fetch(`${process.env.NEXT_PUBLIC_SPMCORE_BASE_URL}/users/verify/email`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ email: email?.trim() }),
+                })
+                router.replace("/onboarding");
+            })
+            .catch((err) => {
+                console.error("Failed to activate session:", err);
+                toast.push({ message: "Link is invalid", type: "error" });
+                router.replace("/signup");
+            });
         } catch (e) {
             console.error("Failed to parse query:", e);
         }
     }
     const email = user?.primaryEmailAddress?.emailAddress;
-    if (email && !hasCalledSignupApi.current) {
-        hasCalledSignupApi.current = true;
-
+    const ssoSignup = localStorage.getItem("sso_signup");
+    if (email && ssoSignup !== "done") {
         fetch(`${process.env.NEXT_PUBLIC_SPMCORE_BASE_URL}/users/sso/signup`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -62,11 +76,16 @@ export default function OnboardingPage() {
             if (!res.ok) throw new Error("Signup API failed");
             setVerifiedEmail(email);
             setCurrentStep("account");
+            localStorage.setItem("sso_signup", "done");
         })
         .catch((err) => {
             console.error("Signup API error:", err);
             toast.push({ message: "Failed to register user", type: "error" });
         });
+    }
+
+    return () => {
+        localStorage.removeItem("sso_signup");
     }
   }, [isLoaded, isSignedIn, user]);
 

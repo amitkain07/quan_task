@@ -2,17 +2,24 @@
 import { AuthenticateWithRedirectCallback } from "@clerk/nextjs";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { useUser } from "@clerk/nextjs";
+import { useToast } from "@spmfrontend/ui-components";
 
 export default function SSOPreview() {
   const router = useRouter();
+  const { user, isLoaded, isSignedIn } = useUser();
+  const toast = useToast();
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      router.push("/signup");
-    }, 5000);
-    return () => clearTimeout(timer);
-  }, [router]);
-  
+    if (isLoaded) {
+        if(!user || !isSignedIn) {
+            router.push("/signup");
+            toast.push({ message: "You are not signed in", type: "error" });
+            return;
+        }
+    }
+  }, [isLoaded, user, isSignedIn]);
+
   return (
     <div className="flex items-center justify-center min-h-screen bg-gray-50">
       <div className="text-center">
