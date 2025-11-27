@@ -2,8 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Button } from '@org/ui-components';
-import { cn } from '@org/ui-components';
+import { cn } from '@spmfrontend/ui-components';
 
 const navigation = [
   { name: 'Home', href: '/' },
