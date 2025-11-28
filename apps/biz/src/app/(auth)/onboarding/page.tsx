@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useClerk, useUser } from "@clerk/nextjs";
 import { useToast } from "@spmfrontend/ui-components";
 
@@ -16,6 +16,14 @@ const stepOrder: Step[] = [
 ];
 
 export default function OnboardingPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-gray-50 py-12 px-4">Loading onboarding...</div>}>
+      <OnboardingContent />
+    </Suspense>
+  );
+}
+
+function OnboardingContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const { setActive, signOut } = useClerk();
@@ -135,7 +143,10 @@ export default function OnboardingPage() {
 
         {/* Render current step form */}
         {currentStep === "account" && (
-          <AccountStep onNext={() => setCurrentStep("industry")} />
+          <AccountStep
+            verifiedEmail={verifiedEmail}
+            onNext={() => setCurrentStep("industry")}
+          />
         )}
         {/* {currentStep === "industry" && <IndustryStep onNext={() => setCurrentStep("team-size")} />}
         {currentStep === "team-size" && <TeamSizeStep onNext={() => setCurrentStep("integrations")} />}
@@ -147,9 +158,20 @@ export default function OnboardingPage() {
 }
 
 // Example step components (you can extract these)
-function AccountStep({ onNext }: { onNext: () => void }) {
+function AccountStep({
+  onNext,
+  verifiedEmail,
+}: {
+  onNext: () => void;
+  verifiedEmail?: string | null;
+}) {
   return (
     <div className="bg-white p-8 rounded-2xl shadow-sm">
+      {verifiedEmail && (
+        <p className="mb-4 text-sm text-gray-600">
+          Continuing onboarding for <span className="font-medium">{verifiedEmail}</span>
+        </p>
+      )}
       {/* Your form from the screenshot */}
       <button
         onClick={onNext}

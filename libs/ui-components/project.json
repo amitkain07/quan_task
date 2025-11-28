@@ -1,0 +1,78 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "@spmfrontend/ui-components",
+  "projectType": "library",
+  "sourceRoot": "libs/ui-components/src",
+  "tags": ["npm:public"],
+  "targets": {
+    "build": {
+      "executor": "@nx/js:tsc",
+      "outputs": ["{projectRoot}/dist"],
+      "options": {
+        "tsConfig": "libs/ui-components/tsconfig.lib.json",
+        "main": "libs/ui-components/src/index.ts",
+        "outputPath": "dist/libs/ui-components",
+        "assets": []
+      },
+      "dependsOn": ["^build"]
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "libs/ui-components",
+        "command": "tsc --build --emitDeclarationOnly"
+      },
+      "inputs": [
+        "{projectRoot}/package.json",
+        "{workspaceRoot}/tsconfig.base.json",
+        "{projectRoot}/tsconfig.json",
+        "{projectRoot}/tsconfig.lib.json",
+        "{projectRoot}/src/**/*.js",
+        "{projectRoot}/src/**/*.jsx",
+        "{projectRoot}/src/**/*.ts",
+        "{projectRoot}/src/**/*.tsx",
+        "!{projectRoot}/out-tsc",
+        "!{projectRoot}/dist",
+        "!{projectRoot}/jest.config.ts",
+        "!{projectRoot}/jest.config.cts",
+        "!{projectRoot}/src/**/*.spec.ts",
+        "!{projectRoot}/src/**/*.test.ts",
+        "!{projectRoot}/src/**/*.spec.tsx",
+        "!{projectRoot}/src/**/*.test.tsx",
+        "!{projectRoot}/src/**/*.spec.js",
+        "!{projectRoot}/src/**/*.test.js",
+        "!{projectRoot}/src/**/*.spec.jsx",
+        "!{projectRoot}/src/**/*.test.jsx",
+        "!{projectRoot}/eslint.config.js",
+        "!{projectRoot}/eslint.config.cjs",
+        "!{projectRoot}/eslint.config.mjs",
+        "^production"
+      ],
+      "outputs": [
+        "{projectRoot}/dist/**/*.d.ts",
+        "{projectRoot}/dist/**/*.d.ts.map",
+        "{projectRoot}/dist/tsconfig.lib.tsbuildinfo"
+      ]
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "libs/ui-components",
+        "command": "eslint ."
+      },
+      "inputs": [
+        "default",
+        "^default",
+        "{workspaceRoot}/eslint.config.mjs",
+        "{workspaceRoot}/libs/ui-components/eslint.config.mjs",
+        "{workspaceRoot}/tools/eslint-rules/**/*",
+        {
+          "externalDependencies": ["eslint"]
+        }
+      ],
+      "outputs": ["{options.outputFile}"]
+    }
+  },
+  "implicitDependencies": []
+}
+
