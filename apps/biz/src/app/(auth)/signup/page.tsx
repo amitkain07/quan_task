@@ -163,7 +163,7 @@ export default function LoginPage() {
       if (body.data?.is_email_verified === false) {
         setCurrentStep("verify-email");
       } else if (!body.data.org_id) {
-        router.push(`/onboarding?query=${encodeURIComponent(JSON.stringify({ is_verified: true }))}`);
+        router.push(`/onboarding?verifyQuery=${encodeURIComponent(JSON.stringify({ is_verified: true }))}`);
       } else {
         router.push("/dashboard");
       }
@@ -202,7 +202,7 @@ export default function LoginPage() {
           if(currentStep === 'login') {
             router.push(`/dashboard`);
           } else {
-            router.push(`/onboarding?query=${encodeURIComponent(JSON.stringify({ is_verified: true }))}`);
+            router.push(`/onboarding?verifyQuery=${encodeURIComponent(JSON.stringify({ is_verified: true }))}`);
           }
           return;
         }

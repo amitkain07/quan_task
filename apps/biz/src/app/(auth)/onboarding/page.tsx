@@ -18,7 +18,7 @@ const stepOrder: Step[] = [
 export default function OnboardingPage() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { setActive } = useClerk();
+  const { setActive, signOut } = useClerk();
 
   const [currentStep, setCurrentStep] = useState<Step>("account");
   const [verifiedEmail, setVerifiedEmail] = useState<string | null>(null);
@@ -26,18 +26,26 @@ export default function OnboardingPage() {
 
   const { isLoaded, isSignedIn, user } = useUser();
 
+  const handleSignOut = async () => {
+    await signOut();
+    router.replace("/signup");
+  };
+
   useEffect(() => {
     if (!isLoaded) return;
     const query = searchParams.get("query");
+    const verifyQuery = searchParams.get("verifyQuery");
+    if(verifyQuery) {
+        const parsedQuery = JSON.parse(decodeURIComponent(verifyQuery));
+        if(parsedQuery.is_verified == true) {
+            return;
+        }
+    }
     if (!query && !isSignedIn) {
         router.replace("/signup");
         return;
     }
     if (query) {
-        const parsedQuery = JSON.parse(decodeURIComponent(query));
-        if (parsedQuery.is_verified == true) {
-            return;
-        }
         const email = searchParams.get("email");
         if(!email) {
             toast.push({ message: "Link is invalid", type: "error" });
@@ -92,6 +100,7 @@ export default function OnboardingPage() {
   return (
     <div className="min-h-screen bg-gray-50 py-12 px-4">
       {/* Your existing UI */}
+      <button onClick={handleSignOut}>Sign out</button>
       <div className="max-w-3xl mx-auto">
         <h1 className="text-3xl font-bold text-center mb-8">
           Create Your Sole Business Account
