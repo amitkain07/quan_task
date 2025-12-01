@@ -347,21 +347,19 @@ export default function LoginPage() {
       <div className="max-h-[96vh] p-6 shadow-lg items-center bg-white rounded-2xl flex flex-col overflow-scroll justify-between">
         <div className="flex items-center justify-between w-full">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-white shadow flex items-center justify-center">
-              S
-            </div>
-            <div className="text-slate-700 font-medium">
-              Sole <span className="text-indigo-500">Practice</span>
-            </div>
+            <img
+              src="/assets/login/sole-practice-logo.svg"
+              alt="logo"
+            />
           </div>
           <div>
-            <span className="pe-4">Already have an account?</span>
+            <span className="pe-4">{currentStep == "signup" ? 'Already have an account?' : "Don't have an account?"}</span>
             <Button
               variant="outline"
               onClick={
                 currentStep == "signup" ? handleLoginClick : handleSignupClick
               }
-              className="px-4 py-2 border rounded-md text-sm bg-white"
+              className="px-4 h-[40px] border rounded-md text-sm bg-white"
               type="button"
             >
               {currentStep == "signup" ? "Login" : "Sign Up"}
@@ -444,11 +442,6 @@ export default function LoginPage() {
                 Email Address
               </label>
               <div className="flex items-center gap-3">
-                <div
-                  className={`flex-1 px-4 py-3 rounded-lg border ${
-                    errorEmail ? "border-red-400" : "border-slate-200"
-                  } focus-within:ring-2 focus-within:ring-indigo-300`}
-                >
                   <input
                     type="text"
                     value={email}
@@ -457,9 +450,8 @@ export default function LoginPage() {
                       if (errorEmail) setErrorEmail(null);
                     }}
                     placeholder="mail@example.com"
-                    className="w-full bg-transparent outline-none"
+                    className="flex h-[40px] w-full rounded-md border border-input bg-background px-3 py-2 text-base ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm focus-visible:border-[#0A0D14] focus-visible:outline-[#E4E5E7]"
                   />
-                </div>
               </div>
 
               {errorEmail && (
@@ -470,7 +462,7 @@ export default function LoginPage() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full py-3 rounded-lg bg-indigo-600 text-white font-medium"
+                  className="w-full h-[40px] rounded-lg bg-indigo-600 text-white font-medium"
                 >
                   {submitting ? "Processing..." : "Sign Up"}
                 </button>
@@ -493,7 +485,7 @@ export default function LoginPage() {
                       setPassword(e.target.value);
                       setErrorPassword(null);
                     }}
-                    className="w-full px-4 py-3 pr-12 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition"
+                    className="w-full h-[40px] px-4 py-3 pr-12 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition"
                     placeholder="Enter your password"
                   />
                   <button
@@ -599,7 +591,7 @@ export default function LoginPage() {
                       setConfirmPassword(e.target.value);
                       setErrorPassword(null);
                     }}
-                    className={`w-full px-4 py-3 pr-12 border rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 transition ${
+                    className={`w-full h-[40px] px-4 py-3 pr-12 border rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 transition ${
                       confirmPassword && password !== confirmPassword
                         ? "border-red-500 focus:ring-red-500"
                         : "border-gray-300"
@@ -629,14 +621,14 @@ export default function LoginPage() {
                   type="button"
                   variant="outline"
                   onClick={() => setCurrentStep("signup")}
-                  className="py-6"
+                  className="h-[40px]"
                 >
                   ← Back
                 </Button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className={`w-full py-3 rounded-lg bg-indigo-600 text-white font-medium`}
+                  className={`w-full h-[40px] rounded-lg bg-indigo-600 text-white font-medium`}
                 >
                   {submitting ? "Creating..." : "Create Password"}
                 </button>
@@ -662,15 +654,10 @@ export default function LoginPage() {
           ) : (
             // login form
             <form onSubmit={handleSubmit} className="mt-6">
-              <label className="block text-sm text-slate-600 mb-2">
+              <label className="block text-sm text-slate-600 mb-1">
                 Email Address
               </label>
               <div className="flex items-center gap-3">
-                <div
-                  className={`flex-1 px-4 py-3 rounded-lg border ${
-                    errorEmail ? "border-red-400" : "border-slate-200"
-                  } focus-within:ring-2 focus-within:ring-indigo-300`}
-                >
                   <input
                     type="email"
                     required
@@ -680,11 +667,10 @@ export default function LoginPage() {
                       if (errorEmail) setErrorEmail(null);
                     }}
                     placeholder="mail@example.com"
-                    className="w-full bg-transparent outline-none"
+                    className="flex h-[40px] w-full rounded-md border border-input bg-background px-3 py-2 text-base ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm focus-visible:border-[#0A0D14] focus-visible:outline-[#E4E5E7]"
                     aria-invalid={!!errorEmail}
                     aria-describedby={errorEmail ? "email-error" : undefined}
                   />
-                </div>
               </div>
               {errorEmail && (
                 <p id="email-error" className="text-sm text-red-600 mt-2">
@@ -692,14 +678,14 @@ export default function LoginPage() {
                 </p>
               )}
 
-              <label className="block text-sm text-slate-600 mt-2 mb-2">
+              <label className="block text-sm text-slate-600 mt-3 mb-1">
                 Password
               </label>
               <div className="flex items-center gap-3">
                 <div
-                  className={`flex-1 px-4 py-3 rounded-lg border ${
+                  className={`flex-1 px-4 rounded-lg border ${
                     errorPassword ? "border-red-400" : "border-slate-200"
-                  } focus-within:ring-2 focus-within:ring-indigo-300 flex items-center`}
+                  } flex h-[40px] w-full rounded-md border border-input bg-background px-3 py-2 text-base ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm focus-visible:border-[#0A0D14] focus-visible:outline-[#E4E5E7]`}
                 >
                   <input
                     type={showPassword ? "text" : "password"}
@@ -738,7 +724,7 @@ export default function LoginPage() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full py-3 rounded-lg bg-indigo-600 text-white font-medium"
+                  className="w-full h-[40px] rounded-lg bg-indigo-600 text-white font-medium"
                 >
                   {submitting ? "Signing in..." : "Sign In"}
                 </button>
@@ -757,7 +743,7 @@ export default function LoginPage() {
               <div className="mt-4 grid grid-cols-2 gap-3">
                 <button
                   onClick={() => handleSSO("google")}
-                  className="flex items-center gap-3 justify-center border rounded-lg px-3 py-2 bg-white"
+                  className="flex items-center gap-3 justify-center border rounded-lg px-3 h-[40px] bg-white"
                   type="button"
                 >
                   <FcGoogle size={25} />
@@ -766,7 +752,7 @@ export default function LoginPage() {
 
                 <button
                   onClick={() => handleSSO("xero")}
-                  className="flex items-center gap-3 justify-center border rounded-lg px-3 py-2 bg-white"
+                  className="flex items-center gap-3 justify-center border rounded-lg px-3 h-[40px] bg-white"
                   type="button"
                 >
                   <img
@@ -779,7 +765,7 @@ export default function LoginPage() {
 
                 <button
                   onClick={() => handleSSO("microsoft")}
-                  className="flex items-center gap-3 justify-center border rounded-lg px-3 py-2 bg-white"
+                  className="flex items-center gap-3 justify-center border rounded-lg px-3 h-[40px] bg-white"
                   type="button"
                 >
                   <img
@@ -792,7 +778,7 @@ export default function LoginPage() {
 
                 <button
                   // onClick={() => handleSSO("xero")}
-                  className="flex items-center gap-3 justify-center border rounded-lg px-3 py-2 bg-white"
+                  className="flex items-center gap-3 justify-center border rounded-lg px-3 h-[40px] bg-white"
                   type="button"
                 >
                   <img
