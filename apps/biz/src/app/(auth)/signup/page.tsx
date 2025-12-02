@@ -165,7 +165,7 @@ export default function LoginPage() {
       } else if (!body?.data?.org_id) {
         router.push(`/onboarding?verifyQuery=${encodeURIComponent(JSON.stringify({ is_verified: true }))}`);
       } else if (body?.data?.org_id && !body?.data?.is_org_onboarded) {
-        router.push(`/onboarding?verifyQuery=${encodeURIComponent(JSON.stringify({ is_verified: true, organizationId: body.data.org_id }))}`);
+        router.push(`/onboarding?verifyQuery=${encodeURIComponent(JSON.stringify({ is_verified: true }))}&organizationId=${encodeURIComponent(body.data.org_id)}`);
       } else {
         router.push("/dashboard");
       }
@@ -289,7 +289,7 @@ export default function LoginPage() {
             if (!body?.data?.org_id) {
               router.push(`/onboarding`);
             } else if (body?.data?.org_id && !body?.data?.is_org_onboarded) {
-              router.push(`/onboarding?verifyQuery=${encodeURIComponent(JSON.stringify({ is_verified: true, organizationId: body.data.org_id }))}`);
+              router.push(`/onboarding?verifyQuery=${encodeURIComponent(JSON.stringify({ is_verified: true }))}&organizationId=${encodeURIComponent(body.data.org_id)}`);
             } else {
               router.push("/dashboard");
             }
