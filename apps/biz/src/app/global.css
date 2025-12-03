@@ -82,6 +82,7 @@ body {
   line-height: inherit;
   margin: 0;
   height: 100vh;
+  overflow: hidden;
   background-color: #F6F4FF !important;
 }
 h1,
@@ -89,6 +90,9 @@ h2,
 p,
 pre {
   margin: 0;
+}
+* {
+  font-size: 14px;
 }
 *,
 ::before,

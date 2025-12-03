@@ -314,7 +314,7 @@ export default function LoginPage() {
 
           <div
             className="w-full relative overflow-hidden"
-            style={{ backgroundImage: `url(/assests/login/bg-image.png)` }}
+            style={{ backgroundImage: `url(assests/login/bg-image.png)` }}
           >
             <img
               src={localImagePath}

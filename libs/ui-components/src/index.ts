@@ -12,4 +12,10 @@ export * from './components/ui/separator';
 export * from './components/ui/searchSelect';
 export * from './components/ui/fileUpload';
 export * from './components/ui/spinner';
-
+export * from './components/ui/table';
+export * from './components/ui/dataTable';
+export * from './components/ui/dropdown-menu';
+export * from './components/ui/progressBar';
+export * from './components/ui/dialog';
+export * from './components/ui/confirmationDialog';
+export * from './components/ui/radioButton';

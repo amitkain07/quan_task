@@ -44,20 +44,21 @@ export default function AccountStep({
     };
 
     return (
-        <div className="bg-white p-8 flex flex-col items-center">
+        <div className="bg-white overflow-y-scroll h-[77vh] p-8 pt-4 flex flex-col items-center">
             <div className="flex items-center justify-center">
-                <div className="rounded-full p-4 bg-[linear-gradient(180deg,rgba(228,229,231,0.48)_0%,rgba(247,248,248,0)_100%,rgba(228,229,231,0)_100%)] transform-rotate-[310deg]">
-                    <div className="p-3 rounded-[50%] bg-white border border-[#E2E4E9] transform-rotate-[-310deg]">
+                <div className="rounded-full border border-[#E2E4E9] border-b-0 border-l-0 p-4 bg-[linear-gradient(180deg,rgba(228,229,231,0.48)_0%,rgba(247,248,248,0)_100%,rgba(228,229,231,0)_100%)] rotate-[310deg]">
+                    <div className="p-3 rounded-[50%] bg-white border border-[#E2E4E9] rotate-[-310deg]">
                         <img
                             src="/assets/login/info-icon.svg"
                             alt="information icon"
+                            className="h-4"
                         />
                     </div>
                 </div>
             </div>
             <div className="mt-3 flex flex-col gap-1 items-center">
-                <h1 className="text-[24px]">Create Your Sole Business Account</h1>
-                <span className="text-[#4A505D] font-[400]">Enter your details to register.</span>
+                <h1 className="text-[18px]">Create Your Sole Business Account</h1>
+                <span className="text-[#4A505D] text-[13px] font-[300]">Enter your details to register.</span>
             </div>
 
             <hr className="w-full border-t border-gray-200 my-6" />
