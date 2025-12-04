@@ -299,14 +299,14 @@ export default function LoginPage() {
     }
   }, [isLoaded, isSignedIn, user]);
 
-  const localImagePath = "/assets/login/login-image.png";
+  const localImagePath = "/assets/login/signup-image.svg";
 
   return (
     <div className="min-h-screen bg-[#F6F4FF] p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
       <div className="max-h-[96vh] relative bg-gradient-to-b from-indigo-150 via-white to-indigo-300 shadow-lg border-8 border-white rounded-2xl">
         <div className="absolute inset-6 rounded-xl pointer-events-none" />
 
-        <div className="h-full flex flex-col">
+        <div className="h-full flex flex-col bg-[linear-gradient(180deg,#CCCCFF_-30.07%,#F1F1F8_41.13%)]">
           <div className="p-10">
             <h1 className="text-4xl font-semibold text-slate-800 mb-4">
               Join thousands of practices streamlining their workflow with Sole.
@@ -319,7 +319,7 @@ export default function LoginPage() {
 
           <div
             className="w-full relative overflow-hidden"
-            style={{ backgroundImage: `url(assests/login/bg-image.png)` }}
+            style={{ backgroundImage: `url(assets/login/bg-image.png)` }}
           >
             <img
               src={localImagePath}
@@ -659,7 +659,7 @@ export default function LoginPage() {
           ) : (
             // login form
             <form onSubmit={handleSubmit} className="mt-6">
-              <label className="block text-sm text-slate-600 mb-1">
+              <label className="block text-sm text-[#101520] mb-1 font-[500]">
                 Email Address
               </label>
               <div className="flex items-center gap-3">
@@ -672,7 +672,7 @@ export default function LoginPage() {
                       if (errorEmail) setErrorEmail(null);
                     }}
                     placeholder="mail@example.com"
-                    className="flex h-[40px] w-full rounded-md border border-input bg-background px-3 py-2 text-base ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm focus-visible:border-[#0A0D14] focus-visible:outline-[#E4E5E7]"
+                    className="flex h-[40px] w-full rounded-[10px] border border-input bg-background px-3 py-2 text-base ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm focus-visible:border-[#0A0D14] focus-visible:outline-[#E4E5E7]"
                     aria-invalid={!!errorEmail}
                     aria-describedby={errorEmail ? "email-error" : undefined}
                   />
@@ -683,14 +683,14 @@ export default function LoginPage() {
                 </p>
               )}
 
-              <label className="block text-sm text-slate-600 mt-3 mb-1">
+              <label className="block text-sm text-[#101520] mt-3 mb-1 font-[500]">
                 Password
               </label>
               <div className="flex items-center gap-3">
                 <div
-                  className={`flex-1 px-4 rounded-lg border ${
+                  className={`flex-1 px-4 rounded-[12px] border ${
                     errorPassword ? "border-red-400" : "border-slate-200"
-                  } flex h-[40px] w-full rounded-md border border-input bg-background px-3 py-2 text-base ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm focus-visible:border-[#0A0D14] focus-visible:outline-[#E4E5E7]`}
+                  } flex h-[40px] w-full border border-input bg-background px-3 py-2 text-base ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm focus-visible:border-[#0A0D14] focus-visible:outline-[#E4E5E7]`}
                 >
                   <input
                     type={showPassword ? "text" : "password"}
@@ -729,7 +729,7 @@ export default function LoginPage() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full h-[40px] rounded-lg bg-indigo-600 text-white font-medium"
+                  className="w-full h-[40px] rounded-lg bg-[#4646E6] text-white font-medium hover:bg-[#3f3fd1] active:scale-[0.98] transition-transform duration-150"
                 >
                   {submitting ? "Signing in..." : "Sign In"}
                 </button>
@@ -748,7 +748,7 @@ export default function LoginPage() {
               <div className="mt-4 grid grid-cols-2 gap-3">
                 <button
                   onClick={() => handleSSO("google")}
-                  className="flex items-center gap-3 justify-center border rounded-lg px-3 h-[40px] bg-white"
+                  className="flex items-center gap-3 justify-center border border-[#CFD2D3] rounded-[12px] px-3 h-[40px] bg-white hover:bg-[#F9F9F9] hover:scale-[1.01]"
                   type="button"
                 >
                   <FcGoogle size={25} />
@@ -757,7 +757,7 @@ export default function LoginPage() {
 
                 <button
                   onClick={() => handleSSO("xero")}
-                  className="flex items-center gap-3 justify-center border rounded-lg px-3 h-[40px] bg-white"
+                  className="flex items-center gap-3 justify-center border border-[#CFD2D3] rounded-[12px] px-3 h-[40px] bg-white hover:bg-[#F9F9F9] hover:scale-[1.01]"
                   type="button"
                 >
                   <img
@@ -770,7 +770,7 @@ export default function LoginPage() {
 
                 <button
                   onClick={() => handleSSO("microsoft")}
-                  className="flex items-center gap-3 justify-center border rounded-lg px-3 h-[40px] bg-white"
+                  className="flex items-center gap-3 justify-center border border-[#CFD2D3] rounded-[12px] px-3 h-[40px] bg-white hover:bg-[#F9F9F9] hover:scale-[1.01]"
                   type="button"
                 >
                   <img
@@ -783,7 +783,7 @@ export default function LoginPage() {
 
                 <button
                   // onClick={() => handleSSO("xero")}
-                  className="flex items-center gap-3 justify-center border rounded-lg px-3 h-[40px] bg-white"
+                  className="flex items-center gap-3 justify-center border border-[#CFD2D3] rounded-[12px] px-3 h-[40px] bg-white hover:bg-[#F9F9F9] hover:scale-[1.01]"
                   type="button"
                 >
                   <img
