@@ -13,7 +13,7 @@ interface FileUploadProps {
 
 export function FileUpload({ onFileChange, logoUrl, className }: FileUploadProps) {
     const [dragActive, setDragActive] = useState(false);
-    const fileInputRef = useRef<HTMLInputElement>(null);
+    const fileInputRef = useRef<any>(null);
 
     const handleDrag = (e: React.DragEvent<HTMLDivElement>) => {
         e.preventDefault();
@@ -26,12 +26,14 @@ export function FileUpload({ onFileChange, logoUrl, className }: FileUploadProps
     };
 
     const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+        const files = (e.nativeEvent as any).dataTransfer?.files;
         e.preventDefault();
         e.stopPropagation();
         setDragActive(false);
 
-        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-            const droppedFile = e.dataTransfer.files[0];
+        if (files && files.length > 0) {
+            const file = files[0];
+            const droppedFile = file;
             if (isValidFileType(droppedFile)) {
                 onFileChange(droppedFile);
             }
@@ -39,8 +41,9 @@ export function FileUpload({ onFileChange, logoUrl, className }: FileUploadProps
     };
 
     const handleFileInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        if (e.target.files && e.target.files[0]) {
-            const selectedFile = e.target.files[0];
+        const files = (e.nativeEvent as any).dataTransfer?.files;
+        if (files && files[0]) {
+            const selectedFile = files[0];
             if (isValidFileType(selectedFile)) {
                 onFileChange(selectedFile);
             }

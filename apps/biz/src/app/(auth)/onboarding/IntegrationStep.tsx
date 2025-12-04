@@ -1,53 +1,53 @@
-import { Button } from "@spmfrontend/ui-components";
-import { useState } from "react";
-import { cn } from "@/lib/utils";
-import {
-  ArchiveRestore,
-  CalendarCheck,
-  ChevronRight,
-  Database,
-} from "lucide-react";
-import UploadFile from "./BulkUploadComponents/UploadFile";
-import MapData from "./BulkUploadComponents/MapData";
+import { Button } from "../../../../../../libs/ui-components/src";
+// import { useState } from "react";
+// import { cn } from "@/lib/utils";
+// import {
+//   ArchiveRestore,
+//   CalendarCheck,
+//   ChevronRight,
+//   Database,
+// } from "lucide-react";
+// import UploadFile from "./BulkUploadComponents/UploadFile";
+// import MapData from "./BulkUploadComponents/MapData";
 
-const steps = [
-  { name: "Upload File", current: true, icon: Database },
-  { name: "Map Data", current: false, icon: CalendarCheck },
-  { name: "Review Upload", current: false, icon: ArchiveRestore },
-  { name: "Preview & Upload", current: false, icon: CalendarCheck },
-];
+// const steps = [
+//   { name: "Upload File", current: true, icon: Database },
+//   { name: "Map Data", current: false, icon: CalendarCheck },
+//   { name: "Review Upload", current: false, icon: ArchiveRestore },
+//   { name: "Preview & Upload", current: false, icon: CalendarCheck },
+// ];
 
 export default function IntegrationStep({ onNext }: { onNext: () => void }) {
-  const [isBulkUpload, setIsBulkUpload] = useState(false);
-  const [bulkSteps, setBulkSteps] = useState(steps);
-  const [uploadedFile, setUploadedFile] = useState<File | null>(null);
+  // const [isBulkUpload, setIsBulkUpload] = useState(false);
+  // const [bulkSteps, setBulkSteps] = useState(steps);
+  // const [uploadedFile, setUploadedFile] = useState<File | null>(null);
 
-  const getIcon = (
-    step: { name: string; current: boolean; icon: any },
-    index: number
-  ) => {
-    let Icon = step.icon;
-    return (
-      <Icon
-        className={`h-6 w-6 text-[#4D4DFE] ${
-          currentStepIndex < index ? "opacity-[.5]" : ""
-        }`}
-      />
-    );
-  };
+  // const getIcon = (
+  //   step: { name: string; current: boolean; icon: any },
+  //   index: number
+  // ) => {
+  //   let Icon = step.icon;
+  //   return (
+  //     <Icon
+  //       className={`h-6 w-6 text-[#4D4DFE] ${
+  //         currentStepIndex < index ? "opacity-[.5]" : ""
+  //       }`}
+  //     />
+  //   );
+  // };
 
-  const handleFileSubmit = () => {
-    // onNext();
-    let currentSteps = [...bulkSteps];
-    let nextStepIndex = currentStepIndex + 1;
-    currentSteps[currentStepIndex].current = false;
-    currentSteps[nextStepIndex].current = true;
-    setBulkSteps(currentSteps);
-  };
+  // const handleFileSubmit = () => {
+  //   // onNext();
+  //   let currentSteps = [...bulkSteps];
+  //   let nextStepIndex = currentStepIndex + 1;
+  //   currentSteps[currentStepIndex].current = false;
+  //   currentSteps[nextStepIndex].current = true;
+  //   setBulkSteps(currentSteps);
+  // };
 
-  const currentStepIndex = bulkSteps.findIndex((s) => s.current);
+  // const currentStepIndex = bulkSteps.findIndex((s) => s.current);
 
-  return !isBulkUpload ? (
+  return (
     <div className="bg-white overflow-y-scroll h-[77vh] p-8 pt-4 flex flex-col items-center justify-center">
       <div className="flex items-center justify-center">
         <div className="rounded-full border border-[#E2E4E9] border-b-0 border-l-0 p-4 bg-[linear-gradient(180deg,rgba(228,229,231,0.48)_0%,rgba(247,248,248,0)_100%,rgba(228,229,231,0)_100%)] rotate-[310deg]">
@@ -141,59 +141,58 @@ export default function IntegrationStep({ onNext }: { onNext: () => void }) {
         Skip For Now
       </Button>
     </div>
-  ) : (
-    <div className="p-[24px] mt-5 rounded-[16px] shadow-[0px_32px_48px_-8px_#0000001A,0px_0px_14px_-4px_#0000000D] backdrop-blur-[32px]">
-      {/* Progress Stepper */}
-      <div className="mb-16">
-        <div className="flex items-center justify-center">
-          {bulkSteps.map((step, index) => (
-            <div key={step.name} className="flex items-center">
-              <div className="flex items-center gap-2">
-                <div
-                  className={cn(
-                    "flex items-center justify-center rounded-full text-sm font-semibold transition-all"
-                  )}
-                >
-                  {getIcon(step, index)}
-                </div>
-                <span
-                  className={cn(
-                    "text-sm font-medium whitespace-nowrap text-[#4D4DFE]",
-                    index > currentStepIndex ? "opacity-[.5]" : ""
-                  )}
-                >
-                  {step.name}
-                </span>
-              </div>
+    // <div className="p-[24px] mt-5 rounded-[16px] shadow-[0px_32px_48px_-8px_#0000001A,0px_0px_14px_-4px_#0000000D] backdrop-blur-[32px]">
+    //   {/* Progress Stepper */}
+    //   <div className="mb-16">
+    //     <div className="flex items-center justify-center">
+    //       {bulkSteps.map((step, index) => (
+    //         <div key={step.name} className="flex items-center">
+    //           <div className="flex items-center gap-2">
+    //             <div
+    //               className={cn(
+    //                 "flex items-center justify-center rounded-full text-sm font-semibold transition-all"
+    //               )}
+    //             >
+    //               {getIcon(step, index)}
+    //             </div>
+    //             <span
+    //               className={cn(
+    //                 "text-sm font-medium whitespace-nowrap text-[#4D4DFE]",
+    //                 index > currentStepIndex ? "opacity-[.5]" : ""
+    //               )}
+    //             >
+    //               {step.name}
+    //             </span>
+    //           </div>
 
-              {/* Connector Line */}
-              {index < steps.length - 1 && (
-                <div className="mx-2">
-                  <ChevronRight
-                    size={20}
-                    className={`text-[#4D4DFE] ${
-                      currentStepIndex < index ? "opacity-[.5]" : ""
-                    }`}
-                  />
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-        <div>
-          {currentStepIndex == 0 && (
-            <UploadFile
-              uploadedFile={uploadedFile}
-              setUploadedFile={setUploadedFile}
-              handleFileSubmit={handleFileSubmit}
-            />
-          )}
-          {currentStepIndex == 1 && (
-            <MapData
-            />
-          )}
-        </div>
-      </div>
-    </div>
+    //           {/* Connector Line */}
+    //           {index < steps.length - 1 && (
+    //             <div className="mx-2">
+    //               <ChevronRight
+    //                 size={20}
+    //                 className={`text-[#4D4DFE] ${
+    //                   currentStepIndex < index ? "opacity-[.5]" : ""
+    //                 }`}
+    //               />
+    //             </div>
+    //           )}
+    //         </div>
+    //       ))}
+    //     </div>
+    //     <div>
+    //       {currentStepIndex == 0 && (
+    //         <UploadFile
+    //           uploadedFile={uploadedFile}
+    //           setUploadedFile={setUploadedFile}
+    //           handleFileSubmit={handleFileSubmit}
+    //         />
+    //       )}
+    //       {currentStepIndex == 1 && (
+    //         <MapData
+    //         />
+    //       )}
+    //     </div>
+    //   </div>
+    // </div>
   );
 }

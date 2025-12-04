@@ -1,4 +1,5 @@
-import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@spmfrontend/ui-components";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "../../../../../../../libs/ui-components/src/components/ui/dialog";
+import { Button } from "../../../../../../../libs/ui-components/src/components/ui/button";
 import { Check } from "lucide-react";
 import { useState } from "react";
 

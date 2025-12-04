@@ -1,7 +1,5 @@
 import { cn } from "@/lib/utils";
-import { Progress } from "../ui/progress";
-
-export const title = "Empty Progress";
+import { Progress } from "./progress";
 
 const ProgressBar = ({
     value,

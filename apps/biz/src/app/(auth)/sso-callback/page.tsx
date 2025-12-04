@@ -3,7 +3,7 @@ import { AuthenticateWithRedirectCallback } from "@clerk/nextjs";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useUser } from "@clerk/nextjs";
-import { useToast } from "@spmfrontend/ui-components";
+import { useToast } from "../../../../../../libs/ui-components/src";
 
 export default function SSOPreview() {
   const router = useRouter();

@@ -3,7 +3,7 @@
 import { useSearchParams, useRouter } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { useClerk, useUser } from "@clerk/nextjs";
-import { Button, useToast } from "@spmfrontend/ui-components";
+import { Button, useToast } from "../../../../../../libs/ui-components/src";
 import AccountStep from "./AccountStep";
 import { ArrowLeft, ChevronRight, Dot } from "lucide-react";
 import countryList from 'country-list';
@@ -75,7 +75,7 @@ export default function OnboardingPage() {
 function OnboardingContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { setActive, signOut } = useClerk();
+  const { setActive } = useClerk();
 
   const [currentStep, setCurrentStep] = useState<Step>("plan");
   const [verifiedEmail, setVerifiedEmail] = useState<string | null>(null);
@@ -96,10 +96,10 @@ function OnboardingContent() {
   let toast = useToast();
   const { isLoaded, isSignedIn, user } = useUser();
 
-  const handleSignOut = async () => {
-    await signOut();
-    router.replace("/signup");
-  };
+  // const handleSignOut = async () => {
+  //   await signOut();
+  //   router.replace("/signup");
+  // };
 
   const isCompletedStep = (step: Step) => {
     return stepOrder.indexOf(step) < stepOrder.indexOf(currentStep);

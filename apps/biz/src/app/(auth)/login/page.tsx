@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useToast } from "@spmfrontend/ui-components";
+import { useToast } from "../../../../../../libs/ui-components/src/components/ui/ToastProvider";
 
 export default function SignInPage() {
   const router = useRouter();

@@ -1,4 +1,4 @@
-import { Button, Spinner } from "@spmfrontend/ui-components";
+import { Button, Spinner } from "../../../../../../libs/ui-components/src";
 
 export default function IndustryStep({
     onNext,

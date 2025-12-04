@@ -1,4 +1,4 @@
-import { Button, FileUpload, LabelInput, SearchableSelect, Spinner } from "@spmfrontend/ui-components";
+import { Button, FileUpload, LabelInput, SearchableSelect, Spinner } from "../../../../../../libs/ui-components/src";
 
 export default function AccountStep({
     onNext,

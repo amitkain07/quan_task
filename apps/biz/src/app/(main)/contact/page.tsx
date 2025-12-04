@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Button } from '@spmfrontend/ui-components';
+import { Button } from '../../../../../../libs/ui-components/src';
 import Link from 'next/link';
 
 export default function ContactPage() {

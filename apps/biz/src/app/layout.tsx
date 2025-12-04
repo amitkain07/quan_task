@@ -1,5 +1,5 @@
 import "./global.css";
-import { ToastProvider } from "@spmfrontend/ui-components";
+import { ToastProvider } from "../../../../libs/ui-components/src";
 import { ClerkProvider } from '@clerk/nextjs';
 
 export const metadata = {

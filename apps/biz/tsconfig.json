@@ -19,10 +19,10 @@
       }
     ],
     "paths": {
+      "@spmfrontend/ui-components": ["../../dist/libs/ui-components"],
+      "@spmfrontend/ui-components/*": ["../../dist/libs/ui-components/*"],
       "@/*": ["./src/*"]
     },
-    "outDir": "dist",
-    "rootDir": "src",
     "tsBuildInfoFile": "dist/tsconfig.tsbuildinfo"
   },
   "include": [

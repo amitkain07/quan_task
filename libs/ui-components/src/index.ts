@@ -15,6 +15,7 @@ export * from './components/ui/spinner';
 export * from './components/ui/table';
 export * from './components/ui/dataTable';
 export * from './components/ui/dropdown-menu';
+export * from './components/ui/progress';
 export * from './components/ui/progressBar';
 export * from './components/ui/dialog';
 export * from './components/ui/confirmationDialog';

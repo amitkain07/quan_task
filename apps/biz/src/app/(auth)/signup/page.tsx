@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Button, useToast } from "@spmfrontend/ui-components";
+import { Button, useToast } from "../../../../../../libs/ui-components/src";
 import { FcGoogle } from "react-icons/fc";
 import { useSignIn, useUser, useSignUp } from "@clerk/nextjs";
 import { OAuthStrategy } from "@clerk/types";

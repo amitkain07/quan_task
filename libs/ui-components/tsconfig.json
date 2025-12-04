@@ -1,6 +1,9 @@
 {
   "files": [],
   "include": [],
+  "compilerOptions": {
+    "noEmit": false
+  },
   "references": [
     {
       "path": "./tsconfig.lib.json"
