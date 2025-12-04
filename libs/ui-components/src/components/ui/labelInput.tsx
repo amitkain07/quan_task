@@ -34,7 +34,7 @@ const LabelInput = ({
       <Input
         id={id}
         disabled={disabled}
-        className={`${inputClassName} border-[#E2E4E9] rounded-[10px] focus-visible:border-[#0A0D14] focus-visible:outline-[#E4E5E7] disabled:bg-[#F6F8FA]`}
+        className={`${inputClassName} rounded-[10px] focus-visible:border-[#0A0D14] focus-visible:outline-[#E4E5E7] disabled:bg-[#F6F8FA]`}
         placeholder={placeholder}
         type={type}
         value={value}

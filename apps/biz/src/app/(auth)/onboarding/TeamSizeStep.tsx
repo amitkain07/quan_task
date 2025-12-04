@@ -6,7 +6,7 @@ export default function TeamSizeStep({
     handleTeamSizeChange,
     teamSizeOptions,
     teamSizeLoading
-} : {
+}: {
     onNext: () => void;
     orgTeamSize: string | null;
     handleTeamSizeChange: (value: string) => void;
@@ -40,22 +40,21 @@ export default function TeamSizeStep({
                     {teamSizeOptions?.map((size, index) => (
                         <span
                             key={index}
-                            className={`font-[400] text-[12px] p-[10px] border rounded-full border-[#E2E4E9] cursor-pointer ${
-                                orgTeamSize === size ? "bg-[#E2E2FF] text-[#5E3EF4] border-[#5E3EF4]" : ""
-                            }`}
+                            className={`font-[400] text-[12px] p-[10px] border rounded-full border-[#E2E4E9] cursor-pointer ${orgTeamSize === size ? "bg-[#E2E2FF] text-[#5E3EF4] border-[#5E3EF4]" : ""
+                                }`}
                             onClick={() => handleTeamSizeChange(size)}
                         >{size}</span>
                     ))}
                 </div>
             </div>
             <Button
-                    disabled={teamSizeLoading}
-                    onClick={onNext}
-                    className="mt-8 w-full flex items-center justify-center gap-3 bg-[#5E3EF4] hover:bg-[#5E3EF4] text-white py-[10px] rounded-xl shadow-[0_1px_2px_0_#1018280D] disabled:cursor-not-allowed"
-                >
-                    {teamSizeLoading && <Spinner />}
-                    Continue
-                </Button>
+                disabled={teamSizeLoading}
+                onClick={onNext}
+                className="mt-8 w-full flex items-center justify-center gap-3 bg-[#5E3EF4] hover:bg-[#5E3EF4] text-white py-[10px] rounded-xl shadow-[0_1px_2px_0_#1018280D] disabled:cursor-not-allowed"
+            >
+                {teamSizeLoading && <Spinner />}
+                Continue
+            </Button>
         </div>
     );
 }

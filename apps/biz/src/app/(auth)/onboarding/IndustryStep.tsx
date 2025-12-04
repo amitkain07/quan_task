@@ -2,12 +2,14 @@ import { Button, Spinner } from "../../../../../../libs/ui-components/src";
 
 export default function IndustryStep({
     onNext,
+    skipStep,
     orgIndustryType,
     handleIndustryTypeChange,
     industryTypes,
     industryLoading
 } : {
     onNext: () => void;
+    skipStep: any
     orgIndustryType: string | null;
     handleIndustryTypeChange: (value: string) => void;
     industryTypes: string[];
@@ -48,6 +50,7 @@ export default function IndustryStep({
             <div className="flex w-full gap-2 mt-8">
                 <Button
                     variant={'outline'}
+                    onClick={skipStep}
                 >
                     Skip For Now
                 </Button>

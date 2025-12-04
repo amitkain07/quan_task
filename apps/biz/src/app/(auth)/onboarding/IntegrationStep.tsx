@@ -17,7 +17,13 @@ import { Button } from "../../../../../../libs/ui-components/src";
 //   { name: "Preview & Upload", current: false, icon: CalendarCheck },
 // ];
 
-export default function IntegrationStep({ onNext }: { onNext: () => void }) {
+export default function IntegrationStep({
+  onNext,
+  skipStep
+} : {
+  onNext: () => void
+  skipStep: any
+}) {
   // const [isBulkUpload, setIsBulkUpload] = useState(false);
   // const [bulkSteps, setBulkSteps] = useState(steps);
   // const [uploadedFile, setUploadedFile] = useState<File | null>(null);
@@ -137,7 +143,7 @@ export default function IntegrationStep({ onNext }: { onNext: () => void }) {
         </div>
       </div> */}
 
-      <Button className="mt-8" variant={"outline"}>
+      <Button onClick={skipStep} className="mt-8" variant={"outline"}>
         Skip For Now
       </Button>
     </div>

@@ -1,7 +1,7 @@
 "use client"
 
 import React, { useRef, useState } from "react";
-import { Building2 } from "lucide-react";
+import { Building2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -9,9 +9,11 @@ interface FileUploadProps {
     onFileChange: (file: File | null) => void;
     logoUrl?: string | null;
     className?: string;
+    fileError?: any
+    removeFileError?: any
 }
 
-export function FileUpload({ onFileChange, logoUrl, className }: FileUploadProps) {
+export function FileUpload({ onFileChange, logoUrl, className, fileError, removeFileError }: FileUploadProps) {
     const [dragActive, setDragActive] = useState(false);
     const fileInputRef = useRef<any>(null);
 
@@ -25,8 +27,8 @@ export function FileUpload({ onFileChange, logoUrl, className }: FileUploadProps
         }
     };
 
-    const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
-        const files = (e.nativeEvent as any).dataTransfer?.files;
+    const handleDrop = (e: any) => {
+        const files = e?.target?.files;
         e.preventDefault();
         e.stopPropagation();
         setDragActive(false);
@@ -34,25 +36,16 @@ export function FileUpload({ onFileChange, logoUrl, className }: FileUploadProps
         if (files && files.length > 0) {
             const file = files[0];
             const droppedFile = file;
-            if (isValidFileType(droppedFile)) {
-                onFileChange(droppedFile);
-            }
+            onFileChange(droppedFile);
         }
     };
 
-    const handleFileInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const files = (e.nativeEvent as any).dataTransfer?.files;
+    const handleFileInputChange = (e: any) => {
+        const files = e?.target?.files;
         if (files && files[0]) {
             const selectedFile = files[0];
-            if (isValidFileType(selectedFile)) {
-                onFileChange(selectedFile);
-            }
+            onFileChange(selectedFile);
         }
-    };
-
-    const isValidFileType = (file: File): boolean => {
-        const validTypes = ["image/png", "image/jpeg", "image/jpg"];
-        return validTypes.includes(file.type);
     };
 
     const removeFile = () => {
@@ -100,32 +93,43 @@ export function FileUpload({ onFileChange, logoUrl, className }: FileUploadProps
                         </Button>
                     </div>
                 ) : (
-                    <div className="flex w-full items-center justify-between">
-                        <div className="flex items-center gap-3">
-                            <div className="flex items-center justify-center h-12 w-12 rounded-full bg-muted">
-                                <Building2 className="h-6 w-6 text-muted-foreground" />
+                    <div className="flex flex-col w-full justify-start">
+                        <div className="flex w-full items-center justify-between">
+                            <div className="flex items-center gap-3">
+                                <div className="flex items-center justify-center h-12 w-12 rounded-full bg-muted">
+                                    <Building2 className="h-6 w-6 text-muted-foreground" />
+                                </div>
+                                <div>
+                                    <p className="text-sm font-medium">Company Logo <span className="text-xs font-normal text-muted-foreground">(Optional)</span></p>
+                                    <p className="text-xs text-muted-foreground">
+                                        Min 400×400px, PNG or JPEG
+                                    </p>
+                                </div>
                             </div>
-                            <div>
-                                <p className="text-sm font-medium">Company Logo <span className="text-xs font-normal text-muted-foreground">(Optional)</span></p>
-                                <p className="text-xs text-muted-foreground">
-                                    Min 400×400px, PNG or JPEG
-                                </p>
+                            <div className="flex items-center">
+                                <label className="cursor-pointer">
+                                    <input
+                                        ref={fileInputRef}
+                                        type="file"
+                                        className="sr-only"
+                                        accept="image/png,image/jpeg,image/jpg"
+                                        onChange={handleFileInputChange}
+                                    />
+                                    <Button onClick={handleUploadClick} type="button" variant="outline" size="sm" className="h-9 px-4">
+                                        Upload
+                                    </Button>
+                                </label>
                             </div>
                         </div>
-                        <div className="flex items-center">
-                            <label className="cursor-pointer">
-                                <input
-                                    ref={fileInputRef}
-                                    type="file"
-                                    className="sr-only"
-                                    accept="image/png,image/jpeg,image/jpg"
-                                    onChange={handleFileInputChange}
-                                />
-                                <Button onClick={handleUploadClick} type="button" variant="outline" size="sm" className="h-9 px-4">
-                                    Upload
-                                </Button>
-                            </label>
-                        </div>
+                        {fileError?.showError &&
+                            <div className="flex items-center justify-between bg-[#FDEDF0] rounded-[8px] p-2 mt-2">
+                                <div className="flex items-center gap-2">
+                                    <span><img src="assets/login/error-info.svg" className="h-4" alt="info icon" /></span>
+                                    <span className="text-[#0A0D14] font-[400] text-[12px]">{fileError?.message}</span>
+                                </div>
+                                <span onClick={removeFileError} className="cursor-pointer"><X className="h-4" /></span>
+                            </div>
+                        }
                     </div>
                 )}
             </div>
