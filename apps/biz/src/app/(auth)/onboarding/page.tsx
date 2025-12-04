@@ -267,7 +267,7 @@ function OnboardingContent() {
             fetch(`${process.env.NEXT_PUBLIC_SPMCORE_BASE_URL}/users/verify/email`, {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ email: email?.trim() }),
+              body: JSON.stringify({ email: email?.trim(), token: query }),
             })
             router.replace("/onboarding?verifyQuery=" + encodeURIComponent(JSON.stringify({ is_verified: true, email: email })));
           })
@@ -283,7 +283,7 @@ function OnboardingContent() {
     const email = user?.primaryEmailAddress?.emailAddress;
     const ssoSignup = localStorage.getItem("sso_signup");
     if (email && ssoSignup !== "done") {
-      fetch(`${process.env.NEXT_PUBLIC_SPMCORE_BASE_URL}/users/sso/signup`, {
+      fetch(`${process.env.NEXT_PUBLIC_SPMCORE_BASE_URL}/users/signup`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, is_sso_user: true }),
