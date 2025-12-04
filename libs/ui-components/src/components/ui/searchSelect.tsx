@@ -24,12 +24,14 @@ const SearchableSelect = ({
     value,
     onValueChange,
     placeholder,
+    selectClassName = '',
     emptyOptionsMessage = "No options found.",
 }: {
     options: { value: string; label: string, flagCode: string }[];
     value?: string;
     onValueChange: (value: string) => void;
     placeholder?: string;
+    selectClassName: any
     emptyOptionsMessage?: string;
 }) => {
     const [open, setOpen] = useState(false);
@@ -39,14 +41,13 @@ const SearchableSelect = ({
     const filteredCountries = options.filter((option) =>
         option.label.toLowerCase().includes(search.toLowerCase())
     );
-    console.log('filteredCountries', filteredCountries)
 
     return (
         <Popover onOpenChange={setOpen} open={open}>
             <PopoverTrigger asChild>
                 <Button
                     aria-expanded={open}
-                    className="justify-between focus-visible:border-[#0A0D14] focus-visible:outline-[#E4E5E7]"
+                    className={cn('justify-between h-[40px] rounded-[10px] focus-visible:border-[#0A0D14] focus-visible:outline-[#E4E5E7]', selectClassName)}
                     role="combobox"
                     variant="outline"
                 >
@@ -58,7 +59,7 @@ const SearchableSelect = ({
                                 style={{ width: '20px', height: '15px' }}
                             />
                         )}
-                        <span className="truncate">{selectedCountry?.label || placeholder}</span>
+                        <span className={`truncate text-[12px] ${selectedCountry?.label ? '' : 'text-[#868C98]'}`}>{selectedCountry?.label || placeholder}</span>
                     </div>
                     <Search className="ml-2 size-4 shrink-0 opacity-50" />
                 </Button>

@@ -50,14 +50,14 @@ const teamSizeOptions : string[] = [
     '500+'
 ]
 
-const monthPlanList: {name: string, price: string, key_features: string[]}[]  = [
+const monthPlanList: {name: string, price: any, key_features: string[]}[]  = [
   {name: 'Start', price: '39', key_features: ['1-5 Number of staff', '10 KYB per month', '30 e-sign docs', 'Core CRM + Onboarding']},
   {name: 'Run', price: '69', key_features: ['6-15 Number of staff', '30 KYB per month', '100 e-sign docs', 'Workflow automation']},
   {name: 'Scale-30', price: '89', key_features: ['9-25 Number of staff', '50 KYB per month', '140 e-sign docs', 'Compliance integration']},
   {name: 'Scale-50', price: '99', key_features: ['14-35 Number of staff', '80 KYB per month', '200 e-sign docs', 'Compliance integration']},
 ]
 
-const yearlyPlanList: {name: string, price: string, key_features: string[]}[]  = [
+const yearlyPlanList: {name: string, price: any, key_features: string[]}[]  = [
   {name: 'Start', price: '400', key_features: ['1-10 Number of staff', '130 KYB per month', '410 e-sign docs', 'Core CRM + Onboarding']},
   {name: 'Run', price: '690', key_features: ['11-20 Number of staff', '380 KYB per month', '1250 e-sign docs', 'Workflow automation']},
   {name: 'Scale-30', price: '890', key_features: ['21-30 Number of staff', '420 KYB per month', '2050 e-sign docs', 'Compliance integration']},
@@ -77,7 +77,7 @@ function OnboardingContent() {
   const router = useRouter();
   const { setActive } = useClerk();
 
-  const [currentStep, setCurrentStep] = useState<Step>("plan");
+  const [currentStep, setCurrentStep] = useState<Step>("account");
   const [verifiedEmail, setVerifiedEmail] = useState<string | null>(null);
   const [onboardingFormData, setOnboardingFormData] = useState<Record<string, any>>({
     firstName: "",
@@ -86,12 +86,51 @@ function OnboardingContent() {
     country: "",
     organization_name: "",
   });
+  const [onboardingErrors, setOnboardingErrors] = useState<any>({
+    firstName: { showError: false, message: "" },
+    lastName: { showError: false, message: "" },
+    email: { showError: false, message: "" },
+    country: { showError: false, message: "" }
+  });
+  const [billingData, setBillingData] = useState<Record<string, any>>({
+    taxNumber: "",
+    address: "",
+    city: "",
+    state: "",
+    postcode: "",
+  })
+  const [billingDataError, setBillingDataError] = useState<any>({
+    address: { showError: false, message: "" },
+    city: { showError: false, message: "" },
+    state: { showError: false, message: "" },
+    postcode: { showError: false, message: "" },
+  })
+  const [companyLogoError, setCompanyLogoError] = useState<any>({
+    showError: false,
+    message: ""
+  });
+  const [paymentMethod, setPaymentMethod] = useState('credit-card');
+  const [cardData, setCardData] = useState({
+    cardNumber: "",
+    expiry: "",
+    cvv: "",
+    nameOnCard: "",
+  });
+  const [cardDataError, setCardDataError] = useState<any>({
+    cardNumber: { showError: false, message: "" },
+    expiry: { showError: false, message: "" },
+    cvv: { showError: false, message: "" },
+    nameOnCard: { showError: false, message: "" },
+  })
   const [orgIndustryType, setOrgIndustryType] = useState<string | null>(null);
   const [orgTeamSize, setOrgTeamSize] = useState<string | null>('Just Me');
   const [accountDataLoading, setAccountDataLoading] = useState(false);
   const [industryLoading, setIndustryLoading] = useState(false);
   const [teamSizeLoading, setTeamSizeLoading] = useState(false);
+  const [showConfirmPayModal, setShowConfirmPayModal] = useState(false);
+  const [showInviteMemberPage, setShowInviteMemberPage] = useState(false);
   const [companyLogoFile, setCompanyLogoFile] = useState<string | null>(null);
+  const [inviteMemberIds, setInviteMemberIds] = useState<any>(['']);
   const [countryOptions, setCountryOptions] = useState<{ value: string; label: string, flagCode: string }[]>([]);
   let toast = useToast();
   const { isLoaded, isSignedIn, user } = useUser();
@@ -117,6 +156,10 @@ function OnboardingContent() {
   };
 
   const handleInputChange = (field: string, value: any) => {
+    setOnboardingErrors((prevErrors: any) => ({
+      ...prevErrors,
+      [field]: { showError: value === '' ? true : false, message: value === '' ? prevErrors[field].message : "" },
+    }))
     setOnboardingFormData((prevData) => ({
       ...prevData,
       [field]: value,
@@ -142,57 +185,91 @@ function OnboardingContent() {
     setOrgTeamSize(teamSize);
   }
 
+  const validateOnboardingFormData = () => {
+    let isValid = true;
+    let allErrors = { ...onboardingErrors };
+    if (onboardingFormData?.firstName === '') {
+      allErrors.firstName = { showError: true, message: 'First name is required' };
+      isValid = false;
+    }
+    if (onboardingFormData?.lastName === '') {
+      allErrors.lastName = { showError: true, message: 'Last name is required' };
+      isValid = false;
+    }
+    if (verifiedEmail === '') {
+      allErrors.email = { showError: true, message: 'Email is required' };
+      isValid = false;
+    }
+    if (onboardingFormData?.country === '') {
+      allErrors.country = { showError: true, message: 'Country is required' };
+      isValid = false;
+    }
+    setOnboardingErrors(allErrors);
+    return isValid;
+  }
+
+  const skipStep = () => {
+    const currentIndex = stepOrder.indexOf(currentStep);
+    if (currentIndex < stepOrder.length - 1) {
+      setCurrentStep(stepOrder[currentIndex + 1]);
+    }
+  }
+
   const handleNextStep = async (step: Step) => {
     try {
-        if (step === 'account') {
-            setAccountDataLoading(true);
-            let payload: any = {
-              organization_name: onboardingFormData.organization_name,
-              country: onboardingFormData.country,
-              domain: verifiedEmail?.split('@')[1] || '',
-              email: verifiedEmail,
-              firstName: onboardingFormData.firstName,
-              lastName: onboardingFormData.lastName,
-            };
-      
-            if (companyLogoFile) {
-              payload.logo = companyLogoFile;
-            }
-            const res = await fetch(`${process.env.NEXT_PUBLIC_SPMCORE_BASE_URL}/onboarding/organization`, {
-              method: "POST",
-              body: payload ? JSON.stringify(payload) : null,
-              headers: {
-                "Content-Type": "application/json",
-              },
-            });
-      
-            if (res?.ok) {
-              const responseData = await res.json();
-              const organizationId = responseData.organization.id;
-      
-              const currentUrl = new URL(window.location.href);
-              const currentSearchParams = new URLSearchParams(currentUrl.search);
-      
-              // Append or update the organization ID in query parameters
-              currentSearchParams.set('organizationId', encodeURIComponent(organizationId.toString()));
-      
-              // Update the URL with the new query parameters
-              router.replace(`?${currentSearchParams.toString()}`);
-              setAccountDataLoading(false);
-              const currentIndex = stepOrder.indexOf(step);
-              if (currentIndex < stepOrder.length - 1) {
-                setCurrentStep(stepOrder[currentIndex + 1]);
-              }
-            }
-        } else if (step === 'industry') {
-            if (!orgIndustryType) {
-                toast.push({ message: "Please select an industry to continue.", type: "error" });
-                return;
-            }
-            setIndustryLoading(true);
-        } else if (step === 'team-size') {
-            setTeamSizeLoading(true);
+      if (step === 'account') {
+        let isValidData = validateOnboardingFormData();
+        if (!isValidData) {
+          return;
         }
+        // setAccountDataLoading(true);
+        // let payload: any = {
+        //   organization_name: onboardingFormData.organization_name,
+        //   country: onboardingFormData.country,
+        //   domain: verifiedEmail?.split('@')[1] || '',
+        //   email: verifiedEmail,
+        //   firstName: onboardingFormData.firstName,
+        //   lastName: onboardingFormData.lastName,
+        // };
+
+        // if (companyLogoFile) {
+        //   payload.logo = companyLogoFile;
+        // }
+        // const res = await fetch(`${process.env.NEXT_PUBLIC_SPMCORE_BASE_URL}/onboarding/organization`, {
+        //   method: "POST",
+        //   body: payload ? JSON.stringify(payload) : null,
+        //   headers: {
+        //     "Content-Type": "application/json",
+        //   },
+        // });
+
+        // if (res?.ok) {
+        //   const responseData = await res.json();
+        //   const organizationId = responseData.organization.id;
+
+        //   const currentUrl = new URL(window.location.href);
+        //   const currentSearchParams = new URLSearchParams(currentUrl.search);
+
+        //   // Append or update the organization ID in query parameters
+        //   currentSearchParams.set('organizationId', encodeURIComponent(organizationId.toString()));
+
+        //   // Update the URL with the new query parameters
+        //   router.replace(`?${currentSearchParams.toString()}`);
+        //   setAccountDataLoading(false);
+        // }
+      } else if (step === 'industry') {
+        if (!orgIndustryType) {
+          toast.push({ message: "Please select an industry to continue.", type: "error" });
+          return;
+        }
+        setIndustryLoading(true);
+      } else if (step === 'team-size') {
+        setTeamSizeLoading(true);
+      }
+      const currentIndex = stepOrder.indexOf(step);
+      if (currentIndex < stepOrder.length - 1) {
+        setCurrentStep(stepOrder[currentIndex + 1]);
+      }
     } catch (error) {
       setAccountDataLoading(false);
       console.error("Error in handleNextStep:", error);
@@ -222,6 +299,98 @@ function OnboardingContent() {
     } catch (error) {
       console.error("Error fetching organization details:", error);
     }
+  }
+
+  const validateBillingData = () => {
+    let isValid = true;
+    let allErrors = { ...billingDataError };
+    if (billingData?.address === '') {
+      allErrors.address = { showError: true, message: 'Address is required' };
+      isValid = false;
+    }
+    if (billingData?.city === '') {
+      allErrors.city = { showError: true, message: 'City is required' };
+      isValid = false;
+    }
+    if (billingData?.state === '') {
+      allErrors.state = { showError: true, message: 'State is required' };
+      isValid = false;
+    }
+    if (billingData?.postcode === '') {
+      allErrors.postcode = { showError: true, message: 'Postal code is required' };
+      isValid = false;
+    }
+    setBillingDataError(allErrors);
+    return isValid;
+  }
+
+  const validateCardData = () => {
+    let isValid = true;
+    let allErrors = { ...cardDataError };
+    if (cardData?.cardNumber === '') {
+      allErrors.cardNumber = { showError: true, message: 'Card number is required' };
+      isValid = false;
+    }
+    if (cardData?.expiry === '') {
+      allErrors.expiry = { showError: true, message: 'Expiration Date is required' };
+      isValid = false;
+    }
+    if (cardData?.cvv === '') {
+      allErrors.cvv = { showError: true, message: 'CVV is required' };
+      isValid = false;
+    }
+    if (cardData?.nameOnCard === '') {
+      allErrors.nameOnCard = { showError: true, message: 'Name on card is required' };
+      isValid = false;
+    }
+    setCardDataError(allErrors);
+    return isValid
+  }
+
+  const handlePayment = () => {
+    let isValidData = validateBillingData()
+    if (!isValidData) {
+      return;
+    }
+    if (paymentMethod == 'credit-card') {
+      let isValidCardData = validateCardData();
+      if (!isValidCardData) {
+        return;
+      }
+
+    }
+    setShowConfirmPayModal(true);
+  }
+
+  const handleRedirect = () => {
+    setShowConfirmPayModal(false);
+    router.push('/dashboard');
+  }
+
+  const showInviteMember = () => {
+    setShowInviteMemberPage(true);
+  }
+
+  const handleAddNewMember = () => {
+    let currentInviteMemberIds = [...inviteMemberIds];
+    currentInviteMemberIds.push('');
+    setInviteMemberIds(currentInviteMemberIds);
+  }
+
+  const removeMemberId = (index: any) => {
+    let currentInviteMemberIds = [...inviteMemberIds];
+    currentInviteMemberIds.splice(index, 1);
+    setInviteMemberIds(currentInviteMemberIds);
+  }
+
+  const handleInviteMemberChange = (value: any, index: any) => {
+    const updatedInviteMemberIds = [...inviteMemberIds];
+    updatedInviteMemberIds[index] = value;
+    setInviteMemberIds(updatedInviteMemberIds);
+  }
+
+  const handleInviteMembers = () => {
+    setShowInviteMemberPage(false);
   }
 
   useEffect(() => {
@@ -369,15 +538,19 @@ function OnboardingContent() {
               onNext={() => handleNextStep('account')}
               countryOptions={countryOptions}
               onboardingFormData={onboardingFormData}
+              onboardingErrors={onboardingErrors}
               handleInputChange={handleInputChange}
               companyLogoFile={companyLogoFile}
               setCompanyLogoFile={setCompanyLogoFile}
               accountDataLoading={accountDataLoading}
+              companyLogoError={companyLogoError}
+              setCompanyLogoError={setCompanyLogoError}
             />
           )}
           {currentStep === "industry" && (
             <IndustryStep
                 onNext={() => handleNextStep('industry')}
+                skipStep={() => skipStep()}
                 orgIndustryType={orgIndustryType}
                 handleIndustryTypeChange={handleIndustryTypeChange}
                 industryTypes={industryTypes}
@@ -396,13 +569,36 @@ function OnboardingContent() {
           {currentStep === "integrations" && (
             <IntegrationStep
               onNext={() => handleNextStep('integrations')}
+              skipStep={skipStep}
             />
           )}
           {currentStep === "plan" && (
             <PlanStep
               onNext={() => handleNextStep('plan')}
+              onboardingFormData={onboardingFormData}
+              billingData={billingData}
+              billingDataError={billingDataError}
+              setBillingDataError={setBillingDataError}
+              setBillingData={setBillingData}
+              paymentMethod={paymentMethod}
+              setPaymentMethod={setPaymentMethod}
+              cardData={cardData}
+              setCardData={setCardData}
+              cardDataError={cardDataError}
+              setCardDataError={setCardDataError}
               monthPlanList={monthPlanList}
               yearlyPlanList={yearlyPlanList}
+              showConfirmPayModal={showConfirmPayModal}
+              setShowConfirmPayModal={setShowConfirmPayModal}
+              handlePayment={handlePayment}
+              handleRedirect={handleRedirect}
+              showInviteMember={showInviteMember}
+              showInviteMemberPage={showInviteMemberPage}
+              inviteMemberIds={inviteMemberIds}
+              handleInviteMemberChange={handleInviteMemberChange}
+              handleAddNewMember={handleAddNewMember}
+              removeMemberId={removeMemberId}
+              handleInviteMembers={handleInviteMembers}
             />
           )}
         </div>

@@ -83,7 +83,7 @@ export default function PlanList({
                             className={`bg-white flex flex-col rounded-[20px] p-[24px] min-w-fit w-[230px] border-[2px] cursor-pointer hover:border-[#4D4DFF] ${selectedPlan?.name === item?.name ? 'shadow-[0px_0px_0px_4px_#4D4DFF40] border-[#4D4DFF]' : 'border-[#fff]'}`}
                         >
                             <span>{item?.name}</span>
-                            <span className="text-[#4D4DFF] text-[32px]">${item?.price}<span className="text-[#525866]">Per month</span></span>
+                            <span className="text-[#4D4DFF] text-[32px]">${item?.price}<span className="text-[#525866]">Per {`${isYearlyPlan ? 'Year' : 'Month'}`}</span></span>
                             <hr className="w-full border-t border-gray-200 my-4" />
                             <div>
                                 {item?.key_features?.map((feature: any, index: number) => (

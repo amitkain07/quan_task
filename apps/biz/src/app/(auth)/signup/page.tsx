@@ -65,31 +65,32 @@ export default function LoginPage() {
 
     setSubmitting(true);
     try {
-      const res = await fetch(
-        `${
-          process.env.NEXT_PUBLIC_SPMCORE_BASE_URL
-        }/users/email/exists?email=${email.trim()}`,
-        {
-          method: "GET",
-          headers: { "Content-Type": "application/json" },
-        }
-      );
-      const body = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        const msg =
-          body?.message || `Verification failed with status (${res.status})`;
-        toast.push({ message: msg, type: "error" });
-        return;
-      }
+      setCurrentStep("create-password");
+      // const res = await fetch(
+      //   `${
+      //     process.env.NEXT_PUBLIC_SPMCORE_BASE_URL
+      //   }/users/email/exists?email=${email.trim()}`,
+      //   {
+      //     method: "GET",
+      //     headers: { "Content-Type": "application/json" },
+      //   }
+      // );
+      // const body = await res.json().catch(() => ({}));
+      // if (!res.ok) {
+      //   const msg =
+      //     body?.message || `Verification failed with status (${res.status})`;
+      //   toast.push({ message: msg, type: "error" });
+      //   return;
+      // }
 
-      if (body.exists) {
-        toast.push({
-          message: body.message || "Account with this email already exists.",
-          type: "error",
-        });
-      } else {
-        setCurrentStep("create-password");
-      }
+      // if (body.exists) {
+      //   toast.push({
+      //     message: body.message || "Account with this email already exists.",
+      //     type: "error",
+      //   });
+      // } else {
+      //   setCurrentStep("create-password");
+      // }
     } catch (err) {
       console.error(err);
       toast.push({
@@ -109,22 +110,22 @@ export default function LoginPage() {
     if (isInvalid) return;
     setSubmitting(true);
     try {
-      const res = await fetch(
-        `${process.env.NEXT_PUBLIC_SPMCORE_BASE_URL}/users/signup`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email: email.trim(), password, verify_email: true }),
-        }
-      );
+      // const res = await fetch(
+      //   `${process.env.NEXT_PUBLIC_SPMCORE_BASE_URL}/users/signup`,
+      //   {
+      //     method: "POST",
+      //     headers: { "Content-Type": "application/json" },
+      //     body: JSON.stringify({ email: email.trim(), password, verify_email: true }),
+      //   }
+      // );
 
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        const msg =
-          body?.message || `Signup failed with status (${res.status})`;
-        toast.push({ message: msg, type: "error" });
-        return;
-      }
+      // if (!res.ok) {
+      //   const body = await res.json().catch(() => ({}));
+      //   const msg =
+      //     body?.message || `Signup failed with status (${res.status})`;
+      //   toast.push({ message: msg, type: "error" });
+      //   return;
+      // }
       setCurrentStep("verify-email");
     } catch (err) {
       console.error(err);
