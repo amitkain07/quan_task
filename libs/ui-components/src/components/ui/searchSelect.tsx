@@ -2,7 +2,6 @@
 
 import { Check, Search } from "lucide-react";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
 import {
     Command,
     CommandEmpty,
@@ -16,7 +15,7 @@ import {
     PopoverContent,
     PopoverTrigger,
 } from "../ui/popover";
-import { cn } from "@/lib/utils";
+import { cn } from "../../lib/utils";
 import Flag from "react-country-flag";
 
 const SearchableSelect = ({
@@ -45,11 +44,10 @@ const SearchableSelect = ({
     return (
         <Popover onOpenChange={setOpen} open={open}>
             <PopoverTrigger asChild>
-                <Button
+                <button
                     aria-expanded={open}
-                    className={cn('justify-between h-[40px] rounded-[10px] focus-visible:border-[#0A0D14] focus-visible:outline-[#E4E5E7]', selectClassName)}
+                    className={cn('flex border border-[#E4E5E7] items-center px-3 justify-between h-[40px] rounded-[10px] focus-visible:border-[#0A0D14] focus-visible:outline-[#E4E5E7]', selectClassName)}
                     role="combobox"
-                    variant="outline"
                 >
                     <div className="flex items-center gap-2">
                         {selectedCountry && (
@@ -62,7 +60,7 @@ const SearchableSelect = ({
                         <span className={`truncate text-[12px] ${selectedCountry?.label ? '' : 'text-[#868C98]'}`}>{selectedCountry?.label || placeholder}</span>
                     </div>
                     <Search className="ml-2 size-4 shrink-0 opacity-50" />
-                </Button>
+                </button>
             </PopoverTrigger>
             <PopoverContent className="p-0">
                 <Command>

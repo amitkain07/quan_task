@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import { Button } from '../../../../../../../libs/ui-components/src';
+import { Button } from '@spmfrontend/ui-components';
 
 export const metadata = {
   title: 'Product Details',

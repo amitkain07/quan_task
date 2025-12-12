@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { Button } from '../../../../libs/ui-components/src';
+import { Button } from '@spmfrontend/ui-components';
 import Link from 'next/link';
 
 export default function Error({

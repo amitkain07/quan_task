@@ -2,8 +2,9 @@
 
 import React, { useRef, useState } from "react";
 import { Building2, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { Button } from "../ui/button";
+import { cn } from "../../lib/utils";
+import CropModal from "./cropModal";
 
 interface FileUploadProps {
     onFileChange: (file: File | null) => void;
@@ -16,6 +17,8 @@ interface FileUploadProps {
 export function FileUpload({ onFileChange, logoUrl, className, fileError, removeFileError }: FileUploadProps) {
     const [dragActive, setDragActive] = useState(false);
     const fileInputRef = useRef<any>(null);
+    const [cropModalOpen, setCropModalOpen] = useState(false);
+    const [tempImage, setTempImage] = useState<any>(null);
 
     const handleDrag = (e: React.DragEvent<HTMLDivElement>) => {
         e.preventDefault();
@@ -44,7 +47,13 @@ export function FileUpload({ onFileChange, logoUrl, className, fileError, remove
         const files = e?.target?.files;
         if (files && files[0]) {
             const selectedFile = files[0];
-            onFileChange(selectedFile);
+            const reader: FileReader = new FileReader();
+            reader.onload = () => {
+                setTempImage(reader.result);
+                setCropModalOpen(true);
+            };
+            reader.readAsDataURL(selectedFile);
+            e.target.value = null;
         }
     };
 
@@ -53,11 +62,30 @@ export function FileUpload({ onFileChange, logoUrl, className, fileError, remove
     };
 
     const handleUploadClick = () => {
-        fileInputRef.current?.click(); // Programmatically trigger the file input
+        fileInputRef.current?.click();
+    };
+
+    const handleCancelCrop = () => {
+        setCropModalOpen(false);
+        setTempImage(null);
+    };
+
+    const handleCroppedImage = (croppedBlob: Blob) => {
+        const croppedFile = new File([croppedBlob], "cropped.jpg", { type: "image/jpeg" });
+        onFileChange(croppedFile);
+        setCropModalOpen(false);
+        setTempImage(null);
     };
 
     return (
         <div className={cn("", className)}>
+            {cropModalOpen && (
+                <CropModal
+                    image={tempImage}
+                    onClose={() => handleCancelCrop()}
+                    onCropComplete={handleCroppedImage}
+                />
+                )}
             <div
                 className={cn(
                     "p-2 w-full flex items-center justify-between border-2 border-input rounded-lg text-center transition-colors",
@@ -115,7 +143,7 @@ export function FileUpload({ onFileChange, logoUrl, className, fileError, remove
                                         accept="image/png,image/jpeg,image/jpg"
                                         onChange={handleFileInputChange}
                                     />
-                                    <Button onClick={handleUploadClick} type="button" variant="outline" size="sm" className="h-9 px-4">
+                                    <Button onClick={handleUploadClick} type="button" variant="outline" size="sm" className="h-9 px-4 hover:scale-[1.02] active:scale-[0.98]">
                                         Upload
                                     </Button>
                                 </label>

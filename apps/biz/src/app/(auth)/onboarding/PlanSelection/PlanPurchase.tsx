@@ -1,7 +1,5 @@
 import { Check, CreditCard, Pencil } from "lucide-react";
-import { RadioGroup, RadioGroupItem } from "../../../../../../../libs/ui-components/src/components/ui/radioButton";
-import { LabelInput } from "../../../../../../../libs/ui-components/src/components/ui/labelInput";
-import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "../../../../../../../libs/ui-components/src";
+import { RadioGroup, RadioGroupItem, LabelInput, Button, Spinner } from "@spmfrontend/ui-components";
 
 export default function PlanPurchase({
     handleChangePlan,
@@ -16,11 +14,8 @@ export default function PlanPurchase({
     handleCardInput,
     cardData,
     cardDataError,
-    showConfirmPayModal,
-    setShowConfirmPayModal,
     handlePayment,
-    handleRedirect,
-    showInviteMember
+    planPurchaseLoading
 }: {
     handleChangePlan: any
     onboardingFormData: any
@@ -34,42 +29,14 @@ export default function PlanPurchase({
     handleCardInput: any
     cardData: any
     cardDataError: any
-    showConfirmPayModal: boolean
-    setShowConfirmPayModal: any
     handlePayment: any
-    handleRedirect: any
     showInviteMember: any
+    planPurchaseLoading: boolean
 }) {
 
     return (
         <>
-            <Dialog open={showConfirmPayModal} onOpenChange={setShowConfirmPayModal}>
-                <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle></DialogTitle>
-                    </DialogHeader>
-                    <div className="flex flex-col items-center">
-                        <div className="bg-[#EFFAF6] rounded-[10px] p-[8px] mb-4">
-                            <span className="rounded-[50%] bg-[#38C793]">
-                                <Check className="bg-[#38C793] text-[#fff] rounded-[50%] p-[2px]" size={14} />
-                            </span>
-                        </div>
-                        <span className="text-[#0A0D14] font-[500]">Payment Successful!</span>
-                        <span className="text-[12px] text-[#525866]">Your payment has been processed successfully.</span>
-                    </div>
-                    <DialogDescription>
-                    </DialogDescription>
-                    <DialogFooter>
-                        <DialogTrigger asChild>
-                            <Button className="flex w-full bg-white text-black border border-[#E2E4E9] rounded-[8px] hover:bg-white" onClick={() => handleRedirect()}>Go to dashboard</Button>
-                        </DialogTrigger>
-                        <DialogTrigger asChild>
-                            <Button className="flex w-full bg-[#4646E6] hover:bg-[#4646E6] rounded-[8px]" onClick={() => showInviteMember()}>Invite team members</Button>
-                        </DialogTrigger>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
-            <div className="bg-white p-6 flex flex-col items-center">
+            <div className="bg-transparent p-6 flex flex-col items-center">
                 <div className="flex items-center justify-center">
                     <div className="rounded-full border border-b-0 border-l-0 border-[#E2E4E9] p-4 bg-[linear-gradient(180deg,rgba(228,229,231,0.48)_0%,rgba(247,248,248,0)_100%,rgba(228,229,231,0)_100%)] rotate-[310deg]">
                         <div className="p-2 rounded-[50%] bg-white border border-[#E2E4E9] rotate-[-310deg]">
@@ -105,7 +72,7 @@ export default function PlanPurchase({
                             </div>
                             <div className="flex justify-between mt-2">
                                 <span className="text-[14px] text-[#525866] font-[300]">Price</span>
-                                <span>USD {selectedPlan?.price} / {isYearlyPlan ? "year" : "month"}</span>
+                                <span>USD {isYearlyPlan ? selectedPlan?.amount_yearly : selectedPlan?.amount_monthly} / {isYearlyPlan ? "year" : "month"}</span>
                             </div>
 
                             <div className="flex items-center gap-2 mt-3">
@@ -241,7 +208,7 @@ export default function PlanPurchase({
 
                             <div className="mt-3">
                                 <RadioGroup defaultValue="credit-card" value={paymentMethod}>
-                                    <div onClick={() => setPaymentMethod("credit-card")} className="flex items-center justify-between rounded-[12px] border border-[#E2E4E9] p-[8px] cursor-pointer">
+                                    {/* <div onClick={() => setPaymentMethod("credit-card")} className="flex items-center justify-between rounded-[12px] border border-[#E2E4E9] p-[8px] cursor-pointer">
                                         <label className="flex gap-2 items-center" htmlFor="credit-card">
                                             <div className="border border-[#E2E4E9] rounded-full p-[8px]">
                                                 <img src="assets/login/creditcard.svg" alt="credit-card" />
@@ -258,7 +225,7 @@ export default function PlanPurchase({
                                             PayPal
                                         </label>
                                         <RadioGroupItem value="paypal" id="paypal" />
-                                    </div>
+                                    </div> */}
                                     <div onClick={() => setPaymentMethod("stripe")} className="flex items-center justify-between rounded-[12px] border border-[#E2E4E9] p-[8px] cursor-pointer">
                                         <label className="flex gap-2 items-center" htmlFor="stripe">
                                             <div className="border border-[#E2E4E9] rounded-full p-[8px]">
@@ -270,7 +237,7 @@ export default function PlanPurchase({
                                     </div>
                                 </RadioGroup>
                             </div>
-                            
+
                             {paymentMethod === "credit-card" && <>
                                 <div className="w-full mt-3">
                                     <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -355,9 +322,11 @@ export default function PlanPurchase({
                         </div>
 
                         <Button
-                            className="mt-4 bg-[#4646E6] w-full rounded-[10px] hover:bg-[#4646E6]"
-                            onClick={() => handlePayment()}
+                            disabled={planPurchaseLoading}
+                            className={`mt-4 bg-[#4646E6] w-full rounded-[10px] hover:bg-[#3f3fd1] active:scale-[0.98] ${planPurchaseLoading ? 'cursor-not-allowed' : ''}`}
+                            onClick={() => handlePayment(selectedPlan, isYearlyPlan)}
                         >
+                            {planPurchaseLoading && <Spinner />}
                             Confirm & Pay
                         </Button>
                     </div>

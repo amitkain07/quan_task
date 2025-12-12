@@ -14,7 +14,7 @@ import {
   TableHeader,
   TableRow,
 } from "../ui/table";
-import { cn } from "@/lib/utils";
+import { cn } from "../../lib/utils";
 
 const DataTable = ({
   className,
@@ -90,4 +90,4 @@ const DataTable = ({
   );
 };
 
-export default DataTable;
+export { DataTable };

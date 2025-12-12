@@ -2,13 +2,14 @@
 
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Button, useToast } from "../../../../../../libs/ui-components/src";
+import { Button, useToast } from "@spmfrontend/ui-components";
 import { FcGoogle } from "react-icons/fc";
 import { useSignIn, useUser, useSignUp } from "@clerk/nextjs";
 import { OAuthStrategy } from "@clerk/types";
 import { PiEyeSlashLight, PiEyeLight } from "react-icons/pi";
-import { CircleCheck } from 'lucide-react';
+import { ArrowLeft, CircleCheck, LockKeyhole } from 'lucide-react';
 import { CircleX } from 'lucide-react';
+import Cookies from 'js-cookie';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -17,6 +18,7 @@ export default function LoginPage() {
   const { isLoaded, isSignedIn, user } = useUser();
   let toast = useToast();
 
+  const [isNoSession, setIsNoSession] = useState(false);
   const [email, setEmail] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [password, setPassword] = useState("");
@@ -65,32 +67,31 @@ export default function LoginPage() {
 
     setSubmitting(true);
     try {
-      setCurrentStep("create-password");
-      // const res = await fetch(
-      //   `${
-      //     process.env.NEXT_PUBLIC_SPMCORE_BASE_URL
-      //   }/users/email/exists?email=${email.trim()}`,
-      //   {
-      //     method: "GET",
-      //     headers: { "Content-Type": "application/json" },
-      //   }
-      // );
-      // const body = await res.json().catch(() => ({}));
-      // if (!res.ok) {
-      //   const msg =
-      //     body?.message || `Verification failed with status (${res.status})`;
-      //   toast.push({ message: msg, type: "error" });
-      //   return;
-      // }
+      const res = await fetch(
+        `${
+          process.env.NEXT_PUBLIC_SPMCORE_BASE_URL
+        }/users/email/exists?email=${email.trim()}`,
+        {
+          method: "GET",
+          headers: { "Content-Type": "application/json" },
+        }
+      );
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const msg =
+          body?.message || `Verification failed with status (${res.status})`;
+        toast.push({ message: msg, type: "error" });
+        return;
+      }
 
-      // if (body.exists) {
-      //   toast.push({
-      //     message: body.message || "Account with this email already exists.",
-      //     type: "error",
-      //   });
-      // } else {
-      //   setCurrentStep("create-password");
-      // }
+      if (body.exists) {
+        toast.push({
+          message: body.message || "Account with this email already exists.",
+          type: "error",
+        });
+      } else {
+        setCurrentStep("create-password");
+      }
     } catch (err) {
       console.error(err);
       toast.push({
@@ -110,22 +111,22 @@ export default function LoginPage() {
     if (isInvalid) return;
     setSubmitting(true);
     try {
-      // const res = await fetch(
-      //   `${process.env.NEXT_PUBLIC_SPMCORE_BASE_URL}/users/signup`,
-      //   {
-      //     method: "POST",
-      //     headers: { "Content-Type": "application/json" },
-      //     body: JSON.stringify({ email: email.trim(), password, verify_email: true }),
-      //   }
-      // );
+      const res = await fetch(
+        `${process.env.NEXT_PUBLIC_SPMCORE_BASE_URL}/users/signup`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: email.trim(), password, verify_email: true }),
+        }
+      );
 
-      // if (!res.ok) {
-      //   const body = await res.json().catch(() => ({}));
-      //   const msg =
-      //     body?.message || `Signup failed with status (${res.status})`;
-      //   toast.push({ message: msg, type: "error" });
-      //   return;
-      // }
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        const msg =
+          body?.message || `Signup failed with status (${res.status})`;
+        toast.push({ message: msg, type: "error" });
+        return;
+      }
       setCurrentStep("verify-email");
     } catch (err) {
       console.error(err);
@@ -292,22 +293,32 @@ export default function LoginPage() {
             } else if (body?.data?.org_id && !body?.data?.is_org_onboarded) {
               router.push(`/onboarding?verifyQuery=${encodeURIComponent(JSON.stringify({ is_verified: true }))}&organizationId=${encodeURIComponent(body.data.org_id)}`);
             } else {
-              router.push("/dashboard");
+              router.push("/proposal/list");
             }
         })();
       }
+    } else {
+      const cookieStore = Cookies.get("__session") || Cookies.get("clerk_session");
+      const sessionCookie = localStorage.getItem('accessToken') || cookieStore;
+      
+          if (!sessionCookie) {
+            setIsNoSession(true);
+          } else {
+            router.push('/proposal/list');
+          }
     }
   }, [isLoaded, isSignedIn, user]);
 
   const localImagePath = "/assets/login/signup-image.svg";
 
   return (
+    isNoSession && 
     <div className="min-h-screen bg-[#F6F4FF] p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
       <div className="max-h-[96vh] relative bg-gradient-to-b from-indigo-150 via-white to-indigo-300 shadow-lg border-8 border-white rounded-2xl">
         <div className="absolute inset-6 rounded-xl pointer-events-none" />
 
-        <div className="h-full flex flex-col bg-[linear-gradient(180deg,#CCCCFF_-30.07%,#F1F1F8_41.13%)]">
-          <div className="p-10">
+        <div className="h-full flex flex-col rounded-xl bg-[linear-gradient(180deg,#CCCCFF_-30.07%,#F1F1F8_41.13%)]">
+          <div className="p-10 rounded-t-xl">
             <h1 className="text-4xl font-semibold text-slate-800 mb-4">
               Join thousands of practices streamlining their workflow with Sole.
             </h1>
@@ -443,7 +454,7 @@ export default function LoginPage() {
           {currentStep === "signup" ? (
             // signup form
             <form onSubmit={handleVerifyEmail} className="mt-8">
-              <label className="block text-sm text-slate-600 mb-2">
+              <label className="block text-sm text-[#101520] font-[500] mb-2">
                 Email Address
               </label>
               <div className="flex items-center gap-3">
@@ -455,7 +466,7 @@ export default function LoginPage() {
                       if (errorEmail) setErrorEmail(null);
                     }}
                     placeholder="mail@example.com"
-                    className="flex h-[40px] w-full rounded-md border border-input bg-background px-3 py-2 text-base ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm focus-visible:border-[#0A0D14] focus-visible:outline-[#E4E5E7]"
+                    className="flex h-[40px] w-full rounded-[10px] border border-input bg-background px-3 py-2 text-base ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm focus-visible:border-[#0A0D14] focus-visible:outline-[#E4E5E7]"
                   />
               </div>
 
@@ -467,7 +478,7 @@ export default function LoginPage() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full h-[40px] rounded-lg bg-indigo-600 text-white font-medium"
+                  className="w-full h-[40px] rounded-[10px] bg-[#4646E6] text-white font-medium hover:bg-[#3f3fd1] active:scale-[0.98] transition-transform duration-150"
                 >
                   {submitting ? "Processing..." : "Sign Up"}
                 </button>
@@ -477,12 +488,11 @@ export default function LoginPage() {
             // create-password form
             <form onSubmit={handleCreatePassword} className="mt-8">
               <div className="mb-4">
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-[500] text-[#101520] mb-2">
                   Password
                 </label>
-                <div className={`relative ${
-                    errorPassword ? "border-red-400" : "border-slate-200"
-                  }`}>
+                <div className={`relative ${errorPassword ? "border-red-400" : "border-slate-200"}`}>
+                  <LockKeyhole className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-500" />
                   <input
                     type={showPassword ? "text" : "password"}
                     value={password}
@@ -490,7 +500,7 @@ export default function LoginPage() {
                       setPassword(e.target.value);
                       setErrorPassword(null);
                     }}
-                    className="w-full h-[40px] px-4 py-3 pr-12 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition"
+                    className={`flex h-[40px] w-full rounded-[10px] border ps-10 pe-3 py-2 text-base ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm focus-visible:border-[#0A0D14] focus-visible:outline-[#4e46e538] ${errorPassword ? "border-red-400" : "border-slate-200"}`}
                     placeholder="Enter your password"
                   />
                   <button
@@ -525,8 +535,8 @@ export default function LoginPage() {
                             {[0, 1, 2].map((i) => (
                               <div
                                 key={i}
-                                className={`h-2 flex-1 rounded-full transition-all duration-300 ${
-                                  i < satisfiedCount ? satisfiedCount == 1 ? "bg-red-500" : satisfiedCount == 2 ? "bg-orange-500" : "bg-green-500" : "bg-gray-300"
+                                className={`h-[4px] flex-1 rounded-full transition-all duration-300 ${
+                                  i < satisfiedCount ? satisfiedCount == 1 ? "bg-[#DF1C41]" : satisfiedCount == 2 ? "bg-[#F17B2C]" : "bg-[#38C793]" : "bg-gray-300"
                                 }`}
                               />
                             ))}
@@ -545,33 +555,33 @@ export default function LoginPage() {
                           <ul className="space-y-2 text-sm">
                             <li className="flex items-center gap-3">
                               {password.length >= 8 ? (
-                                <CircleCheck className="w-5 h-5 text-white" fill="#16a34a" />
+                                <CircleCheck className="w-5 h-5 text-white" fill="#38C793" />
                               ) : (
                                 <CircleX className="w-5 h-5 text-white" fill="#9ca3af" />
                               )}
-                              <span className={password.length >= 8 ? "text-green-600" : "text-gray-500"}>
+                              <span className={password.length >= 8 ? "text-[#38C793]" : "text-gray-500"}>
                                 At least 8 characters
                               </span>
                             </li>
 
                             <li className="flex items-center gap-3">
                               {/[A-Z]/.test(password) ? (
-                                <CircleCheck className="w-5 h-5 text-white" fill="#16a34a" />
+                                <CircleCheck className="w-5 h-5 text-white" fill="#38C793" />
                               ) : (
                                 <CircleX className="w-5 h-5 text-white" fill="#9ca3af" />
                               )}
-                              <span className={/[A-Z]/.test(password) ? "text-green-600" : "text-gray-500"}>
+                              <span className={/[A-Z]/.test(password) ? "text-[#38C793]" : "text-gray-500"}>
                                 At least 1 uppercase
                               </span>
                             </li>
 
                             <li className="flex items-center gap-3">
                               {/[0-9]/.test(password) ? (
-                                <CircleCheck className="w-5 h-5 text-white" fill="#16a34a" />
+                                <CircleCheck className="w-5 h-5 text-white" fill="#38C793" />
                               ) : (
                                 <CircleX className="w-5 h-5 text-white" fill="#9ca3af" />
                               )}
-                              <span className={/[0-9]/.test(password) ? "text-green-600" : "text-gray-500"}>
+                              <span className={/[0-9]/.test(password) ? "text-[#38C793]" : "text-gray-500"}>
                                 At least 1 number
                               </span>
                             </li>
@@ -585,10 +595,11 @@ export default function LoginPage() {
 
               {/* Confirm Password */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-[500] text-[#101520] mb-2">
                   Confirmation Password
                 </label>
                 <div className="relative">
+                  <LockKeyhole className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-500" />
                   <input
                     type={showConfirmPassword ? "text" : "password"}
                     value={confirmPassword}
@@ -596,7 +607,7 @@ export default function LoginPage() {
                       setConfirmPassword(e.target.value);
                       setErrorPassword(null);
                     }}
-                    className={`w-full h-[40px] px-4 py-3 pr-12 border rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 transition ${
+                    className={`flex h-[40px] w-full rounded-[10px] border ps-10 pe-3 py-2 text-base ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm focus-visible:border-[#0A0D14] focus-visible:outline-[#4e46e538] ${
                       confirmPassword && password !== confirmPassword
                         ? "border-red-500 focus:ring-red-500"
                         : "border-gray-300"
@@ -622,18 +633,21 @@ export default function LoginPage() {
               )}
 
               <div className="flex gap-3 pt-6">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setCurrentStep("signup")}
-                  className="h-[40px]"
-                >
-                  ← Back
-                </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setCurrentStep("signup")}
+                    className="h-[40px] flex items-center gap-2 group hover:border-[#3f3fd1] hover:text-[#3f3fd1] hover:bg-[#f8f8f8]"
+                  >
+                    <span className="transform transition-transform duration-200 group-hover:-translate-x-1">
+                      <ArrowLeft size={14} />
+                    </span>
+                    Back
+                  </Button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className={`w-full h-[40px] rounded-lg bg-indigo-600 text-white font-medium`}
+                  className={`w-full h-[40px] rounded-[10px] bg-[#4646E6] text-white font-medium hover:bg-[#3f3fd1] active:scale-[0.98] transition-transform duration-150`}
                 >
                   {submitting ? "Creating..." : "Create Password"}
                 </button>
@@ -687,11 +701,13 @@ export default function LoginPage() {
                 Password
               </label>
               <div className="flex items-center gap-3">
-                <div
+                {/* <div
                   className={`flex-1 px-4 rounded-[12px] border ${
                     errorPassword ? "border-red-400" : "border-slate-200"
                   } flex h-[40px] w-full border border-input bg-background px-3 py-2 text-base ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm focus-visible:border-[#0A0D14] focus-visible:outline-[#E4E5E7]`}
                 >
+                </div> */}
+                <div className="relative w-full">
                   <input
                     type={showPassword ? "text" : "password"}
                     required
@@ -701,7 +717,7 @@ export default function LoginPage() {
                       if (errorPassword) setErrorPassword(null);
                     }}
                     placeholder="Your password"
-                    className="w-full bg-transparent outline-none"
+                    className="flex h-[40px] w-full rounded-[10px] border border-input bg-background px-3 py-2 text-base ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm focus-visible:border-[#0A0D14] focus-visible:outline-[#E4E5E7]"
                     aria-invalid={!!errorPassword}
                     aria-describedby={
                       errorPassword ? "password-error" : undefined
@@ -710,7 +726,7 @@ export default function LoginPage() {
                   <button
                     type="button"
                     onClick={() => setShowPassword((s) => !s)}
-                    className="ml-2 text-sm text-slate-500"
+                    className="absolute top-1/2 right-3 -translate-y-1/2 text-slate-500 text-sm"
                     aria-label={
                       showPassword ? "Hide password" : "Show password"
                     }
@@ -729,7 +745,7 @@ export default function LoginPage() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full h-[40px] rounded-lg bg-[#4646E6] text-white font-medium hover:bg-[#3f3fd1] active:scale-[0.98] transition-transform duration-150"
+                  className="w-full h-[40px] rounded-[10px] bg-[#4646E6] text-white font-medium hover:bg-[#3f3fd1] active:scale-[0.98] transition-transform duration-150"
                 >
                   {submitting ? "Signing in..." : "Sign In"}
                 </button>
@@ -752,7 +768,7 @@ export default function LoginPage() {
                   type="button"
                 >
                   <FcGoogle size={25} />
-                  <span className="text-sm">Continue with Google</span>
+                  <span className="text-sm font-[500]">Continue with Google</span>
                 </button>
 
                 <button
@@ -765,7 +781,7 @@ export default function LoginPage() {
                     alt="Microsoft"
                     className="w-5 h-5"
                   />
-                  <span className="text-sm">Continue with Xero</span>
+                  <span className="text-sm font-[500]">Continue with Xero</span>
                 </button>
 
                 <button
@@ -778,7 +794,7 @@ export default function LoginPage() {
                     alt="Microsoft"
                     className="w-5 h-5"
                   />
-                  <span className="text-sm">Continue with Microsoft</span>
+                  <span className="text-sm font-[500]">Continue with Microsoft</span>
                 </button>
 
                 <button
@@ -791,7 +807,7 @@ export default function LoginPage() {
                     alt="Intuit"
                     className="w-5 h-5"
                   />
-                  <span className="text-sm">Continue with Intuit</span>
+                  <span className="text-sm font-[500]">Continue with Intuit</span>
                 </button>
 
                 <div />

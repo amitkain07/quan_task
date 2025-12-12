@@ -11,6 +11,8 @@ const LabelInput = ({
     id = "label-input",
     placeholder = "Enter text here",
     inputLabel = "Label Input",
+    showDescription = false,
+    inputDescription = "",
     isOptional = false,
     type = "text",
     ...props
@@ -24,17 +26,20 @@ const LabelInput = ({
     id?: string;
     placeholder?: string;
     inputLabel?: string;
+    showDescription?: boolean;
+    inputDescription?: string;
     isOptional?: boolean;
     type?: string;
     props?: React.InputHTMLAttributes<HTMLInputElement>;
 }) => (
   <div className="w-full">
     <Field className={`${fieldClassName} flex flex-col gap-1`}>
-      <FieldLabel className={labelClassName} htmlFor={id}>{inputLabel}{isOptional && <span className="text-gray-500 font-normal"> (Optional)</span>}</FieldLabel>
+      <FieldLabel className={labelClassName} htmlFor={id}>{inputLabel}{isOptional && <span className="text-gray-500 font-normal text-sm"> (Optional)</span>}</FieldLabel>
+      {showDescription && <span className="text-gray-500 font-normal text-sm mb-1">{inputDescription}</span>}
       <Input
         id={id}
         disabled={disabled}
-        className={`${inputClassName} rounded-[10px] focus-visible:border-[#0A0D14] focus-visible:outline-[#E4E5E7] disabled:bg-[#F6F8FA]`}
+        className={`${inputClassName} rounded-[10px] focus-visible:outline-none md:text-sm focus-visible:border-[#4D4DFF] focus-visible:shadow-[0px_0px_0px_4px_#4D4DFF33] disabled:bg-[#F6F8FA]`}
         placeholder={placeholder}
         type={type}
         value={value}

@@ -1,4 +1,4 @@
-import { Button } from "../../../../../../libs/ui-components/src";
+import { Button } from "@spmfrontend/ui-components";
 // import { useState } from "react";
 // import { cn } from "@/lib/utils";
 // import {
@@ -19,10 +19,14 @@ import { Button } from "../../../../../../libs/ui-components/src";
 
 export default function IntegrationStep({
   onNext,
-  skipStep
+  skipStep,
+  connectXero,
+  connectHubspot
 } : {
   onNext: () => void
   skipStep: any
+  connectXero: any
+  connectHubspot: any
 }) {
   // const [isBulkUpload, setIsBulkUpload] = useState(false);
   // const [bulkSteps, setBulkSteps] = useState(steps);
@@ -54,7 +58,7 @@ export default function IntegrationStep({
   // const currentStepIndex = bulkSteps.findIndex((s) => s.current);
 
   return (
-    <div className="bg-white overflow-y-scroll h-[77vh] p-8 pt-4 flex flex-col items-center justify-center">
+    <div className="bg-transparent overflow-y-scroll h-[77vh] p-8 pt-4 flex flex-col items-center justify-center">
       <div className="flex items-center justify-center">
         <div className="rounded-full border border-[#E2E4E9] border-b-0 border-l-0 p-4 bg-[linear-gradient(180deg,rgba(228,229,231,0.48)_0%,rgba(247,248,248,0)_100%,rgba(228,229,231,0)_100%)] rotate-[310deg]">
           <div className="p-3 rounded-[50%] bg-white border border-[#E2E4E9] rotate-[-310deg]">
@@ -85,7 +89,7 @@ export default function IntegrationStep({
         </span> */}
 
         <div className="flex w-full justify-center mt-4 gap-2">
-          <div className="flex flex-col border border-[#E2E4E9] p-4 gap-2 rounded-[12px] w-[50%]">
+          <div className="flex flex-col border border-[#E2E4E9] p-4 gap-2 rounded-[12px] w-[50%] hover:shadow-[0px_0px_10px_0px_rgba(0,0,0,0.1)] hover:scale-[1.01] transition-transform duration-200 hover:border-[#4646E6]">
             <span className="flex justify-start">
               <img
                 src="/assets/login/xero.svg"
@@ -96,12 +100,13 @@ export default function IntegrationStep({
               <span>Xero</span>
               <span className="font-[200] text-[12px]">Effortless import & real-time sync with your Xero accounting data.</span>
               <Button
-                className="mt-2 bg-[#4646E6] rounded-[10px] hover:bg-[#4646E6]"
+                className="mt-2 bg-[#4646E6] rounded-[10px] hover:bg-[#3f3fd1] h-[38px] hover:scale-[1.02]"
+                onClick={() => connectXero()}
               >
                 Connect
               </Button>
           </div>
-          <div className="flex flex-col border border-[#E2E4E9] p-4 gap-2 rounded-[12px] w-[50%]">
+          <div className="flex flex-col border border-[#E2E4E9] p-4 gap-2 rounded-[12px] w-[50%] hover:shadow-[0px_0px_10px_0px_rgba(0,0,0,0.1)] hover:scale-[1.01] transition-transform duration-200 hover:border-[#4646E6]">
             <span className="flex justify-start">
               <img
                 src="/assets/login/hubspot.png"
@@ -112,7 +117,8 @@ export default function IntegrationStep({
               <span>HubSpot</span>
               <span className="font-[200] text-[12px]">Effortless collaboration with auto-import of your HubSpot data.</span>
               <Button
-                className="mt-2 bg-[#4646E6] rounded-[10px] hover:bg-[#4646E6]"
+                className="mt-2 bg-[#4646E6] rounded-[10px] h-[38px] hover:bg-[#3f3fd1] hover:scale-[1.02]"
+                onClick={() => connectHubspot()}
               >
                 Connect
               </Button>
@@ -143,7 +149,7 @@ export default function IntegrationStep({
         </div>
       </div> */}
 
-      <Button onClick={skipStep} className="mt-8" variant={"outline"}>
+      <Button onClick={skipStep} className="mt-8 h-[38px] hover:scale-[1.02] hover:bg-[#f4f4f4] hover:border-[#3f3fd1] hover:text-[#3f3fd1]" variant={"outline"}>
         Skip For Now
       </Button>
     </div>

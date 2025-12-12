@@ -1,5 +1,5 @@
 import "./global.css";
-import { ToastProvider } from "../../../../libs/ui-components/src";
+import { ToastProvider } from "@spmfrontend/ui-components";
 import { ClerkProvider } from '@clerk/nextjs';
 import { Plus_Jakarta_Sans } from 'next/font/google'
 

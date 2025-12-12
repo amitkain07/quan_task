@@ -1,10 +1,19 @@
-import { Button } from '../../../../../libs/ui-components/src';
+import { Button } from '@spmfrontend/ui-components';
+import { cookies } from 'next/headers';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 
 export const metadata = {
   title: 'Home',
   description: 'Welcome to our application',
 };
+
+  const cookieStore = await cookies();
+  const sessionCookie = cookieStore.get("__session") || cookieStore.get("clerk_session") || localStorage.getItem('accessToken');
+
+  if (!sessionCookie) {
+    redirect("/signup");
+  }
 
 export default function Index() {
   return (

@@ -1,12 +1,8 @@
 import { useState } from "react";
-import { cn } from "@/lib/utils";
+import { cn, DataTable, useToast, ProgressBar, Button } from "@spmfrontend/ui-components";
 import { Check, CloudUpload, Download, Upload, X } from "lucide-react";
 import { ColumnDef } from "@tanstack/react-table";
-import DataTable from "../../../../../../../libs/ui-components/src/components/ui/dataTable";
 import * as XLSX from "xlsx";
-import { useToast } from "../../../../../../../libs/ui-components/src/components/ui/ToastProvider";
-import ProgressBar from "../../../../../../../libs/ui-components/src/components/ui/progressBar";
-import { Button } from "@/components/ui/button";
 
 type ExcelSample = {
   client_name: string;

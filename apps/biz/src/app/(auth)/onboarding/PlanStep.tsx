@@ -1,10 +1,11 @@
 import { useState } from "react";
 import PlanList from "./PlanSelection/planList";
-import { useToast } from "../../../../../../libs/ui-components/src/components/ui/ToastProvider";
+import { useToast } from "@spmfrontend/ui-components";
 import PlanPurchase from "./PlanSelection/PlanPurchase";
 import InviteMember from "./PlanSelection/InviteMember";
 
 export default function PlanStep({
+  currentStep,
   onNext,
   onboardingFormData,
   billingData,
@@ -17,20 +18,26 @@ export default function PlanStep({
   setCardData,
   cardDataError,
   setCardDataError,
-  monthPlanList,
-  yearlyPlanList,
-  showConfirmPayModal,
-  setShowConfirmPayModal,
+  planList,
   handlePayment,
-  handleRedirect,
   showInviteMember,
   showInviteMemberPage,
   inviteMemberIds,
+  inviteMemberErrors,
   handleInviteMemberChange,
   handleAddNewMember,
   removeMemberId,
-  handleInviteMembers
+  handleInviteMembers,
+  skipInvite,
+  inviteMemberLoading,
+  showFreeTrialModal,
+  setShowFreeTrialModal,
+  startFreeTrial,
+  freeTrialLoading,
+  planPurchaseLoading,
+  startWithFreeTrial
 }: {
+  currentStep: any;
   onNext: () => void;
   onboardingFormData: any
   billingData: any
@@ -43,23 +50,28 @@ export default function PlanStep({
   cardDataError: any
   setCardDataError: any
   setBillingData: any
-  monthPlanList: any,
-  yearlyPlanList: any
-  showConfirmPayModal: boolean,
-  setShowConfirmPayModal: any
+  planList: any
   handlePayment: any
-  handleRedirect: any
   showInviteMember: any
   showInviteMemberPage: boolean
   inviteMemberIds: any
+  inviteMemberErrors: any
   handleInviteMemberChange: any
   handleAddNewMember: any
   removeMemberId: any
   handleInviteMembers: any
+  skipInvite: any
+  inviteMemberLoading: any
+  showFreeTrialModal: any
+  setShowFreeTrialModal: any
+  startFreeTrial: any
+  freeTrialLoading: any
+  planPurchaseLoading: any
+  startWithFreeTrial: any
 }) {
   const toast = useToast();
   const [isPanSelected, setIsPanSelected] = useState(false);
-  const [selectedPlan, setSelectedPlan] = useState(null);
+  const [selectedPlan, setSelectedPlan] = useState<any>(null);
   const [isYearlyPlan, setIsYearlyPlan] = useState(false);
 
   const handlePlanSelect = () => {
@@ -67,7 +79,11 @@ export default function PlanStep({
       toast.push({ message: "Please select a plan", type: "error" });
       return;
     }
-    setIsPanSelected(true);
+    if (selectedPlan?.name == 'Free') {
+      setShowFreeTrialModal(true);
+    } else {
+      setIsPanSelected(true);
+    }
   };
 
   const handleBillingDataInput = (value: any, name: any) => {
@@ -145,16 +161,20 @@ export default function PlanStep({
     setCardDataError({});
   }
 
-  return !isPanSelected ? (
-    <div>
+  return (!isPanSelected && !showInviteMemberPage) ? (
+    <div className="max-h-[70vh] overflow-auto">
       <PlanList
         handlePlanSelect={handlePlanSelect}
-        monthPlanList={monthPlanList}
-        yearlyPlanList={yearlyPlanList}
+        planList={planList}
         selectedPlan={selectedPlan}
         setSelectedPlan={setSelectedPlan}
         isYearlyPlan={isYearlyPlan}
         setIsYearlyPlan={setIsYearlyPlan}
+        showFreeTrialModal={showFreeTrialModal}
+        setShowFreeTrialModal={setShowFreeTrialModal}
+        startFreeTrial={startFreeTrial}
+        freeTrialLoading={freeTrialLoading}
+        startWithFreeTrial={startWithFreeTrial}
       />
     </div>
   ) : (
@@ -173,19 +193,20 @@ export default function PlanStep({
         handleCardInput={handleCardInput}
         cardData={cardData}
         cardDataError={cardDataError}
-        showConfirmPayModal={showConfirmPayModal}
-        setShowConfirmPayModal={setShowConfirmPayModal}
         handlePayment={handlePayment}
-        handleRedirect={handleRedirect}
         showInviteMember={showInviteMember}
+        planPurchaseLoading={planPurchaseLoading}
       />
       :
       <InviteMember
         inviteMemberIds={inviteMemberIds}
+        inviteMemberErrors={inviteMemberErrors}
         handleInviteMemberChange={handleInviteMemberChange}
         handleAddNewMember={handleAddNewMember}
         removeMemberId={removeMemberId}
         handleInviteMembers={handleInviteMembers}
+        skipInvite={skipInvite}
+        inviteMemberLoading={inviteMemberLoading}
       />
       }
     </div>

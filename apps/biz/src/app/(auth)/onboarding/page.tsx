@@ -3,23 +3,25 @@
 import { useSearchParams, useRouter } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { useClerk, useUser } from "@clerk/nextjs";
-import { Button, useToast } from "../../../../../../libs/ui-components/src";
+import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTrigger, Spinner, useToast } from "@spmfrontend/ui-components";
 import AccountStep from "./AccountStep";
-import { ArrowLeft, ChevronRight, Dot } from "lucide-react";
+import { ArrowLeft, Check, ChevronRight, Dot } from "lucide-react";
 import countryList from 'country-list';
 import IndustryStep from "./IndustryStep";
 import TeamSizeStep from "./TeamSizeStep";
 import IntegrationStep from "./IntegrationStep";
 import PlanStep from "./PlanStep";
+import { DialogTitle } from "@radix-ui/react-dialog";
+import Cookies from 'js-cookie';
 
-type Step = "account" | "industry" | "team-size" | "integrations" | "plan";
+type Step = "account" | "industry" | "team-size" | "integrations" | "plan" | "invitemembers";
 
 const stepOrder: Step[] = [
   "account",
   "industry",
   "team-size",
   "integrations",
-  "plan",
+  "plan"
 ];
 
 const industryTypes : string[] = [
@@ -50,20 +52,6 @@ const teamSizeOptions : string[] = [
     '500+'
 ]
 
-const monthPlanList: {name: string, price: any, key_features: string[]}[]  = [
-  {name: 'Start', price: '39', key_features: ['1-5 Number of staff', '10 KYB per month', '30 e-sign docs', 'Core CRM + Onboarding']},
-  {name: 'Run', price: '69', key_features: ['6-15 Number of staff', '30 KYB per month', '100 e-sign docs', 'Workflow automation']},
-  {name: 'Scale-30', price: '89', key_features: ['9-25 Number of staff', '50 KYB per month', '140 e-sign docs', 'Compliance integration']},
-  {name: 'Scale-50', price: '99', key_features: ['14-35 Number of staff', '80 KYB per month', '200 e-sign docs', 'Compliance integration']},
-]
-
-const yearlyPlanList: {name: string, price: any, key_features: string[]}[]  = [
-  {name: 'Start', price: '400', key_features: ['1-10 Number of staff', '130 KYB per month', '410 e-sign docs', 'Core CRM + Onboarding']},
-  {name: 'Run', price: '690', key_features: ['11-20 Number of staff', '380 KYB per month', '1250 e-sign docs', 'Workflow automation']},
-  {name: 'Scale-30', price: '890', key_features: ['21-30 Number of staff', '420 KYB per month', '2050 e-sign docs', 'Compliance integration']},
-  {name: 'Scale-50', price: '999', key_features: ['31-40 Number of staff', '620 KYB per month', '2450 e-sign docs', 'Compliance integration']},
-]
-
 export default function OnboardingPage() {
   return (
     <Suspense fallback={<div className="min-h-screen bg-gray-50 py-12 px-4">Loading onboarding...</div>}>
@@ -74,11 +62,17 @@ export default function OnboardingPage() {
 
 function OnboardingContent() {
   const searchParams = useSearchParams();
-  const router = useRouter();
+  const router: any = useRouter();
   const { setActive } = useClerk();
 
   const [currentStep, setCurrentStep] = useState<Step>("account");
+  const [currentOrgId, setCurrentOrgId] = useState<any>(null);
+  const [planList, setPlanList] = useState<any>([]);
   const [verifiedEmail, setVerifiedEmail] = useState<string | null>(null);
+  const [showIntConfirmModal, setShowIntConfirmModal] = useState<any>(false);
+  const [freeTrialLoading, setFreeTrialLoading] = useState<any>({});
+  const [showFreeTrialModal, setShowFreeTrialModal] = useState(false);
+  const [currentIntType, setCurrentIntType] = useState<any>(null);
   const [onboardingFormData, setOnboardingFormData] = useState<Record<string, any>>({
     firstName: "",
     lastName: "",
@@ -109,7 +103,7 @@ function OnboardingContent() {
     showError: false,
     message: ""
   });
-  const [paymentMethod, setPaymentMethod] = useState('credit-card');
+  const [paymentMethod, setPaymentMethod] = useState('stripe');
   const [cardData, setCardData] = useState({
     cardNumber: "",
     expiry: "",
@@ -127,18 +121,17 @@ function OnboardingContent() {
   const [accountDataLoading, setAccountDataLoading] = useState(false);
   const [industryLoading, setIndustryLoading] = useState(false);
   const [teamSizeLoading, setTeamSizeLoading] = useState(false);
+  const [integrationsLoading, setIntegrationsLoading] = useState(false);
+  const [planPurchaseLoading, setPlanPurchaseLoading] = useState(false);
   const [showConfirmPayModal, setShowConfirmPayModal] = useState(false);
   const [showInviteMemberPage, setShowInviteMemberPage] = useState(false);
   const [companyLogoFile, setCompanyLogoFile] = useState<string | null>(null);
   const [inviteMemberIds, setInviteMemberIds] = useState<any>(['']);
+  const [inviteMemberErrors, setInviteMemberErrors] = useState<any>([]);
+  const [inviteMemberLoading, setInviteMemberLoading] = useState(false);
   const [countryOptions, setCountryOptions] = useState<{ value: string; label: string, flagCode: string }[]>([]);
   let toast = useToast();
   const { isLoaded, isSignedIn, user } = useUser();
-
-  // const handleSignOut = async () => {
-  //   await signOut();
-  //   router.replace("/signup");
-  // };
 
   const isCompletedStep = (step: Step) => {
     return stepOrder.indexOf(step) < stepOrder.indexOf(currentStep);
@@ -215,6 +208,14 @@ function OnboardingContent() {
     }
   }
 
+  const connectXero = () => {
+    window.location.href = `${process.env.NEXT_PUBLIC_INTREGATION_BASE_URL}/integrations/xero/connect?orgId=${currentOrgId || searchParams.get("organizationId")}`;
+  }
+
+  const connectHubspot = () => {
+    window.location.href = `${process.env.NEXT_PUBLIC_INTREGATION_BASE_URL}/integrations/hubspot/connect?orgId=${currentOrgId || searchParams.get("organizationId")}`;
+  }
+
   const handleNextStep = async (step: Step) => {
     try {
       if (step === 'account') {
@@ -222,58 +223,128 @@ function OnboardingContent() {
         if (!isValidData) {
           return;
         }
-        // setAccountDataLoading(true);
-        // let payload: any = {
-        //   organization_name: onboardingFormData.organization_name,
-        //   country: onboardingFormData.country,
-        //   domain: verifiedEmail?.split('@')[1] || '',
-        //   email: verifiedEmail,
-        //   firstName: onboardingFormData.firstName,
-        //   lastName: onboardingFormData.lastName,
-        // };
+        setAccountDataLoading(true);
+        let payload: any = {
+          organization_name: onboardingFormData.organization_name,
+          country: onboardingFormData.country,
+          domain: verifiedEmail?.split('@')[1] || '',
+          email: verifiedEmail,
+          firstName: onboardingFormData.firstName,
+          lastName: onboardingFormData.lastName,
+        };
 
-        // if (companyLogoFile) {
-        //   payload.logo = companyLogoFile;
-        // }
-        // const res = await fetch(`${process.env.NEXT_PUBLIC_SPMCORE_BASE_URL}/onboarding/organization`, {
-        //   method: "POST",
-        //   body: payload ? JSON.stringify(payload) : null,
-        //   headers: {
-        //     "Content-Type": "application/json",
-        //   },
-        // });
+        if (companyLogoFile) {
+          payload.logo = companyLogoFile;
+        }
+        const res = await fetch(`${process.env.NEXT_PUBLIC_SPMCORE_BASE_URL}/onboarding/organization`, {
+          method: "POST",
+          body: payload ? JSON.stringify(payload) : null,
+          headers: {
+            "Content-Type": "application/json",
+          },
+        });
 
-        // if (res?.ok) {
-        //   const responseData = await res.json();
-        //   const organizationId = responseData.organization.id;
+        if (res?.ok) {
+          const responseData = await res.json();
+          const organizationId = responseData.organization.id;
 
-        //   const currentUrl = new URL(window.location.href);
-        //   const currentSearchParams = new URLSearchParams(currentUrl.search);
+          const currentUrl = new URL(window.location.href);
+          const currentSearchParams = new URLSearchParams(currentUrl.search);
 
-        //   // Append or update the organization ID in query parameters
-        //   currentSearchParams.set('organizationId', encodeURIComponent(organizationId.toString()));
+          currentSearchParams.set('organizationId', encodeURIComponent(organizationId.toString()));
 
-        //   // Update the URL with the new query parameters
-        //   router.replace(`?${currentSearchParams.toString()}`);
-        //   setAccountDataLoading(false);
-        // }
+          router.replace(`?${currentSearchParams.toString()}`);
+          setAccountDataLoading(false);
+          const currentIndex = stepOrder.indexOf(step);
+          if (currentIndex < stepOrder.length - 1) {
+            setCurrentStep(stepOrder[currentIndex + 1]);
+          }
+        }
       } else if (step === 'industry') {
         if (!orgIndustryType) {
           toast.push({ message: "Please select an industry to continue.", type: "error" });
           return;
         }
         setIndustryLoading(true);
+        
+        let payload: any = {
+          industry: orgIndustryType,
+          current_step: 'INDUSTRY',
+          org_id: currentOrgId || searchParams.get("organizationId")
+        }
+        const res = await fetch(`${process.env.NEXT_PUBLIC_SPMCORE_BASE_URL}/onboarding/organization`, {
+          method: "PUT",
+          body: payload ? JSON.stringify(payload) : null,
+          headers: {
+            "Content-Type": "application/json",
+          },
+        });
+        if (res?.ok) {
+          setIndustryLoading(false);
+          const currentIndex = stepOrder.indexOf(step);
+          if (currentIndex < stepOrder.length - 1) {
+            setCurrentStep(stepOrder[currentIndex + 1]);
+          }
+        } else {
+          setIndustryLoading(false);
+          toast.push({ message: "Error in updating industryj", type: "error" });
+        }
       } else if (step === 'team-size') {
         setTeamSizeLoading(true);
+        let payload: any = {
+          team_size: orgTeamSize,
+          current_step: 'TEAMSIZE',
+          org_id: currentOrgId || searchParams.get("organizationId")
+        }
+        const res = await fetch(`${process.env.NEXT_PUBLIC_SPMCORE_BASE_URL}/onboarding/organization`, {
+          method: "PUT",
+          body: payload ? JSON.stringify(payload) : null,
+          headers: {
+            "Content-Type": "application/json",
+          },
+        });
+        if (res?.ok) {
+          setTeamSizeLoading(false);
+          const currentIndex = stepOrder.indexOf(step);
+          if (currentIndex < stepOrder.length - 1) {
+            setCurrentStep(stepOrder[currentIndex + 1]);
+          }
+        } else {
+          setTeamSizeLoading(false);
+          toast.push({ message: "Error in updating team size", type: "error" });
+        }
+      } else if (step === 'integrations') {
+        setIntegrationsLoading(true);
+        let payload: any = {
+          current_step: 'INTEGRATIONS',
+          org_id: currentOrgId
+        }
+        const res = await fetch(`${process.env.NEXT_PUBLIC_SPMCORE_BASE_URL}/onboarding/organization`, {
+          method: "PUT",
+          body: payload ? JSON.stringify(payload) : null,
+          headers: {
+            "Content-Type": "application/json",
+          },
+        });
+        const body = await res.json().catch(() => ({}));
+        if (body?.success) {
+          setShowIntConfirmModal(false);
+          const currentIndex = stepOrder.indexOf(step);
+          if (currentIndex < stepOrder.length - 1) {
+            setCurrentStep(stepOrder[currentIndex + 1]);
+          }
+        } else {
+          setIntegrationsLoading(false);
+          toast.push({ message: "Error in updating integrations", type: "error" });
+        }
       }
-      const currentIndex = stepOrder.indexOf(step);
-      if (currentIndex < stepOrder.length - 1) {
-        setCurrentStep(stepOrder[currentIndex + 1]);
-      }
-    } catch (error) {
+    } catch (error: any) {
       setAccountDataLoading(false);
+      setIndustryLoading(false);
+      setTeamSizeLoading(false);
+      setIntegrationsLoading(false);
       console.error("Error in handleNextStep:", error);
-      toast.push({ message: "An error occurred. Please try again.", type: "error" });
+      toast.push({ message: error.response.message || "An error occurred. Please try again.", type: "error" });
     }
   }
 
@@ -284,8 +355,17 @@ function OnboardingContent() {
       });
       if (res?.ok) {
         const data = await res.json();
-        console.log('data', data)
         setCurrentStep(data?.current_step?.toLowerCase() || 'account');
+        if (data?.current_step?.toLowerCase() === 'invitemembers') {
+          let verifyQuery: any = searchParams.get('verifyQuery');
+          verifyQuery = JSON.parse((verifyQuery));
+          if (verifyQuery?.redirected_from == 'billing') {
+            setShowConfirmPayModal(true);
+          } else {
+            setShowInviteMemberPage(true);
+          }
+          setCurrentStep('plan');
+        }
         setOnboardingFormData((prev: any) => ({
           ...prev,
           organization_name: data.organization_name || '',
@@ -347,24 +427,63 @@ function OnboardingContent() {
     return isValid
   }
 
-  const handlePayment = () => {
-    let isValidData = validateBillingData()
-    if (!isValidData) {
-      return;
-    }
-    if (paymentMethod == 'credit-card') {
-      let isValidCardData = validateCardData();
-      if (!isValidCardData) {
+  const handlePayment = async(planData: any, isYearlyPlan: boolean) => {
+    try {
+      let isValidData = validateBillingData()
+      if (!isValidData) {
         return;
       }
-
+      if (paymentMethod == 'credit-card') {
+        let isValidCardData = validateCardData();
+        if (!isValidCardData) {
+          return;
+        }
+      }
+      setPlanPurchaseLoading(true);
+      let payload = {
+        plan_id: planData.id,
+        org_id: currentOrgId,
+        is_yearly: isYearlyPlan,
+        is_trial: false,
+        final_amount: isYearlyPlan ? parseFloat(planData.amount_yearly) : parseFloat(planData.amount_monthly)
+      }
+      let res = await fetch(`${process.env.NEXT_PUBLIC_SPMCORE_BASE_URL}/billing/stripe/checkout/create`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      })
+      let body = await res.json().catch(() => ({}));
+      if (body.success) {
+        window.location.href = body.url;
+        setPlanPurchaseLoading(false);
+        setShowConfirmPayModal(true);
+      } else {
+        setPlanPurchaseLoading(false);
+        toast.push({ message: body.message, type: "error" });
+      }
+    } catch (error) {
+      setPlanPurchaseLoading(false);
+      console.error("Error in plan payment:", error);
     }
-    setShowConfirmPayModal(true);
   }
 
-  const handleRedirect = () => {
-    setShowConfirmPayModal(false);
-    router.push('/dashboard');
+  const handleRedirect = async() => {
+    let payload: any = {
+      industry: orgIndustryType,
+      current_step: 'INVITEMEMBERS',
+      org_id: currentOrgId || searchParams.get("organizationId")
+    }
+    const res = await fetch(`${process.env.NEXT_PUBLIC_SPMCORE_BASE_URL}/onboarding/organization`, {
+      method: "PUT",
+      body: payload ? JSON.stringify(payload) : null,
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    if (!res.ok) {
+      return
+    }
+    getUserAuthenticated();
   }
 
   const showInviteMember = () => {
@@ -384,13 +503,202 @@ function OnboardingContent() {
   }
 
   const handleInviteMemberChange = (value: any, index: any) => {
+    let currentErrors = [...inviteMemberErrors];
+    currentErrors[index] = { showError: false, message: '' };
+    setInviteMemberErrors(currentErrors);
     const updatedInviteMemberIds = [...inviteMemberIds];
     updatedInviteMemberIds[index] = value;
     setInviteMemberIds(updatedInviteMemberIds);
   }
 
-  const handleInviteMembers = () => {
-    setShowInviteMemberPage(false);
+  const validateMails = () => {
+    let isValid = true;
+    let errors = [...inviteMemberErrors];
+    for (let i = 0; i < inviteMemberIds.length; i++) {
+      if (inviteMemberIds[i] === '') {
+        errors[i] = { showError: true, message: 'Email is required' };
+        isValid = false;
+      } else {
+        errors[i] = { showError: false, message: '' };
+      }
+    }
+    setInviteMemberErrors(errors);
+    return isValid
+  }
+
+  const handleInviteMembers = async () => {
+   try {
+    let isValidMails = validateMails()
+    if (!isValidMails) {
+      return;
+    }
+    setInviteMemberLoading(true);
+    let payload = {
+      org_id: currentOrgId,
+      users: inviteMemberIds,
+      skip: false
+    }
+    let res = await fetch(`${process.env.NEXT_PUBLIC_SPMCORE_BASE_URL}/onboarding/invite/users`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    })
+    let body = await res.json().catch(() => ({}));
+    if (body.success) {
+      toast.push({ message: body.message, type: "success" });
+      getUserAuthenticated();
+    } else {
+      setInviteMemberLoading(false);
+    }
+   } catch (error: any) {
+    setInviteMemberLoading(false);
+    console.error('error in invite members', error);
+    toast.push({ message: error.message || "Unexpected error. Please try again later.", type: "error" });
+   }
+  }
+
+  const skipInvite = async () => {
+    try {
+      let payload = {
+        org_id: currentOrgId,
+        users: [],
+        skip: true
+      }
+      let res = await fetch(`${process.env.NEXT_PUBLIC_SPMCORE_BASE_URL}/onboarding/invite/users`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      })
+      let body = await res.json().catch(() => ({}));
+      if (body.success) {
+        getUserAuthenticated();
+      }
+    } catch (error) {
+      console.error('error in skip invite', error);
+    }
+  }
+
+  const getUserAuthenticated = async () => {
+    try {
+      const res = await fetch(
+        `${process.env.NEXT_PUBLIC_SPMCORE_BASE_URL}/users/login`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: verifiedEmail }),
+          credentials: "include",
+        }
+      );
+
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setInviteMemberLoading(false);
+        toast.push({
+          message: body?.message || "Login failed",
+          type: "error",
+        });
+        return;
+      }
+      Cookies.set("__session", body.data.token);
+      router.push('proposal/list');
+      setShowConfirmPayModal(false);
+      setInviteMemberLoading(false);
+    } catch (error) {
+      console.error('error in get user authenticated', error);
+    }
+  }
+
+  const startFreeTrial = async (planData: any, isYearlyPlan: boolean) => {
+    try {
+      setFreeTrialLoading((prev: any) => {
+        return {
+          ...prev,
+          [planData.id]: true
+        }
+      });
+      let payload = {
+        plan_id: planData.id,
+        org_id: currentOrgId || searchParams.get("organizationId"),
+        is_yearly: isYearlyPlan,
+        is_trial: true,
+        final_amount: isYearlyPlan ? parseFloat(planData.amount_yearly) : parseFloat(planData.amount_monthly)
+      }
+      let res = await fetch(`${process.env.NEXT_PUBLIC_SPMCORE_BASE_URL}/billing/stripe/checkout/create`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      })
+      if (!res.ok) {
+        setFreeTrialLoading((prev: any) => {
+          return {
+            ...prev,
+            [planData.id]: false
+          }
+        });
+        toast.push({ message: "Plan purchase failed", type: "error" });
+        return
+      }
+      let body = await res.json().catch(() => ({}));
+      if (body.success) {
+        toast.push({ message: body.message, type: "success" });
+        setFreeTrialLoading((prev: any) => {
+          return {
+            ...prev,
+            [planData.id]: false
+          }
+        });
+        setShowFreeTrialModal(true);
+      }
+      setFreeTrialLoading((prev: any) => {
+          return {
+            ...prev,
+            [planData.id]: false
+          }
+        });
+    } catch (error) {
+      setFreeTrialLoading((prev: any) => {
+          return {
+            ...prev,
+            [planData.id]: false
+          }
+        });
+      console.error('error in start free trial', error)
+      toast.push({ message: "Unexpected error. Please try again later.", type: "error" });
+    }
+  }
+
+  const startWithFreeTrial = async () => {
+    let payload: any = {
+      current_step: 'PLAN',
+      org_id: currentOrgId || searchParams.get("organizationId")
+    }
+    const res = await fetch(`${process.env.NEXT_PUBLIC_SPMCORE_BASE_URL}/onboarding/organization`, {
+      method: "PUT",
+      body: payload ? JSON.stringify(payload) : null,
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    let body = await res.json().catch(() => ({}));
+    if (body.success) {
+      getUserAuthenticated();
+    }
+  }
+
+  const getPlanList = async() => {
+    try {
+      let res = await fetch(`${process.env.NEXT_PUBLIC_SPMCORE_BASE_URL}/billing/plans`, {
+        method: "GET",
+        headers: { "Content-Type": "application/json" }
+      })
+      if (!res.ok) {
+        return
+      }
+      let body = await res.json().catch(() => ({}));
+      setPlanList(body);
+    } catch (error) {
+      
+    }
   }
 
   useEffect(() => {
@@ -400,7 +708,17 @@ function OnboardingContent() {
       flagCode: country.code.toLowerCase(),
     }));
     setCountryOptions(countries);
+    getPlanList();
   }, []);
+
+  useEffect(() => {
+    let integrationDone: any = searchParams.get("integration_query") || "{}";
+    integrationDone = JSON.parse(integrationDone);
+    if (integrationDone?.success && currentStep == 'integrations') {
+      setShowIntConfirmModal(true);
+      setCurrentIntType(integrationDone.type);
+    }
+  }, [router, currentStep]);
 
   useEffect(() => {
     if (!isLoaded) return;
@@ -409,6 +727,7 @@ function OnboardingContent() {
     let orgId = searchParams.get("organizationId");
     if (orgId) {
       orgId = decodeURIComponent(orgId);
+      setCurrentOrgId(orgId);
       getOrgDetails(orgId);
     }
     if (verifyQuery) {
@@ -476,8 +795,60 @@ function OnboardingContent() {
 
   return (
     <div className="relative min-h-[calc(100vh-34px)] bg-white m-4 rounded-2xl shadow-[0_12.52px_10.02px_0px_#00000009,0_100px_80px_0px_#00000012]">
+      <Dialog open={showConfirmPayModal} onOpenChange={setShowConfirmPayModal}>
+        <DialogContent isClosable={false}>
+          <DialogHeader>
+            <DialogTitle></DialogTitle>
+          </DialogHeader>
+          <div className="flex flex-col items-center">
+            <div className="bg-[#EFFAF6] rounded-[10px] p-[8px] mb-4">
+              <span className="rounded-[50%] bg-[#38C793]">
+                <Check className="bg-[#38C793] text-[#fff] rounded-[50%] p-[2px]" size={14} />
+              </span>
+            </div>
+            <span className="text-[#0A0D14] font-[500]">Payment Successful!</span>
+            <span className="text-[12px] text-[#525866]">Your payment has been processed successfully.</span>
+          </div>
+          <DialogDescription>
+          </DialogDescription>
+          <DialogFooter>
+            <DialogTrigger asChild>
+              <Button className="flex w-full bg-white text-black border border-[#E2E4E9] rounded-[8px] hover:bg-white" onClick={() => handleRedirect()}>Go to dashboard</Button>
+            </DialogTrigger>
+            <DialogTrigger asChild>
+              <Button className="flex w-full bg-[#4646E6] hover:bg-[#4646E6] rounded-[8px]" onClick={() => showInviteMember()}>Invite team members</Button>
+            </DialogTrigger>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={showIntConfirmModal} onOpenChange={setShowIntConfirmModal}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle></DialogTitle>
+          </DialogHeader>
+          <div className="flex flex-col items-center">
+            <div className="bg-[#EFFAF6] rounded-[10px] p-[8px] mb-4">
+              <span className="rounded-[50%] bg-[#38C793]">
+                <Check className="bg-[#38C793] text-[#fff] rounded-[50%] p-[2px]" size={14} />
+              </span>
+            </div>
+            <span className="text-[#0A0D14] font-[500]">{`${currentIntType} Successfully Connected`}</span>
+            <span className="text-[12px] text-[#525866]">{`Your ${currentIntType} account has been successfully linked to Sole Practice.`}</span>
+          </div>
+          <DialogDescription>
+          </DialogDescription>
+          <DialogFooter>
+            <DialogTrigger asChild>
+              <Button disabled={integrationsLoading} className="flex justify-center items-center w-full bg-[#4646E6] hover:bg-[#3f3fd1] active:scale-[0.98] rounded-[10px]" onClick={() => handleNextStep('integrations')}>
+                {integrationsLoading && <Spinner />}
+                Continue
+              </Button>
+            </DialogTrigger>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       {/* Your existing UI */}
-      <div className="min-h-[calc(92vh-34px)] p-4">
+      <div style={{ backgroundImage: "url('assets/login/bg-watermark.svg')" }} className="min-h-[calc(92vh-34px)] p-4 bg-no-repeat bg-top">
         {/* <button onClick={handleSignOut}>Sign out</button> */}
         <div className="flex justify-between">
           <div>
@@ -520,11 +891,11 @@ function OnboardingContent() {
 
           <div>
             <Button
-              className={`flex items-center gap-1 ${currentStep === "account" ? "opacity-0 cursor-default" : ""}`}
+              className={`flex items-center gap-1 group hover:scale-[1.02] border hover:border-[#3f3fd1] hover:text-[#3f3fd1] ${currentStep === "account" ? "opacity-0 cursor-default" : ""}`}
               variant="secondary"
               onClick={handleBack}
             >
-              <ArrowLeft />
+              <ArrowLeft className="transform transition-transform duration-200 group-hover:-translate-x-1" />
               Back
             </Button>
           </div>
@@ -570,10 +941,13 @@ function OnboardingContent() {
             <IntegrationStep
               onNext={() => handleNextStep('integrations')}
               skipStep={skipStep}
+              connectXero={connectXero}
+              connectHubspot={connectHubspot}
             />
           )}
-          {currentStep === "plan" && (
+          {(currentStep === "plan" || currentStep === "invitemembers") && (
             <PlanStep
+              currentStep={currentStep}
               onNext={() => handleNextStep('plan')}
               onboardingFormData={onboardingFormData}
               billingData={billingData}
@@ -586,19 +960,24 @@ function OnboardingContent() {
               setCardData={setCardData}
               cardDataError={cardDataError}
               setCardDataError={setCardDataError}
-              monthPlanList={monthPlanList}
-              yearlyPlanList={yearlyPlanList}
-              showConfirmPayModal={showConfirmPayModal}
-              setShowConfirmPayModal={setShowConfirmPayModal}
+              planList={planList}
               handlePayment={handlePayment}
-              handleRedirect={handleRedirect}
               showInviteMember={showInviteMember}
               showInviteMemberPage={showInviteMemberPage}
               inviteMemberIds={inviteMemberIds}
+              inviteMemberErrors={inviteMemberErrors}
               handleInviteMemberChange={handleInviteMemberChange}
               handleAddNewMember={handleAddNewMember}
               removeMemberId={removeMemberId}
               handleInviteMembers={handleInviteMembers}
+              skipInvite={skipInvite}
+              inviteMemberLoading={inviteMemberLoading}
+              showFreeTrialModal={showFreeTrialModal}
+              setShowFreeTrialModal={setShowFreeTrialModal}
+              startFreeTrial={startFreeTrial}
+              freeTrialLoading={freeTrialLoading}
+              planPurchaseLoading={planPurchaseLoading}
+              startWithFreeTrial={startWithFreeTrial}
             />
           )}
         </div>

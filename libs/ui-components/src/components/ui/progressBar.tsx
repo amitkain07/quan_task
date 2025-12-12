@@ -1,4 +1,4 @@
-import { cn } from "@/lib/utils";
+import { cn } from "../../lib/utils";
 import { Progress } from "./progress";
 
 const ProgressBar = ({
@@ -9,4 +9,4 @@ const ProgressBar = ({
     className?: string
 }) => <Progress className={cn('w-full', className)} value={value || 0} />;
 
-export default ProgressBar;
+export { ProgressBar };

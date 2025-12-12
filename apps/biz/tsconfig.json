@@ -19,8 +19,8 @@
       }
     ],
     "paths": {
-      "@spmfrontend/ui-components": ["../../dist/libs/ui-components"],
-      "@spmfrontend/ui-components/*": ["../../dist/libs/ui-components/*"],
+      "@spmfrontend/ui-components": ["../../libs/ui-components/src/index.ts"],
+      "@spmfrontend/ui-components/*": ["../../libs/ui-components/src/*"],
       "@/*": ["./src/*"]
     },
     "tsBuildInfoFile": "dist/tsconfig.tsbuildinfo"

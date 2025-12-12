@@ -1,4 +1,4 @@
-import { Button, FileUpload, LabelInput, SearchableSelect, Spinner } from "../../../../../../libs/ui-components/src";
+import { Button, FileUpload, LabelInput, SearchableSelect, Spinner } from "@spmfrontend/ui-components";
 
 export default function AccountStep({
     onNext,
@@ -28,7 +28,7 @@ export default function AccountStep({
 
     const handleLogoChange = async (file: File | null) => {
         try {
-            // const formData = new FormData();
+            const formData = new FormData();
             if (file) {
                 if (file?.size > 2 * 1024 * 1024) {
                     setCompanyLogoError({
@@ -45,16 +45,16 @@ export default function AccountStep({
                     return
                 }
                 setCompanyLogoFile(URL.createObjectURL(file));
-                // formData.append("logo", file);
-                // const res = await fetch(`${process.env.NEXT_PUBLIC_SPMCORE_BASE_URL}/onboarding/logo/upload`, {
-                //     method: 'POST',
-                //     body: formData,
-                // });
+                formData.append("logo", file);
+                const res = await fetch(`${process.env.NEXT_PUBLIC_SPMCORE_BASE_URL}/onboarding/logo/upload`, {
+                    method: 'POST',
+                    body: formData,
+                });
     
-                // if (res.ok) {
-                //     const data = await res.json();
-                //     setCompanyLogoFile(data.url);
-                // }
+                if (res.ok) {
+                    const data = await res.json();
+                    setCompanyLogoFile(data.url);
+                }
             } else {
                 setCompanyLogoFile(null);
             }
@@ -72,7 +72,7 @@ export default function AccountStep({
     }
 
     return (
-        <div className="bg-white overflow-y-scroll h-[77vh] p-8 pt-4 flex flex-col items-center">
+        <div className="bg-transparent overflow-y-scroll h-[77vh] p-8 pt-4 flex flex-col items-center">
             <div className="flex items-center justify-center">
                 <div className="rounded-full border border-[#E2E4E9] border-b-0 border-l-0 p-4 bg-[linear-gradient(180deg,rgba(228,229,231,0.48)_0%,rgba(247,248,248,0)_100%,rgba(228,229,231,0)_100%)] rotate-[310deg]">
                     <div className="p-3 rounded-[50%] bg-white border border-[#E2E4E9] rotate-[-310deg]">
@@ -170,7 +170,7 @@ export default function AccountStep({
             <Button
                 disabled={accountDataLoading}
                 onClick={onNext}
-                className="w-full flex items-center justify-center gap-3 bg-[#5E3EF4] hover:bg-[#5E3EF4] text-white py-[10px] rounded-xl shadow-[0_1px_2px_0_#1018280D] mt-8 disabled:cursor-not-allowed"
+                className="w-full h-[40px] flex items-center justify-center gap-3 bg-[#5E3EF4] hover:bg-[#3f3fd1] text-white py-[10px] rounded-xl shadow-[0_1px_2px_0_#1018280D] mt-8 disabled:cursor-not-allowed"
             >
                 {accountDataLoading && <Spinner />}
                 Continue
