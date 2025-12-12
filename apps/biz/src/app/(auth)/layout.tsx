@@ -7,12 +7,10 @@ export const metadata = {
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
-      <body>
+    <>
         <ClerkProvider>
-          <main>{children}</main>
+            <main>{children}</main>
         </ClerkProvider>
-      </body>
-    </html>
+    </>
   );
 }

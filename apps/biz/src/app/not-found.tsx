@@ -1,5 +1,5 @@
+import { Button } from '@spmfrontend/ui-components';
 import Link from 'next/link';
-import { Button } from '@org/ui-components';
 
 export default function NotFound() {
   return (
