@@ -169,7 +169,8 @@ export default function LoginPage() {
       } else if (body?.data?.org_id && !body?.data?.is_org_onboarded) {
         router.push(`/onboarding?verifyQuery=${encodeURIComponent(JSON.stringify({ is_verified: true }))}&organizationId=${encodeURIComponent(body.data.org_id)}`);
       } else {
-        router.push("/dashboard");
+        Cookies.set("__session", body.data.token);
+        router.push('proposal/list');
       }
 
     } catch (err) {
@@ -204,7 +205,7 @@ export default function LoginPage() {
         );
         if (alreadySignedIn) {
           if(currentStep === 'login') {
-            router.push(`/dashboard`);
+            router.push('proposal/list');
           } else {
             router.push(`/onboarding?verifyQuery=${encodeURIComponent(JSON.stringify({ is_verified: true }))}`);
           }
