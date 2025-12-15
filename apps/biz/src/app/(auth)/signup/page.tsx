@@ -289,6 +289,17 @@ export default function LoginPage() {
             })
 
             const body = await res.json().catch(() => ({}));
+            if(!body?.data) {
+              fetch(`${process.env.NEXT_PUBLIC_SPMCORE_BASE_URL}/users/signup`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ email, is_sso_user: true }),
+              }).then(() => {
+                router.push(`/onboarding?verifyQuery=${encodeURIComponent(JSON.stringify({ is_verified: true }))}`);
+              }).catch(() => {
+                toast.push({ message: "Unexpected error. Please try again later.", type: "error" });
+              })
+            }
             if (!body?.data?.org_id) {
               router.push(`/onboarding`);
             } else if (body?.data?.org_id && !body?.data?.is_org_onboarded) {
