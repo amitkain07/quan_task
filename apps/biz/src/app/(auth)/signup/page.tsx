@@ -277,6 +277,7 @@ export default function LoginPage() {
   }
 
   useEffect(() => {
+    if (!isLoaded) return;
     if (isLoaded && isSignedIn && user) {
       const email = user.primaryEmailAddress?.emailAddress;
       if(email) {
@@ -290,7 +291,7 @@ export default function LoginPage() {
 
             const body = await res.json().catch(() => ({}));
             if(!body?.data) {
-              fetch(`${process.env.NEXT_PUBLIC_SPMCORE_BASE_URL}/users/signup`, {
+              await fetch(`${process.env.NEXT_PUBLIC_SPMCORE_BASE_URL}/users/signup`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ email, is_sso_user: true }),
@@ -311,13 +312,11 @@ export default function LoginPage() {
       }
     } else {
       const cookieStore = Cookies.get("__session") || Cookies.get("clerk_session");
-      const sessionCookie = localStorage.getItem('accessToken') || cookieStore;
-      
-          if (!sessionCookie) {
-            setIsNoSession(true);
-          } else {
-            router.push('/proposal/list');
-          }
+      if (!cookieStore) {
+        setIsNoSession(true);
+      } else {
+        router.push('/proposal/list');
+      }
     }
   }, [isLoaded, isSignedIn, user]);
 
