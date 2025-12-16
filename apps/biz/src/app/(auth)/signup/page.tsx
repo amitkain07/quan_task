@@ -302,9 +302,9 @@ export default function LoginPage() {
               })
             }
             if (!body?.data?.org_id) {
-              router.push(`/onboarding`);
+              router.push(`/onboarding?verifyQuery=${encodeURIComponent(JSON.stringify({ is_verified: true, email: email }))}`);
             } else if (body?.data?.org_id && !body?.data?.is_org_onboarded) {
-              router.push(`/onboarding?verifyQuery=${encodeURIComponent(JSON.stringify({ is_verified: true }))}&organizationId=${encodeURIComponent(body.data.org_id)}`);
+              router.push(`/onboarding?verifyQuery=${encodeURIComponent(JSON.stringify({ is_verified: true, email: email }))}&organizationId=${encodeURIComponent(body.data.org_id)}`);
             } else {
               router.push("/proposal/list");
             }
