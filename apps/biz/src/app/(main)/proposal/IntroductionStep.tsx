@@ -1,0 +1,180 @@
+import { Button, Label, SearchableSelect } from "@spmfrontend/ui-components";
+import Editor from "../common/LexicalEditor";
+import { FileText, Image, Plus, Repeat, Save, SquarePlay, Trash2 } from "lucide-react";
+
+export default function IntroductionStep({
+    handleTemplateDrawer,
+    handleChangeEditor,
+    introEditorValue,
+    handleAddContent,
+    imageContentData,
+    videoContentData,
+    brochureContentData,
+    handleReplaceContent,
+    handleRemoveContent
+}: {
+    handleTemplateDrawer: any;
+    handleChangeEditor: any;
+    introEditorValue: any;
+    handleAddContent: any;
+    imageContentData: any;
+    videoContentData: any;
+    brochureContentData: any;
+    handleReplaceContent: any;
+    handleRemoveContent: any
+}) {
+    return (
+        <div className="bg-[#F2F3F9] max-w-[65rem] mx-auto h-[78vh] m-3 rounded-[24px] p-4">
+            <div className="bg-white h-full overflow-auto rounded-[20px] p-6">
+                <div className="border-b border-[#E2E4E9] flex flex-col gap-1 pb-5">
+                    <h1 className="font-[500] text-[15px]">Introdution</h1>
+                    <span className="text-[#525866] font-[350] text-[13px]">Give your client a clear and friendly introduction to your proposal.</span>
+                </div>
+
+                <div className="mt-4 flex flex-col gap-1">
+                    <Label className="text-[13px]">Display message from</Label>
+                    <SearchableSelect
+                        options={[]}
+                        value={''}
+                        onValueChange={() => { }}
+                        placeholder="Select email address"
+                        selectClassName={`w-full`}
+                        showAsDropdown={true}
+                    />
+                </div>
+
+                <div className="mt-4 flex flex-col gap-1">
+                    <Label className="text-[13px]">Template</Label>
+                    <SearchableSelect
+                        options={[]}
+                        value={''}
+                        onValueChange={() => { }}
+                        placeholder="Select template"
+                        selectClassName={`w-full`}
+                        showAsDropdown={true}
+                    />
+                </div>
+
+                <div className="border border-[#E2E4E9] mt-4 rounded-[10px] h-[350px]">
+                    <Editor
+                        placeholder="Start typing..."
+                        onChange={handleChangeEditor}
+                        initialValue={introEditorValue}
+                    />
+                </div>
+
+                <div className="mt-3">
+                    <Button
+                        variant="primary"
+                        className="flex items-center gap-2"
+                        onClick={handleTemplateDrawer}
+                    >
+                        <Save size={14} />
+                        Save As Template
+                    </Button>
+                </div>
+
+                <div className="mt-8 flex flex-col gap-1">
+                    <Label className="text-[13px]">More content</Label>
+                    <span className="text-[12px] text-[#525866] font-[350]">Include an intro video, image or attach your marketing brochure.</span>
+                </div>
+
+                <div className="mt-3">
+                    <div className="flex items-center justify-between border border-[#E2E4E9] rounded-[12px] px-4 py-3">
+                        <div className="flex gap-2 items-center">
+                            <div className="bg-[#EBF1FF] p-3 rounded-[8px]">
+                                <Image color="#4D4DFF" size={18} />
+                            </div>
+                            <div className="flex flex-col gap-1 justify-center">
+                                <Label className="text-[12px]">Image</Label>
+                                <span className="text-[12px] text-[#525866] font-[350]">Upload a JPG,JPEG or PNG image, max file size 5MB.</span>
+                            </div>
+                        </div>
+                        {imageContentData == null ?
+                            <Button
+                                size="sm"
+                                variant="secondaryoutline"
+                                className="flex items-center gap-2"
+                                onClick={() => handleAddContent('image')}
+                            >
+                                <Plus size={14} />
+                                Add
+                            </Button>
+                        :
+                            <div className="flex items-center gap-2">
+                                <div onClick={() => handleReplaceContent('image')} className="cursor-pointer border border-transparent bg-[#F6F8FA] rounded-[8px] p-2 hover:shadow-[0px_1px_2px_0px_#5258660F] hover:border-[#E2E4E9] hover:scale-[1.02] duration-200">
+                                    <Repeat size={14} />
+                                </div>
+                                <div onClick={() => handleRemoveContent('image')} className="cursor-pointer border border-transparent bg-[#F6F8FA] rounded-[8px] p-2 hover:shadow-[0px_1px_2px_0px_#5258660F] hover:border-[#E2E4E9] hover:scale-[1.02] duration-200">
+                                    <Trash2 size={14} />
+                                </div>
+                            </div>
+                        }
+                    </div>
+                    <div className="flex items-center justify-between border border-[#E2E4E9] rounded-[12px] px-4 py-3 mt-3">
+                        <div className="flex gap-2 items-center">
+                            <div className="bg-[#EBF1FF] p-3 rounded-[8px]">
+                                <SquarePlay color="#4D4DFF" size={18} />
+                            </div>
+                            <div className="flex flex-col gap-1 justify-center">
+                                <Label className="text-[12px]">Video</Label>
+                                <span className="text-[12px] text-[#525866] font-[350]">Add a Loom, YouTube or Vimeo video.</span>
+                            </div>
+                        </div>
+                        {videoContentData == '' ?
+                            <Button
+                                size="sm"
+                                variant="secondaryoutline"
+                                className="flex items-center gap-2"
+                                onClick={() => handleAddContent('video')}
+                            >
+                                <Plus size={14} />
+                                Add
+                            </Button>
+                        :
+                        <div className="flex items-center gap-2">
+                            <div onClick={() => handleReplaceContent('video')} className="cursor-pointer border border-transparent bg-[#F6F8FA] rounded-[8px] p-2 hover:shadow-[0px_1px_2px_0px_#5258660F] hover:border-[#E2E4E9] hover:scale-[1.02] duration-200">
+                                <Repeat size={14} />
+                            </div>
+                            <div onClick={() => handleRemoveContent('video')} className="cursor-pointer border border-transparent bg-[#F6F8FA] rounded-[8px] p-2 hover:shadow-[0px_1px_2px_0px_#5258660F] hover:border-[#E2E4E9] hover:scale-[1.02] duration-200">
+                                <Trash2 size={14} />
+                            </div>
+                        </div>
+                        }
+                    </div>
+                    <div className="flex items-center justify-between border border-[#E2E4E9] rounded-[12px] px-4 py-3 mt-3">
+                        <div className="flex gap-2 items-center">
+                            <div className="bg-[#EBF1FF] p-3 rounded-[8px]">
+                                <FileText color="#4D4DFF" size={16} />
+                            </div>
+                            <div className="flex flex-col gap-1 justify-center">
+                                <Label className="text-[12px]">Brochure</Label>
+                                <span className="text-[12px] text-[#525866] font-[350]">Attach a PDF, max file size 15MB.</span>
+                            </div>
+                        </div>
+                        {brochureContentData == null ?
+                            <Button
+                                size="sm"
+                                variant="secondaryoutline"
+                                className="flex items-center gap-2"
+                                onClick={() => handleAddContent('brochure')}
+                            >
+                                <Plus size={14} />
+                                Add
+                            </Button>
+                            :
+                            <div className="flex items-center gap-2">
+                                <div onClick={() => handleReplaceContent('brochure')} className="cursor-pointer border border-transparent bg-[#F6F8FA] rounded-[8px] p-2 hover:shadow-[0px_1px_2px_0px_#5258660F] hover:border-[#E2E4E9] hover:scale-[1.02] duration-200">
+                                    <Repeat size={14} />
+                                </div>
+                                <div onClick={() => handleRemoveContent('brochure')} className="cursor-pointer border border-transparent bg-[#F6F8FA] rounded-[8px] p-2 hover:shadow-[0px_1px_2px_0px_#5258660F] hover:border-[#E2E4E9] hover:scale-[1.02] duration-200">
+                                    <Trash2 size={14} />
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    )
+}

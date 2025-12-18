@@ -3,6 +3,7 @@ import { Input } from "../ui/input";
 
 const LabelInput = ({
     onChange,
+    onBlur,
     value,
     disabled = false,
     inputClassName,
@@ -18,6 +19,7 @@ const LabelInput = ({
     ...props
 }: {
     onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void;
+    onBlur?: (e: React.FocusEvent<HTMLInputElement>) => void;
     value?: string;
     disabled?: boolean;
     inputClassName?: string;
@@ -44,6 +46,7 @@ const LabelInput = ({
         type={type}
         value={value}
         onChange={onChange ? (e) => onChange(e) : undefined}
+        onBlur={onBlur ? (e) => onBlur(e) : undefined}
         {...props}
       />
     </Field>

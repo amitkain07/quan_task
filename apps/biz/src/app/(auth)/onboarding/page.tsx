@@ -14,12 +14,12 @@ import PlanStep from "./PlanStep";
 import { DialogTitle } from "@radix-ui/react-dialog";
 import Cookies from 'js-cookie';
 
-type Step = "account" | "industry" | "team-size" | "integrations" | "plan" | "invitemembers";
+type Step = "account" | "industry" | "teamsize" | "integrations" | "plan" | "invitemembers";
 
 const stepOrder: Step[] = [
   "account",
   "industry",
-  "team-size",
+  "teamsize",
   "integrations",
   "plan"
 ];
@@ -289,7 +289,7 @@ function OnboardingContent() {
           setIndustryLoading(false);
           toast.push({ message: "Error in updating industryj", type: "error" });
         }
-      } else if (step === 'team-size') {
+      } else if (step === 'teamsize') {
         setTeamSizeLoading(true);
         let payload: any = {
           team_size: orgTeamSize,
@@ -928,9 +928,9 @@ function OnboardingContent() {
                 industryLoading={industryLoading}
             />
           )}
-          {currentStep === 'team-size' && (
+          {currentStep === 'teamsize' && (
             <TeamSizeStep 
-                onNext={() => handleNextStep('team-size')}
+                onNext={() => handleNextStep('teamsize')}
                 orgTeamSize={orgTeamSize}
                 handleTeamSizeChange={handleTeamSizeChange}
                 teamSizeOptions={teamSizeOptions}

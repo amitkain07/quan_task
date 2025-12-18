@@ -376,7 +376,7 @@ export default function LoginPage() {
               onClick={
                 currentStep == "signup" ? handleLoginClick : handleSignupClick
               }
-              className="px-4 h-[40px] border rounded-md text-sm bg-white"
+              className="px-4 h-[40px] border rounded-md text-sm bg-white hover:scale-[1.02] hover:shadow-[0px_1px_2px_0px_#375DFB14] duration-200 ease-in-out"
               type="button"
             >
               {currentStep == "signup" ? "Login" : "Sign Up"}
@@ -467,7 +467,7 @@ export default function LoginPage() {
                       if (errorEmail) setErrorEmail(null);
                     }}
                     placeholder="mail@example.com"
-                    className="flex h-[40px] w-full rounded-[10px] border border-input bg-background px-3 py-2 text-base ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm focus-visible:border-[#0A0D14] focus-visible:outline-[#E4E5E7]"
+                    className="flex h-[40px] w-full rounded-[10px] border border-input bg-background px-3 py-2 text-base ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 md:text-sm focus-visible:outline-none focus-visible:border-[#4D4DFF] focus-visible:shadow-[0px_0px_0px_4px_#4D4DFF33]"
                   />
               </div>
 
@@ -501,7 +501,7 @@ export default function LoginPage() {
                       setPassword(e.target.value);
                       setErrorPassword(null);
                     }}
-                    className={`flex h-[40px] w-full rounded-[10px] border ps-10 pe-3 py-2 text-base ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm focus-visible:border-[#0A0D14] focus-visible:outline-[#4e46e538] ${errorPassword ? "border-red-400" : "border-slate-200"}`}
+                    className={`flex h-[40px] w-full rounded-[10px] border ps-10 pe-3 py-2 text-base placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 md:text-sm focus-visible:outline-none focus-visible:border-[#4D4DFF] focus-visible:shadow-[0px_0px_0px_4px_#4D4DFF33] ${errorPassword ? "border-red-400" : "border-slate-200"}`}
                     placeholder="Enter your password"
                   />
                   <button
@@ -608,7 +608,7 @@ export default function LoginPage() {
                       setConfirmPassword(e.target.value);
                       setErrorPassword(null);
                     }}
-                    className={`flex h-[40px] w-full rounded-[10px] border ps-10 pe-3 py-2 text-base ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm focus-visible:border-[#0A0D14] focus-visible:outline-[#4e46e538] ${
+                    className={`flex h-[40px] w-full rounded-[10px] border ps-10 pe-3 py-2 text-base placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 md:text-sm focus-visible:outline-none focus-visible:border-[#4D4DFF] focus-visible:shadow-[0px_0px_0px_4px_#4D4DFF33] ${
                       confirmPassword && password !== confirmPassword
                         ? "border-red-500 focus:ring-red-500"
                         : "border-gray-300"
@@ -687,7 +687,7 @@ export default function LoginPage() {
                       if (errorEmail) setErrorEmail(null);
                     }}
                     placeholder="mail@example.com"
-                    className="flex h-[40px] w-full rounded-[10px] border border-input bg-background px-3 py-2 text-base ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm focus-visible:border-[#0A0D14] focus-visible:outline-[#E4E5E7]"
+                    className="flex h-[40px] w-full rounded-[10px] border border-input bg-background px-3 py-2 text-base file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:border-[#4D4DFF] focus-visible:shadow-[0px_0px_0px_4px_#4D4DFF33] disabled:cursor-not-allowed disabled:opacity-50 md:text-sm"
                     aria-invalid={!!errorEmail}
                     aria-describedby={errorEmail ? "email-error" : undefined}
                   />
@@ -718,7 +718,7 @@ export default function LoginPage() {
                       if (errorPassword) setErrorPassword(null);
                     }}
                     placeholder="Your password"
-                    className="flex h-[40px] w-full rounded-[10px] border border-input bg-background px-3 py-2 text-base ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm focus-visible:border-[#0A0D14] focus-visible:outline-[#E4E5E7]"
+                    className="flex h-[40px] w-full rounded-[10px] border border-input bg-background px-3 py-2 text-base file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 md:text-sm focus-visible:outline-none focus-visible:border-[#4D4DFF] focus-visible:shadow-[0px_0px_0px_4px_#4D4DFF33]"
                     aria-invalid={!!errorPassword}
                     aria-describedby={
                       errorPassword ? "password-error" : undefined
@@ -765,7 +765,7 @@ export default function LoginPage() {
               <div className="mt-4 grid grid-cols-2 gap-3">
                 <button
                   onClick={() => handleSSO("google")}
-                  className="flex items-center gap-3 justify-center border border-[#CFD2D3] rounded-[12px] px-3 h-[40px] bg-white hover:bg-[#F9F9F9] hover:scale-[1.01]"
+                  className="flex items-center gap-3 justify-center border border-[#CFD2D3] rounded-[12px] px-3 h-[40px] bg-white hover:bg-[#F9F9F9] hover:scale-[1.02] duration-200"
                   type="button"
                 >
                   <FcGoogle size={25} />
@@ -774,7 +774,7 @@ export default function LoginPage() {
 
                 <button
                   onClick={() => handleSSO("xero")}
-                  className="flex items-center gap-3 justify-center border border-[#CFD2D3] rounded-[12px] px-3 h-[40px] bg-white hover:bg-[#F9F9F9] hover:scale-[1.01]"
+                  className="flex items-center gap-3 justify-center border border-[#CFD2D3] rounded-[12px] px-3 h-[40px] bg-white hover:bg-[#F9F9F9] hover:scale-[1.02] duration-200"
                   type="button"
                 >
                   <img
@@ -787,7 +787,7 @@ export default function LoginPage() {
 
                 <button
                   onClick={() => handleSSO("microsoft")}
-                  className="flex items-center gap-3 justify-center border border-[#CFD2D3] rounded-[12px] px-3 h-[40px] bg-white hover:bg-[#F9F9F9] hover:scale-[1.01]"
+                  className="flex items-center gap-3 justify-center border border-[#CFD2D3] rounded-[12px] px-3 h-[40px] bg-white hover:bg-[#F9F9F9] hover:scale-[1.02] duration-200"
                   type="button"
                 >
                   <img
@@ -800,7 +800,7 @@ export default function LoginPage() {
 
                 <button
                   // onClick={() => handleSSO("xero")}
-                  className="flex items-center gap-3 justify-center border border-[#CFD2D3] rounded-[12px] px-3 h-[40px] bg-white hover:bg-[#F9F9F9] hover:scale-[1.01]"
+                  className="flex items-center gap-3 justify-center border border-[#CFD2D3] rounded-[12px] px-3 h-[40px] bg-white hover:bg-[#F9F9F9] hover:scale-[1.02] duration-200"
                   type="button"
                 >
                   <img

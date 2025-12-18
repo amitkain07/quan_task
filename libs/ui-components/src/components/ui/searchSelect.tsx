@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Search } from "lucide-react";
+import { Check, ChevronDown, Plus, Search } from "lucide-react";
 import { useState } from "react";
 import {
     Command,
@@ -9,6 +9,7 @@ import {
     CommandInput,
     CommandItem,
     CommandList,
+    CommandSeparator,
 } from "../ui/command";
 import {
     Popover,
@@ -17,6 +18,7 @@ import {
 } from "../ui/popover";
 import { cn } from "../../lib/utils";
 import Flag from "react-country-flag";
+import { Button } from "./button";
 
 const SearchableSelect = ({
     options,
@@ -24,20 +26,28 @@ const SearchableSelect = ({
     onValueChange,
     placeholder,
     selectClassName = '',
+    showAsDropdown = false,
     emptyOptionsMessage = "No options found.",
+    searchPlaceholder = "Search...",
+    showFooter = false,
+    showSearch = false
 }: {
-    options: { value: string; label: string, flagCode: string }[];
+    options: any;
     value?: string;
     onValueChange: (value: string) => void;
     placeholder?: string;
     selectClassName: any
+    showAsDropdown?: boolean
     emptyOptionsMessage?: string;
+    searchPlaceholder?: string;
+    showFooter?: boolean;
+    showSearch?: boolean
 }) => {
     const [open, setOpen] = useState(false);
     const [search, setSearch] = useState("");
 
-    const selectedCountry = options.find((option) => option.value === value);
-    const filteredCountries = options.filter((option) =>
+    const selectedOptions = options.find((option: any) => option.value === value);
+    const filteredOptions = options.filter((option: any) =>
         option.label.toLowerCase().includes(search.toLowerCase())
     );
 
@@ -46,37 +56,38 @@ const SearchableSelect = ({
             <PopoverTrigger asChild>
                 <button
                     aria-expanded={open}
-                    className={cn('flex border border-[#E4E5E7] items-center px-3 justify-between h-[40px] rounded-[10px] focus-visible:border-[#0A0D14] focus-visible:outline-[#E4E5E7]', selectClassName)}
+                    className={cn('flex border items-center px-3 justify-between h-[40px] rounded-[10px]', open ? 'outline-none border border-[#4D4DFF] shadow-[0px_0px_0px_4px_#4D4DFF33]' : 'border-[#E4E5E7]', selectClassName)}
                     role="combobox"
                 >
                     <div className="flex items-center gap-2">
-                        {selectedCountry && (
+                        {selectedOptions && (
                             <Flag
-                                countryCode={selectedCountry.flagCode}
+                                countryCode={selectedOptions.flagCode}
                                 svg
                                 style={{ width: '20px', height: '15px' }}
                             />
                         )}
-                        <span className={`truncate text-[12px] ${selectedCountry?.label ? '' : 'text-[#868C98]'}`}>{selectedCountry?.label || placeholder}</span>
+                        <span className={`truncate text-[12px] ${selectedOptions?.label ? '' : 'text-[#868C98]'}`}>{selectedOptions?.label || placeholder}</span>
                     </div>
-                    <Search className="ml-2 size-4 shrink-0 opacity-50" />
+                    {showAsDropdown ? <ChevronDown className="ml-2 size-4 shrink-0 opacity-50" /> : <Search className="ml-2 size-4 shrink-0 opacity-50" />}
                 </button>
             </PopoverTrigger>
-            <PopoverContent className="p-0">
+            <PopoverContent onWheel={(e) => e.stopPropagation()} align="start" className="w-[--radix-popover-trigger-width] p-0">
                 <Command>
-                    <CommandInput placeholder="Search..." value={search} onValueChange={setSearch} />
+                    {showSearch &&<CommandInput placeholder={searchPlaceholder} value={search} onValueChange={setSearch} />}
                     <CommandList>
                         <CommandEmpty>{emptyOptionsMessage}</CommandEmpty>
                         <CommandGroup>
-                            {filteredCountries.map((option) => (
+                            {filteredOptions.map((option: any, index: any) => (
                                 <CommandItem
-                                    key={option.value}
+                                    key={index}
                                     onSelect={() => {
                                         onValueChange(option.value);
                                         setOpen(false);
                                         setSearch("");
                                     }}
                                     value={option.label?.toLowerCase()}
+                                    className="py-2"
                                 >
                                     <div className="flex items-center justify-between gap-2 w-full">
                                         <div className="rounded-full overflow-hidden">
@@ -86,7 +97,7 @@ const SearchableSelect = ({
                                                 style={{ width: '20px', height: '20px', objectFit: 'cover' }}
                                             />
                                         </div>
-                                        <span>{option.label}</span>
+                                        <span className="text-sm">{option.label}</span>
                                         <Check
                                             className={cn(
                                                 "ml-auto h-4 w-4",
@@ -97,6 +108,27 @@ const SearchableSelect = ({
                                 </CommandItem>
                             ))}
                         </CommandGroup>
+                        {showFooter && <>
+                            <CommandSeparator key={`command-separator`} />
+                            <CommandGroup className="p-3">
+                                <Button
+                                    variant="secondaryoutline"
+                                    className="w-full flex items-center gap-1 text-sm"
+                                >
+                                    <Plus className="h-4 w-4" />
+                                    Add Client
+                                </Button>
+                                <Button
+                                    variant="secondaryoutline"
+                                    className="w-full flex items-center gap-3 mt-2 h-[60px] group"
+                                >
+                                    <div className="flex flex-col gap-1">
+                                        <span className="font-[400] text-sm">Sync with third party apps</span>
+                                        <span className="text-[11px] text-[#525866] font-[350] group-hover:text-[#2d4ed7]">Access from Xero or Hubspot</span>
+                                    </div>
+                                </Button>
+                            </CommandGroup>
+                        </>}
                     </CommandList>
                 </Command>
             </PopoverContent>

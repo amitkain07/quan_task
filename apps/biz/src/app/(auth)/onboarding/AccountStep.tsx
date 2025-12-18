@@ -139,7 +139,7 @@ export default function AccountStep({
                         value={onboardingFormData.country}
                         onValueChange={(value) => handleInputChange('country', value)}
                         placeholder="Select your country"
-                        selectClassName={`w-full ${onboardingErrors?.country?.showError ? 'border-[#F44336]' : 'border-[#E2E4E9]'}`}
+                        selectClassName={`w-full ${onboardingErrors?.country?.showError ? 'border-[#F44336]' : ''}`}
                         emptyOptionsMessage="No countries found."
                     />
                     {onboardingErrors?.country?.showError && <span className="text-red-500 text-[12px]">{onboardingErrors.country.message}</span>}

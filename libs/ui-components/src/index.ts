@@ -29,6 +29,15 @@ export * from './components/ui/collapsible';
 export * from './components/ui/icons';
 export * from './components/ui/select';
 export * from './components/ui/switch';
+export * from './components/ui/command';
+export * from './components/ui/popover';
+export * from './components/ui/scroll-area';
+export * from './components/ui/calender';
+export * from './components/ui/custom-calender';
+export * from './components/ui/checkbox';
+export * from './components/ui/drawer';
+export * from './components/ui/simpleDropdown';
+export * from './components/ui/textarea';
 
 // Export hooks
 export * from './hooks/use-mobile';
