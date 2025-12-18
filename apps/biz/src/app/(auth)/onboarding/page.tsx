@@ -768,29 +768,6 @@ function OnboardingContent() {
         console.error("Failed to parse query:", e);
       }
     }
-    const email = user?.primaryEmailAddress?.emailAddress;
-    const ssoSignup = localStorage.getItem("sso_signup");
-    if (email && ssoSignup !== "done") {
-      fetch(`${process.env.NEXT_PUBLIC_SPMCORE_BASE_URL}/users/signup`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, is_sso_user: true }),
-      })
-        .then((res) => {
-          if (!res.ok) throw new Error("Signup API failed");
-          setVerifiedEmail(email);
-          setCurrentStep("account");
-          localStorage.setItem("sso_signup", "done");
-        })
-        .catch((err) => {
-          console.error("Signup API error:", err);
-          toast.push({ message: "Failed to register user", type: "error" });
-        });
-    }
-
-    return () => {
-      localStorage.removeItem("sso_signup");
-    }
   }, [isLoaded, isSignedIn, user]);
 
   return (

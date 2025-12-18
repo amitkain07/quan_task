@@ -277,6 +277,7 @@ export default function LoginPage() {
   }
 
   useEffect(() => {
+    if (!isLoaded) return;
     if (isLoaded && isSignedIn && user) {
       const email = user.primaryEmailAddress?.emailAddress;
       if(email) {
@@ -289,10 +290,21 @@ export default function LoginPage() {
             })
 
             const body = await res.json().catch(() => ({}));
+            if(!body?.data) {
+              await fetch(`${process.env.NEXT_PUBLIC_SPMCORE_BASE_URL}/users/signup`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ email, is_sso_user: true }),
+              }).then(() => {
+                router.push(`/onboarding?verifyQuery=${encodeURIComponent(JSON.stringify({ is_verified: true }))}`);
+              }).catch(() => {
+                toast.push({ message: "Unexpected error. Please try again later.", type: "error" });
+              })
+            }
             if (!body?.data?.org_id) {
-              router.push(`/onboarding`);
+              router.push(`/onboarding?verifyQuery=${encodeURIComponent(JSON.stringify({ is_verified: true, email: email }))}`);
             } else if (body?.data?.org_id && !body?.data?.is_org_onboarded) {
-              router.push(`/onboarding?verifyQuery=${encodeURIComponent(JSON.stringify({ is_verified: true }))}&organizationId=${encodeURIComponent(body.data.org_id)}`);
+              router.push(`/onboarding?verifyQuery=${encodeURIComponent(JSON.stringify({ is_verified: true, email: email }))}&organizationId=${encodeURIComponent(body.data.org_id)}`);
             } else {
               router.push("/proposal/list");
             }
@@ -300,13 +312,11 @@ export default function LoginPage() {
       }
     } else {
       const cookieStore = Cookies.get("__session") || Cookies.get("clerk_session");
-      const sessionCookie = localStorage.getItem('accessToken') || cookieStore;
-      
-          if (!sessionCookie) {
-            setIsNoSession(true);
-          } else {
-            router.push('/proposal/list');
-          }
+      if (!cookieStore) {
+        setIsNoSession(true);
+      } else {
+        router.push('/proposal/list');
+      }
     }
   }, [isLoaded, isSignedIn, user]);
 
