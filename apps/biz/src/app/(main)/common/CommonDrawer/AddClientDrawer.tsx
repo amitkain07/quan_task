@@ -121,7 +121,7 @@ const AddClientDrawer = ({
                                     <h1 className="font-semibold border-b border-[#E2E4E9] pb-4 pt-1 text-[15px] mb-3">Client Details</h1>
                                     <LabelInput
                                         onChange={(e) => handleClintDataChange('client_name', e.target.value)}
-                                        value={''}
+                                        value={clientData?.client_name}
                                         id="client_name"
                                         placeholder="Enter client name"
                                         inputLabel="Client Name"

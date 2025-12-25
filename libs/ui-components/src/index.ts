@@ -38,6 +38,7 @@ export * from './components/ui/checkbox';
 export * from './components/ui/drawer';
 export * from './components/ui/simpleDropdown';
 export * from './components/ui/textarea';
+export * from './components/ui/tabs';
 
 // Export hooks
 export * from './hooks/use-mobile';

@@ -13,6 +13,7 @@ import IntegrationStep from "./IntegrationStep";
 import PlanStep from "./PlanStep";
 import { DialogTitle } from "@radix-ui/react-dialog";
 import Cookies from 'js-cookie';
+import { useAuthStore } from "@/app/store";
 
 type Step = "account" | "industry" | "teamsize" | "integrations" | "plan" | "invitemembers";
 
@@ -61,6 +62,7 @@ export default function OnboardingPage() {
 }
 
 function OnboardingContent() {
+  const setOrgId = useAuthStore((s) => s.setOrgId);
   const searchParams = useSearchParams();
   const router: any = useRouter();
   const { setActive } = useClerk();
@@ -600,6 +602,8 @@ function OnboardingContent() {
         return;
       }
       Cookies.set("__session", body.data.token);
+      Cookies.set("orgId", body.data.org_id);
+      setOrgId(body.data.org_id);
       router.push('proposal/list');
       setShowConfirmPayModal(false);
       setInviteMemberLoading(false);

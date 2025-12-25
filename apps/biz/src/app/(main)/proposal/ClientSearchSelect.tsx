@@ -20,9 +20,13 @@ import { cn } from "@/lib/utils";
 import { Button } from "@spmfrontend/ui-components";
 
 const ClientSearchSelect = ({
-    options,
+    internalClientOptions,
+    xeroClientOptions,
+    hubspotClientOptions,
     value,
     onValueChange,
+    onXeroValueChange,
+    onHubspotValueChange,
     placeholder,
     selectClassName = '',
     showAsDropdown = false,
@@ -33,9 +37,13 @@ const ClientSearchSelect = ({
     handleAddClientDrawer,
     handlePlatformModal
 }: {
-    options: { value: string; label: string, flagCode: string }[];
+    internalClientOptions: { value: string; label: string }[];
+    xeroClientOptions: { value: string; label: string }[];
+    hubspotClientOptions: { value: string; label: string }[];
     value?: string;
     onValueChange: (value: string) => void;
+    onXeroValueChange: (value: string) => void;
+    onHubspotValueChange: (value: string) => void;
     placeholder?: string;
     selectClassName: any
     showAsDropdown?: boolean
@@ -49,8 +57,20 @@ const ClientSearchSelect = ({
     const [open, setOpen] = useState(false);
     const [search, setSearch] = useState("");
 
+    const options = [
+        ...xeroClientOptions,
+        ...hubspotClientOptions,
+        ...internalClientOptions
+    ];
     const selectedOptions = options.find((option) => option.value === value);
-    const filteredOptions = options.filter((option) =>
+    const filteredXeroOptions = xeroClientOptions.filter((option) =>
+        option.label.toLowerCase().includes(search.toLowerCase())
+    );
+    const filteredHubspotOptions = hubspotClientOptions.filter((option) =>
+        option.label.toLowerCase().includes(search.toLowerCase())
+    );
+
+    const filteredInitialOptions = internalClientOptions.filter((option) =>
         option.label.toLowerCase().includes(search.toLowerCase())
     );
 
@@ -74,7 +94,7 @@ const ClientSearchSelect = ({
                     <CommandList>
                         <CommandEmpty>{emptyOptionsMessage}</CommandEmpty>
                         <CommandGroup>
-                            {filteredOptions.map((option) => (
+                            {filteredInitialOptions?.map((option) => (
                                 <CommandItem
                                     key={option.value}
                                     onSelect={() => {
@@ -93,6 +113,66 @@ const ClientSearchSelect = ({
                                                 value === option.value ? "opacity-100" : "opacity-0"
                                             )}
                                         />
+                                    </div>
+                                </CommandItem>
+                            ))}
+                        </CommandGroup>
+                        <CommandGroup>
+                            {filteredXeroOptions.length > 0 && <div className="text-[12px] text-[#999999] mx-3 mb-2">XERO CONTACTS</div>}
+                            {filteredXeroOptions.map((option) => (
+                                <CommandItem
+                                    key={option.value}
+                                    onSelect={() => {
+                                        onXeroValueChange(option.value);
+                                        setOpen(false);
+                                        setSearch("");
+                                    }}
+                                    value={option.label?.toLowerCase()}
+                                    className="py-2"
+                                >
+                                    <div className="flex items-center justify-between gap-2 w-full">
+                                        <span className="text-sm">{option.label}</span>
+                                        <img
+                                            src="/assets/login/xero.svg"
+                                            alt="Xero logo"
+                                            className="w-5"
+                                        />
+                                        {/* <Check
+                                            className={cn(
+                                                "ml-auto h-4 w-4",
+                                                value === option.value ? "opacity-100" : "opacity-0"
+                                            )}
+                                        /> */}
+                                    </div>
+                                </CommandItem>
+                            ))}
+                        </CommandGroup>
+                        <CommandGroup>
+                            {filteredHubspotOptions.length > 0 && <div className="text-[12px] text-[#999999] mx-3 mb-2">HUBSPOT CONTACTS</div>}
+                            {filteredHubspotOptions.map((option) => (
+                                <CommandItem
+                                    key={option.value}
+                                    onSelect={() => {
+                                        onHubspotValueChange(option.value);
+                                        setOpen(false);
+                                        setSearch("");
+                                    }}
+                                    value={option.label?.toLowerCase()}
+                                    className="py-2"
+                                >
+                                    <div className="flex items-center justify-between gap-2 w-full">
+                                        <span className="text-sm">{option.label}</span>
+                                        <img
+                                            src="/assets/login/hubspot.png"
+                                            alt="Hubspot logo"
+                                            className="w-5"
+                                        />
+                                        {/* <Check
+                                            className={cn(
+                                                "ml-auto h-4 w-4",
+                                                value === option.value ? "opacity-100" : "opacity-0"
+                                            )}
+                                        /> */}
                                     </div>
                                 </CommandItem>
                             ))}

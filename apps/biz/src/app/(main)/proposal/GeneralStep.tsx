@@ -1,3 +1,5 @@
+"use client";
+
 import { CustomCalender, Input, Label, LabelInput, SearchableSelect, Switch } from "@spmfrontend/ui-components";
 import { format } from "date-fns";
 import { FileText, UserRound } from "lucide-react";
@@ -5,6 +7,7 @@ import { ClientSearchSelect } from "./ClientSearchSelect";
 
 export default function GeneralStep({
     generalData,
+    generalDataError,
     proposalTrigger,
     proposalTriggerType,
     contractLengthOptions,
@@ -18,9 +21,16 @@ export default function GeneralStep({
     calendarOpen,
     setCalendarOpen,
     handleAddClientDrawer,
-    handlePlatformModal
+    handlePlatformModal,
+    internalClientOptions,
+    xeroClientOptions,
+    hubspotClientOptions,
+    handleClientSelect,
+    onXeroValueChange,
+    onHubspotValueChange
 }: {
     generalData: any;
+    generalDataError: any;
     proposalTrigger: any;
     proposalTriggerType: any;
     contractLengthOptions: any;
@@ -35,6 +45,12 @@ export default function GeneralStep({
     setCalendarOpen: any;
     handleAddClientDrawer: any;
     handlePlatformModal: any;
+    internalClientOptions: any;
+    xeroClientOptions: any;
+    hubspotClientOptions: any;
+    handleClientSelect: any;
+    onXeroValueChange: any;
+    onHubspotValueChange: any;
 }) {
 
     return (
@@ -56,7 +72,7 @@ export default function GeneralStep({
                         <FileText size={16} />
                         <h1 className="font-[500]">Proposal Overview</h1>
                     </div>
-                    <div className="py-4">
+                    <div className="pt-4">
                         <LabelInput
                             onChange={(e) => handleGeneralDataChange(e?.target?.value, 'proposal_name')}
                             value={generalData?.proposal_name}
@@ -65,10 +81,11 @@ export default function GeneralStep({
                             inputLabel="Proposal Name"
                             showDescription={true}
                             inputDescription="Not visible to clients."
-                            inputClassName="w-full"
+                            inputClassName={`w-full ${generalDataError?.proposal_name?.error ? "border-[#DF1C41]" : ""}`}
                             fieldClassName=""
                             labelClassName="text-[14px]"
                         />
+                        {generalDataError?.proposal_name.error && <span className="text-[#DF1C41] text-[12px]">{generalDataError?.proposal_name?.message}</span>}
                         <div className="mt-5 flex items-center justify-between">
                             <div className="flex items-center gap-4">
                                 <Switch id="is_auto_expire" onCheckedChange={(e) => handleGeneralDataChange(e, 'is_auto_expire')} checked={generalData?.is_auto_expire} />
@@ -85,12 +102,13 @@ export default function GeneralStep({
                                         value={generalData?.expire_in_days}
                                         placeholder="0"
                                         maxLength={3}
-                                        className="w-[80px] pe-[3rem] h-[36px]"
+                                        className={`w-[80px] pe-[3rem] h-[36px] ${generalDataError?.expire_in_days?.error ? "border-[#DF1C41]" : ""}`}
                                     />
                                     <span className="absolute text-sm top-[9px] right-3 text-[#525866]">Days</span>
                                 </div>
                             }
                         </div>
+                        {generalDataError?.expire_in_days.error && <div className="text-[#DF1C41] text-[12px] mt-2">{generalDataError?.expire_in_days?.message}</div>}
                     </div>
                 </div>
 
@@ -104,11 +122,16 @@ export default function GeneralStep({
                         <Label className="text-[14px] mb-2">Client</Label>
                         <div className="mt-1">
                             <ClientSearchSelect
-                                options={[]}
-                                // value={}
-                                onValueChange={() => { }}
+                                internalClientOptions={internalClientOptions}
+                                xeroClientOptions={xeroClientOptions}
+                                hubspotClientOptions={hubspotClientOptions}
+                                value={generalData?.client_id}
+                                onValueChange={handleClientSelect}
+                                onXeroValueChange={onXeroValueChange}
+                                onHubspotValueChange={onHubspotValueChange}
                                 placeholder="Select Client"
-                                selectClassName={`w-full`}
+                                selectClassName={`w-full ${generalDataError?.client_id?.error ? "border-[#DF1C41]" : ""}`}
+                                showSearch={true}
                                 showAsDropdown={true}
                                 emptyOptionsMessage="No Clients found."
                                 searchPlaceholder="Search client..."
@@ -116,6 +139,7 @@ export default function GeneralStep({
                                 handleAddClientDrawer={handleAddClientDrawer}
                                 handlePlatformModal={handlePlatformModal}
                             />
+                            {generalDataError?.client_id.error && <div className="text-[#DF1C41] text-[12px] mt-2">{generalDataError?.client_id?.message}</div>}
                         </div>
                     </div>
 

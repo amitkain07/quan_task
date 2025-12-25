@@ -10,8 +10,10 @@ import { PiEyeSlashLight, PiEyeLight } from "react-icons/pi";
 import { ArrowLeft, CircleCheck, LockKeyhole } from 'lucide-react';
 import { CircleX } from 'lucide-react';
 import Cookies from 'js-cookie';
+import { useAuthStore } from "@/app/store";
 
 export default function LoginPage() {
+  const setOrgId = useAuthStore((s) => s.setOrgId);
   const router = useRouter();
   const { signIn } = useSignIn();
   const { signUp } = useSignUp();
@@ -169,6 +171,8 @@ export default function LoginPage() {
       } else if (body?.data?.org_id && !body?.data?.is_org_onboarded) {
         router.push(`/onboarding?verifyQuery=${encodeURIComponent(JSON.stringify({ is_verified: true }))}&organizationId=${encodeURIComponent(body.data.org_id)}`);
       } else {
+        setOrgId(body.data.org_id);
+        Cookies.set("orgId", body.data.org_id);
         Cookies.set("__session", body.data.token);
         router.push('proposal/list');
       }
