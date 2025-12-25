@@ -2,7 +2,7 @@
 
 import { Button, Checkbox, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Input, Label, LabelInput, Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue, useToast } from "@spmfrontend/ui-components";
 import { ChevronLeft, ChevronRight, Dot, Eye, Loader2, PenLine, Plus, Save, Search, Trash2 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import countryList from 'country-list';
 import GeneralStep from "../GeneralStep";
 import AddClientDrawer from "../../common/CommonDrawer/AddClientDrawer";
@@ -26,6 +26,7 @@ import Cookies from 'js-cookie';
 import { useRouter, useSearchParams } from "next/navigation";
 
 type Step = "General" | "Introdution" | "Services" | "Add. Docs." | "Terms & Sign" | "Next Step" | "Theme" | "Notification";
+import AdditionalDocStep, { AdditionalDocStepRef } from "../AdditionDocStpe";
 
 const stepOrder: Step[] = [
     "General",
@@ -363,6 +364,8 @@ export default function ProposalCreatePage() {
     const [packagesList, setPackagesList] = useState<any>([]);
     const [serviceSettingData, setServiceSettingData] = useState<any>(initialServiceSettingData);
 
+    
+    const additionalDocRef = useRef<AdditionalDocStepRef>(null);
     const getStatusClass = () => {
         switch (proposalStatus) {
             case 'Not Saved':
@@ -514,6 +517,9 @@ export default function ProposalCreatePage() {
     const handleNextStep = () => {
         if (currentStep == 'General') {
             handleCreateProposal();
+        }
+        if(currentStep === 'Add. Docs.') {
+            additionalDocRef.current?.onNext();
         }
     }
 
@@ -2114,6 +2120,12 @@ export default function ProposalCreatePage() {
                     brochureContentData={brochureContentData}
                     handleReplaceContent={handleReplaceContent}
                     handleRemoveContent={handleRemoveContent}
+                />
+            }
+            {currentStep == "Add. Docs." &&
+                <AdditionalDocStep
+                    ref={additionalDocRef}
+                    setCurrentStep={setCurrentStep}
                 />
             }
             {currentStep == "Services" &&
