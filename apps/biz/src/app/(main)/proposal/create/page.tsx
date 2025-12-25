@@ -2,7 +2,7 @@
 
 import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Input, Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@spmfrontend/ui-components";
 import { ChevronLeft, ChevronRight, Dot, Eye, PenLine, Save, Trash2 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import countryList from 'country-list';
 import GeneralStep from "../GeneralStep";
 import AddClientDrawer from "../../common/CommonDrawer/AddClientDrawer";
@@ -11,14 +11,15 @@ import AddIntroTempDrawer from "../../common/CommonDrawer/AddIntroTempDrawer";
 import ImageUploadModal from "../../common/CommonDrawer/ImageUploadModal";
 import BrochureUploadModal from "../../common/CommonDrawer/BrochureUploadModal";
 import VideoLinkModal from "../../common/CommonDrawer/VideoLinkModal";
+import AdditionalDocStep, { AdditionalDocStepRef } from "../AdditionDocStpe";
 
-type Step = "General" | "Introdution" | "Services" | "Additional" | "Terms & Sign" | "Next Step" | "Presentation";
+type Step = "General" | "Introdution" | "Services" | "Add. Docs." | "Terms & Sign" | "Next Step" | "Presentation";
 
 const stepOrder: Step[] = [
     "General",
     "Introdution",
     "Services",
-    "Additional",
+    "Add. Docs.",
     "Terms & Sign",
     "Next Step",
     "Presentation"
@@ -119,7 +120,8 @@ export default function ProposalCreatePage() {
     const [imageContentData, setImageContentData] = useState(null);
     const [videoContentData, setVideoContentData] = useState('');
     const [brochureContentData, setBrochureContentData] = useState(null);
-
+    
+    const additionalDocRef = useRef<AdditionalDocStepRef>(null);
     const getStatusClass = () => {
         switch (proposalStatus) {
             case 'Not Saved':
@@ -202,8 +204,12 @@ export default function ProposalCreatePage() {
 
     const handleNextStep = () => {
         const nextStep = stepOrder[stepOrder.indexOf(currentStep) + 1];
-        setCurrentStep(nextStep);
-        setProposalStatus('Draft');
+        if(currentStep === 'Add. Docs.') {
+            additionalDocRef.current?.onNext();
+        } else {
+            setCurrentStep(nextStep);
+            setProposalStatus('Draft');
+        }
     }
 
     const handlePrevStep = () => {
@@ -634,6 +640,12 @@ export default function ProposalCreatePage() {
                         brochureContentData={brochureContentData}
                         handleReplaceContent={handleReplaceContent}
                         handleRemoveContent={handleRemoveContent}
+                    />
+                }
+                {currentStep == "Add. Docs." &&
+                    <AdditionalDocStep
+                        ref={additionalDocRef}
+                        setCurrentStep={setCurrentStep}
                     />
                 }
         </div>
