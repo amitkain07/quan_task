@@ -5,11 +5,15 @@ import { Save } from "lucide-react";
 export default function TermsAndSign({
     handleTermsTemplateDrawer,
     handleTermsChangeEditor,
-    termsEditorValue
+    termsEditorValue,
+    handleTermsChange,
+    termsData
 }: {
     handleTermsTemplateDrawer: any;
     handleTermsChangeEditor: any;
     termsEditorValue: any;
+    handleTermsChange: any;
+    termsData: any;
 }) {
     return (
         <div className="bg-[#F2F3F9] max-w-[65rem] mx-auto h-[78vh] m-3 rounded-[24px] p-4">
@@ -23,8 +27,8 @@ export default function TermsAndSign({
                     <Label className="text-[13px]">Terms Template</Label>
                     <SearchableSelect
                         options={[]}
-                        value={''}
-                        onValueChange={() => { }}
+                        value={termsData.template_id}
+                        onValueChange={(value) => handleTermsChange('template_id', value)}
                         placeholder="Select template"
                         selectClassName={`w-full`}
                         showAsDropdown={true}

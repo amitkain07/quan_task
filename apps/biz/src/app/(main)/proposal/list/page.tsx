@@ -54,7 +54,7 @@ export default function ProposalListPage() {
         .catch(err => {
             console.log('err in proposal list', err)
             toast.push({ message: "Failed to fetch proposals", type: "error" });
-            setProposalList({ data: null, loading: false, error: err});
+            setProposalList({ data: [], loading: false, error: err});
             setStatusCounts(defaultStatusCounts);
             setPagination({ page: 1, limit: 10, totalPage: 1 });
         });

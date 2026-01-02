@@ -8,18 +8,20 @@ import {
   DialogTitle,
   Button
 } from "@spmfrontend/ui-components";
-import { UploadCloud, X, FileImage, Check } from "lucide-react";
+import { UploadCloud, X, FileImage, Check, Loader2 } from "lucide-react";
 
 export default function BrochureUploadModal({
   open,
   onClose,
   fileData,
+  uploadLoading,
   setFileData,
   addBrochureContent
 }: {
   open: boolean;
   onClose: () => void;
   fileData: any;
+  uploadLoading: boolean;
   setFileData: any;
   addBrochureContent: any;
 }) {
@@ -136,14 +138,17 @@ export default function BrochureUploadModal({
 
         {/* Footer */}
         <div className="px-4 pb-4 flex justify-end gap-2">
-          <Button variant="secondaryoutline" onClick={onClose}>
+          <Button disabled={uploadLoading || fileData?.uploading} variant="secondaryoutline" onClick={onClose}>
             Cancel
           </Button>
           <Button
             variant="primary"
-            disabled={!fileData || fileData.uploading}
+            disabled={!fileData || fileData.uploading || uploadLoading}
             onClick={addBrochureContent}
         >
+            {uploadLoading && (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            )}
             Add Brochure
           </Button>
         </div>

@@ -17,20 +17,21 @@ import TermsAndSign from "../TermsAndSign";
 import NextStep from "../NextStep";
 import SaveTemplateDrawer from "../../common/CommonDrawer/SaveTemplateDrawer";
 import NotificationStep from "../NotificationStep";
-import { isValidMail } from "@/lib/utils";
+import { isLexicalEmpty, isValidMail } from "@/lib/utils";
 import ThemeStep from "../ThemeStep";
-import { apiDelete, apiGet, apiPost } from "@/app/helper/api";
+import { apiDelete, apiGet, apiPost, apiPut } from "@/app/helper/api";
 import { useDataStore } from "@/app/store/data.store";
 import { useAuthStore } from "@/app/store";
 import Cookies from 'js-cookie';
 import { useRouter, useSearchParams } from "next/navigation";
+import { v4 as uuidv4 } from 'uuid';
 
-type Step = "General" | "Introdution" | "Services" | "Add. Docs." | "Terms & Sign" | "Next Step" | "Theme" | "Notification";
+type Step = "General" | "Introduction" | "Services" | "Add. Docs." | "Terms & Sign" | "Next Step" | "Theme" | "Notification";
 import AdditionalDocStep, { AdditionalDocStepRef } from "../AdditionDocStpe";
 
 const stepOrder: Step[] = [
     "General",
-    "Introdution",
+    "Introduction",
     "Services",
     "Add. Docs.",
     "Terms & Sign",
@@ -106,84 +107,6 @@ const ClientDataSchema = {
         },
     },
 }
-
-const dummyServiceList = [
-    {
-        "id": "1",
-        "service_name": "Monthly Bookkeeping & Reconciliation",
-        billing_mode: "AUTOMATIC",
-        price_type: "FIXED",
-        quantity: 1,
-        price_charge_type: "PER_DAY",
-        price: 100,
-        price_range_start: 100,
-        price_range_end: 400,
-        discount: 0,
-        discount_type: "PERCENTAGE",
-        tax: 0,
-        total: 100
-    },
-    {
-        "id": "2",
-        "service_name": "Quarterly BAS Preparation & Lodgement",
-        billing_mode: "MANUAL",
-        price_type: "UNIT_PRICE",
-        quantity: 1,
-        price_charge_type: "PER_DAY",
-        price: 100,
-        price_range_start: 100,
-        price_range_end: 400,
-        discount: 0,
-        discount_type: "PERCENTAGE",
-        tax: 0,
-        total: 100
-    },
-    {
-        "id": "3",
-        "service_name": "Annual Financial Statements Preparation",
-        billing_mode: "MANUAL",
-        price_type: "MINIMUM_PRICE",
-        quantity: 1,
-        price_charge_type: "PER_DAY",
-        price: 100,
-        price_range_start: 100,
-        price_range_end: 400,
-        discount: 0,
-        discount_type: "PERCENTAGE",
-        tax: 0,
-        total: 100
-    },
-    {
-        "id": "4",
-        "service_name": "Accounts Payable Management",
-        billing_mode: "MANUAL",
-        price_type: "PRICE_RANGE",
-        quantity: 1,
-        price_charge_type: "PER_DAY",
-        price: 100,
-        price_range_start: 100,
-        price_range_end: 400,
-        discount: 0,
-        discount_type: "PERCENTAGE",
-        tax: 0,
-        total: 100
-    },
-    {
-        "id": "5",
-        "service_name": "Accounts Receivable Management",
-        billing_mode: "",
-        price_type: "INCLUDED",
-        quantity: 1,
-        price_charge_type: "PER_DAY",
-        price: 100,
-        price_range_start: 100,
-        price_range_end: 400,
-        discount: 0,
-        discount_type: "PERCENTAGE",
-        tax: 0,
-        total: 100
-    }
-]
 
 const dummyPackageList = [
     {
@@ -262,16 +185,20 @@ const price_charge_types = [
 export default function ProposalCreatePage() {
     const router = useRouter();
     const searchParams = useSearchParams();
-    const customfetch = useDataStore((s) => s.fetch);
-    const cache = useDataStore((s) => s.cache);
-    const storedOrgId = useAuthStore((s) => s.orgId);
+    const customfetch = useDataStore((s: any) => s.fetch);
+    const cache = useDataStore((s: any) => s.cache);
+    const storedOrgId = useAuthStore((s: any) => s.orgId);
     const credEntry = cache["credentials"];
     const orgClientList = cache["clientList"];
+    const bussinessUserList = cache["userList"];
+    const serviceList = cache["serviceList"];
     let toast = useToast();
+    const [proposalId, setProposalId] = useState('');
     const [externalClientList, setExternalClientList] = useState([]);
     const [internalClientOptions, setInternalClientOptions] = useState([]);
     const [xeroClientOptions, setXeroClientOptions] = useState([]);
     const [hubspotClientOptions, setHubspotClientOptions] = useState([]);
+    const [businessUserOptions, setBusinessUserOptions] = useState([]);
     const [disconnectLoading, setDisconnectLoading] = useState(false);
     const [countryOptions, setCountryOptions] = useState<{ value: string; label: string, flagCode: string }[]>([]);
     const [proposalStatus, setProposalStatus] = useState("Not Saved");
@@ -280,6 +207,12 @@ export default function ProposalCreatePage() {
     const [proposalStartDate, setProposalStartDate] = useState<Date | undefined>(new Date());
     const [serviceBillingDate, setServiceBillingDate] = useState<Date | undefined>(new Date());
     const [proposalCreateLoading, setProposalCreateLoading] = useState(false);
+    const [introSaveLoading, setIntroSaveLoading] = useState(false);
+    const [serviceDataLoading, setServiceDataLoading] = useState(false);
+    const [additionalDocLoading, setAdditionalDocLoading] = useState(false);
+    const [termsDataLoading, setTermsDataLoading] = useState(false);
+    const [nextStepLoading, setNextStepLoading] = useState(false);
+    const [notificationLoading, setNotificationLoading] = useState(false);
     const [calendarOpen, setCalendarOpen] = useState(false)
     const [billingCalendarOpen, setBillingCalendarOpen] = useState(false)
     const [showAddClientDrawer, setShowAddClientDrawer] = useState(false);
@@ -307,6 +240,22 @@ export default function ProposalCreatePage() {
         client_id: { error: false, message: '' },
         expire_in_days: { error: false, message: '' },
     })
+    const [introData, setIntroData] = useState<any>({
+        message_from: '',
+        template_id: null,
+        content_image_url: '',
+        content_video_url: '',
+        content_pdf_url: '',
+    });
+    const [introDataError, setIntroDataError] = useState<any>({
+        message_from: { error: false, message: '' }
+    })
+    const [termsData, setTermsData] = useState<any>({
+        template_id: null,
+    })
+    const [nxtStpData, setNxtStpData] = useState<any>({
+        template_id: null,
+    })
     const [clientData, setClientData] = useState<any>(ClientDataSchema);
     const [clientContactList, setClientContactList] = useState<any>(contactSchema);
     const [showDisconnectModal, setShowDisconnectModal] = useState({show: false, id: null, name: ''});
@@ -323,11 +272,17 @@ export default function ProposalCreatePage() {
     const [wtsappTempEditorValue, setWtsappTempEditorValue] = useState<{ json: any; html: string }>({ json: '', html: '' });
     const [smsEditorValue, setSmsEditorValue] = useState<{ json: any; html: string }>({ json: '', html: '' });
     const [smsTempEditorValue, setSmsTempEditorValue] = useState<{ json: any; html: string }>({ json: '', html: '' });
-    const [currentNotificationTab, setCurrentNotificationTab] = useState('email');
+    const [currentNotificationTab, setCurrentNotificationTab] = useState('EMAIL');
     const [recipientData, setRecipientData] = useState<any>({
         countryCode: '+61',
         phoneNumber: '',
         email: '',
+        template_id: null
+    });
+    const [notificationError, setNotificationError] = useState<any>({
+        emailEditor: { showError: false, message: ''},
+        wtsappEditor: { showError: false, message: ''},
+        smsEditor: { showError: false, message: ''},
     });
     const [recipientError, setRecipientError] = useState<any>({
         email: { showError: false, message: '' },
@@ -335,18 +290,23 @@ export default function ProposalCreatePage() {
         sms: { showError: false, message: '' },
     })
     const [addedRecipientList, setAddedRecipientList] = useState<any>({
-        email: [],
-        wtsapp: [],
-        sms: []
+        EMAIL: [],
+        WHATSAPP: [],
+        SMS: []
     });
     const [currentContentType, setCurrentContentType] = useState({
         image: { showModal: false },
         video: { showModal: false },
         brochure: { showModal: false }
     });
-    const [imageContentData, setImageContentData] = useState(null);
+    const [uploadLoading, setUploadLoading] = useState({
+        image: false,
+        video: false,
+        brochure: false
+    })
+    const [imageContentData, setImageContentData] = useState<{ file?: File; [key: string]: any } | null>(null);
     const [videoContentData, setVideoContentData] = useState('');
-    const [brochureContentData, setBrochureContentData] = useState(null);
+    const [brochureContentData, setBrochureContentData] = useState<{ file?: File; [key: string]: any } | null>(null);
     const [addServiceIndex, setAddServiceIndex] = useState(null);
     const [showServiceListModal, setShowServiceListModal] = useState(false);
     const [showPackageListModal, setShowPackageListModal] = useState(false);
@@ -499,11 +459,11 @@ export default function ProposalCreatePage() {
             if (res.data.success) {
                 setProposalCreateLoading(false);
                 let proposalId = res.data.data;
+                setProposalId(proposalId);
                 const nextStep = stepOrder[stepOrder.indexOf(currentStep) + 1];
                 const params = new URLSearchParams(searchParams.toString());
                 params.set("proposalId", proposalId);
                 params.set("step", nextStep);
-
                 router.replace(`?${params.toString()}`, { scroll: false });
                 setCurrentStep(nextStep);
                 setProposalStatus('Draft');
@@ -514,17 +474,266 @@ export default function ProposalCreatePage() {
         }
     }
 
-    const handleNextStep = () => {
-        if (currentStep == 'General') {
-            handleCreateProposal();
+    const validateIntroData = () => {
+        let isValid = true;
+        let errors = { ...introDataError };
+        if (introData?.message_from === '') {
+            errors.message_from = { error: true, message: 'Message from is required' };
+            isValid = false;
         }
-        if(currentStep === 'Add. Docs.') {
-            additionalDocRef.current?.onNext();
+        setIntroDataError(errors);
+        return isValid;
+    }
+
+    const handleSaveIntroData = async () => {
+        try {
+            let isValidData = validateIntroData();
+            if (!isValidData) return;
+            setIntroSaveLoading(true);
+            let payload = {
+                proposal_id: proposalId,
+                current_step: currentStep,
+                introduction: {
+                    message_from: introData.message_from,
+                    template_id: introData.template_id ? introData.template_id : null,
+                    template_lexical_content: introEditorValue?.json,
+                    content_image_url: introData.content_image_url ? introData.content_image_url : null,
+                    content_video_url: introData.content_video_url ? introData.content_video_url : null,
+                    content_pdf_url: introData.content_pdf_url ? introData.content_pdf_url : null,
+                }
+            }
+            let res = await apiPut<any>('/proposal', payload);
+            if (res.data.success) {
+                setIntroSaveLoading(false);
+                toast.push({
+                    message: 'Introduction saved successfully',
+                    type: 'success'
+                })
+                const nextStep = stepOrder[stepOrder.indexOf(currentStep) + 1];
+                const params = new URLSearchParams(searchParams.toString());
+                params.set("step", nextStep);
+                router.replace(`?${params.toString()}`, { scroll: false });
+                setCurrentStep(nextStep);
+            }
+        } catch (error) {
+            setIntroSaveLoading(false);
+            console.log('===Error in saving intro data===', error);
+        }
+    }
+
+    const handleSaveServies = async () => {
+        try {
+            setServiceDataLoading(true);
+            let allServices: any = []
+            selectedServiceData.forEach((item: any) => {
+                item.services.forEach((service: any) => {
+                    allServices?.push({
+                        service_id: service.id ? service.id : null,
+                        service_card_id: uuidv4(),
+                        cloned_service_id: service?.cloned_service_id ? service?.cloned_service_id : null,
+                        package_id: item?.package_id ? item?.package_id : null,
+                        package_name: item?.package ? item?.package : null,
+                        service_billing_type: item.type?.toUpperCase(),
+                        tax_rate_enabled: item.tax_rate_enabled,
+                        service_name: service.service_name,
+                        billing_mode: service.billing_mode,
+                        price_type: service.price_type,
+                        price: parseFloat(service.price || 0),
+                        price_charge_type: service.price_charge_type ? service.price_charge_type : null,
+                        price_range_start: service.price_range_start ? parseFloat(service.price_range_start || 0) : null,
+                        price_range_end: service.price_range_end ? parseFloat(service.price_range_end || 0) : null,
+                        quantity: service.quantity,
+                        discount: service.discount,
+                        discount_type: service.discount_type,
+                        tax_rate: service.tax_rate == "custom" ? `${service.tax_custom_rate}%` : `${service.tax_rate}%`,
+                        total_amount: parseFloat(service.total || 0),
+                        service_billing_on: item.service_billing_on ? item.service_billing_on : null,
+                        service_billing_start_date: item.service_billing_start_date ? item.service_billing_start_date : null,
+                        service_duration: item.service_duration ? item.service_duration : null,
+                        service_duration_type: item.service_duration_type ? item.service_duration_type : null,
+                        currency: 'AUD',
+                    })
+                })
+            })
+            let payload = {
+                proposal_id: proposalId,
+                current_step: currentStep,
+                service: allServices
+            }
+            let res = await apiPut<any>('/proposal', payload);
+            if (res.data.success) {
+                setServiceDataLoading(false);
+                toast.push({
+                    message: 'Services saved successfully',
+                    type: 'success'
+                })
+                const nextStep = stepOrder[stepOrder.indexOf(currentStep) + 1];
+                const params = new URLSearchParams(searchParams.toString());
+                params.set("step", nextStep);
+                router.replace(`?${params.toString()}`, { scroll: false });
+                setCurrentStep(nextStep);
+            }
+        } catch (error) {
+            setServiceDataLoading(false);
+            console.log('===Error in saving services data===', error);
+        }
+    }
+
+    const handleSaveTermsAndSign = async () => {
+        try {
+            setTermsDataLoading(true);
+            let payload = {
+            proposal_id: proposalId,
+            current_step: currentStep,
+            terms: {
+                template_lexical_content: termsEditorValue?.json,
+                template_id: termsData.template_id ? termsData.template_id : null,
+            }
+        }
+        let res = await apiPut<any>('/proposal', payload);
+        if (res.data.success) {
+            setTermsDataLoading(false);
+            toast.push({
+                message: 'Terms & Sign saved successfully',
+                type: 'success'
+            })
+            const nextStep = stepOrder[stepOrder.indexOf(currentStep) + 1];
+            const params = new URLSearchParams(searchParams.toString());
+            params.set("step", nextStep);
+            router.replace(`?${params.toString()}`, { scroll: false });
+            setCurrentStep(nextStep);
+        }
+        } catch (error) {
+            setTermsDataLoading(false);
+            console.log('===Error in saving terms and sign data===', error);   
+        }
+    }
+
+    const handleSaveNxtStepData = async () => {
+        try {
+            setNextStepLoading(true);
+            let payload = {
+                proposal_id: proposalId,
+                current_step: currentStep,
+                next: {
+                    template_lexical_content: nxtStpEditorValue?.json,
+                    template_id: nxtStpData.template_id ? nxtStpData.template_id : null,
+                }
+            }
+            let res = await apiPut<any>('/proposal', payload);
+            if (res.data.success) {
+                setNextStepLoading(false);
+                toast.push({
+                    message: 'Next Step saved successfully',
+                    type: 'success'
+                })
+                const nextStep = stepOrder[stepOrder.indexOf(currentStep) + 1];
+                const params = new URLSearchParams(searchParams.toString());
+                params.set("step", nextStep);
+                router.replace(`?${params.toString()}`, { scroll: false });
+                setCurrentStep(nextStep);
+            }
+        } catch (error) {
+            setNextStepLoading(false);
+            console.log('===Error in saving next step data===', error);
+        }    
+    }
+
+    const handleSaveNotificationData = async () => {
+        try {
+            setNotificationLoading(true);
+            let errors = { ...notificationError };
+            if (addedRecipientList[currentNotificationTab].length == 0) {
+                toast.push({
+                    message: `Please add at least one ${currentNotificationTab} recipient.`,
+                    type: 'error'
+                })
+                return;
+            }
+            if (isLexicalEmpty(emailEditorValue?.json) && currentNotificationTab == 'EMAIL') {
+                errors.emailEditor = { showError: true, message: 'Please enter content' };
+                setNotificationError(errors);
+                return;
+            }
+            if (isLexicalEmpty(wtsappEditorValue?.json) && currentNotificationTab == 'WHATSAPP') {
+                errors.wtsappEditor = { showError: true, message: 'Please enter content' };
+                setNotificationError(errors);
+                return;
+            }
+            if (isLexicalEmpty(smsEditorValue?.json) && currentNotificationTab == 'SMS') {
+                errors.smsEditor = { showError: true, message: 'Please enter content' };
+                setNotificationError(errors);
+                return;
+            }
+            let payload = {
+                proposal_id: proposalId,
+                current_step: currentStep,
+                notification: {
+                    template_lexical_content: currentNotificationTab == 'EMAIL' ? emailEditorValue?.json : currentNotificationTab == 'WHATSAPP' ? wtsappEditorValue?.json : smsEditorValue?.json,
+                    template_id: recipientData.template_id ? recipientData.template_id : null,
+                    recipients: currentNotificationTab != 'EMAIL' ? addedRecipientList[currentNotificationTab] : addedRecipientList[currentNotificationTab].map((item: any) => {
+                        return { email: item }
+                    }),
+                    recipients_type: currentNotificationTab?.toUpperCase(),
+                }
+            }
+            let res = await apiPut<any>('/proposal', payload);
+            if (res.data.success) {
+                setNotificationLoading(false);
+                toast.push({
+                    message: 'Proposal Updated successfully',
+                    type: 'success'
+                })
+                // const nextStep = stepOrder[stepOrder.indexOf(currentStep) + 1];
+                // const params = new URLSearchParams(searchParams.toString());
+                // params.set("step", nextStep);
+                // router.replace(`?${params.toString()}`, { scroll: false });
+                // setCurrentStep(nextStep);
+            }
+        } catch (error) {
+            setNotificationLoading(false);
+            console.log('===Error in saving notification data===', error);
+        }
+    }
+
+    const handleNextStep = () => {
+        switch (currentStep) {
+            case 'General':
+                handleCreateProposal();
+                break;
+            case 'Introduction':
+                handleSaveIntroData();
+                break;
+            case 'Services':
+                handleSaveServies();
+                break;
+            case 'Add. Docs.':
+                additionalDocRef.current?.onNext();
+                break;
+            case 'Terms & Sign':
+                handleSaveTermsAndSign();
+                break;
+            case 'Next Step':
+                handleSaveNxtStepData();
+                break;
+            case 'Notification':
+                handleSaveNotificationData();
+                break;
+            default:
+                const nextStep = stepOrder[stepOrder.indexOf(currentStep) + 1];
+                const params = new URLSearchParams(searchParams.toString());
+                params.set("step", nextStep);
+                router.replace(`?${params.toString()}`, { scroll: false });
+                setCurrentStep(nextStep);
+                break;
         }
     }
 
     const handlePrevStep = () => {
         const prevStep = stepOrder[stepOrder.indexOf(currentStep) - 1];
+        const params = new URLSearchParams(searchParams.toString());
+        params.set("step", prevStep);
+        router.replace(`?${params.toString()}`, { scroll: false });
         setCurrentStep(prevStep);
     }
 
@@ -666,15 +875,15 @@ export default function ProposalCreatePage() {
 
     const handleNotfiTemplateDrawer = () => {
         switch (currentNotificationTab) {
-            case 'email':
+            case 'EMAIL':
                 setShowEmailNotifiDrawer(true);
                 setEmailTempEditorValue(emailEditorValue);
                 break;
-            case 'wtsapp':
+            case 'WHATSAPP':
                 setShowWtsappNotifiDrawer(true);
                 setWtsappTempEditorValue(wtsappEditorValue);
                 break;
-            case 'sms':
+            case 'SMS':
                 setShowSmsNotifiDrawer(true);
                 setSmsTempEditorValue(smsEditorValue);
                 break;
@@ -735,23 +944,60 @@ export default function ProposalCreatePage() {
         setIntroEditorValue(value);
     }
 
+    const handleIntroDataChange = (key: any, value: any) => {
+        setIntroDataError((prevData: any) => ({
+            ...prevData,
+            [key]: { showError: false, message: '' }
+        }))
+        setIntroData((prevData: any) => ({
+            ...prevData,
+            [key]: value
+        }))
+    }
+
     const handleTermsChangeEditor = (value: any) => {
         setTermsEditorValue(value);
+    }
+
+    const handleTermsChange = (key: any, value: any) => {
+        setTermsData((prevData: any) => ({
+            ...prevData,
+            [key]: value
+        }))
     }
 
     const handleNxtStpChangeEditor = (value: any) => {
         setNxtStpEditorValue(value);
     }
 
+    const handleNxtStpChange = (key: any, value: any) => {
+        setNxtStpData((prevData: any) => ({
+            ...prevData,
+            [key]: value
+        }))
+    }
+
     const handleNotificationChangeEditor = (value: any) => {
         switch (currentNotificationTab) {
-            case 'email':
+            case 'EMAIL':
+                setNotificationError((prevData: any) => ({
+                    ...prevData,
+                    emailEditor: { showError: false, message: '' }
+                }))
                 setEmailEditorValue(value);
                 break;
-            case 'wtsapp':
+            case 'WHATSAPP':
+                setNotificationError((prevData: any) => ({
+                    ...prevData,
+                    wtsappEditor: { showError: false, message: '' }
+                }))
                 setWtsappEditorValue(value);
                 break;
-            case 'sms':
+            case 'SMS':
+                setNotificationError((prevData: any) => ({
+                    ...prevData,
+                    smsEditor: { showError: false, message: '' }
+                }))
                 setSmsEditorValue(value);
                 break;
             default:
@@ -801,12 +1047,24 @@ export default function ProposalCreatePage() {
         switch (type) {
             case 'image':
                 setImageContentData(null);
+                setIntroData((prevData: any) => ({
+                    ...prevData,
+                    content_image_url: null
+                }))
                 break;
             case 'video':
                 setVideoContentData('');
+                setIntroData((prevData: any) => ({
+                    ...prevData,
+                    content_video_url: null
+                }))
                 break;
             case 'brochure':
                 setBrochureContentData(null);
+                setIntroData((prevData: any) => ({
+                    ...prevData,
+                    content_pdf_url: null
+                }))
                 break;
             default:
                 break;
@@ -820,31 +1078,94 @@ export default function ProposalCreatePage() {
         }));
     }
 
-    const addImageContent = () => {
-        setCurrentContentType((prevData: any) => ({
-            ...prevData,
-            image: { showModal: false }
-        }));
-        setVideoContentData('');
-        setBrochureContentData(null);
+    const addImageContent = async () => {
+        try {
+            if (!imageContentData?.file) return;
+            setUploadLoading((prevData: any) => ({
+                ...prevData,
+                image: true
+            }))
+            let formData = new FormData();
+            formData.append('file', imageContentData.file);
+            formData.append('proposal_id', proposalId);
+            let res = await apiPost<any>('/proposal/content/upload', formData);
+            if (res.data.success) {
+                setVideoContentData('');
+                setCurrentContentType((prevData: any) => ({
+                    ...prevData,
+                    image: { showModal: false }
+                }));
+                toast.push({
+                    message: 'Image added successfully',
+                    type: 'success'
+                })
+                setUploadLoading((prevData: any) => ({
+                    ...prevData,
+                    image: false
+                }))
+                setIntroData((prevData: any) => ({
+                    ...prevData,
+                    content_image_url: res.data.data,
+                    content_video_url: null
+                }))
+            }
+        } catch (error) {
+            console.log('===error in adding image content===', error);
+            setUploadLoading((prevData: any) => ({
+                ...prevData,
+                image: false
+            }))
+        }
     }
 
-    const handleAddVideoContent = () => {
+    const handleAddVideoContent = async () => {
+        setIntroData((prevData: any) => ({
+            ...prevData,
+            content_video_url: videoContentData,
+            content_image_url: null
+        }))
+        setImageContentData(null);
         setCurrentContentType((prevData: any) => ({
             ...prevData,
             video: { showModal: false }
         }));
-        setImageContentData(null);
-        setBrochureContentData(null);
     }
 
-    const addBrochureContent = () => {
-        setCurrentContentType((prevData: any) => ({
-            ...prevData,
-            brochure: { showModal: false }
-        }));
-        setImageContentData(null);
-        setVideoContentData('');
+    const addBrochureContent = async () => {
+        try {
+            if (!brochureContentData?.file) return;
+            setUploadLoading((prevData: any) => ({
+                ...prevData,
+                brochure: true
+            }))
+            let formData = new FormData();
+            formData.append('file', brochureContentData.file);
+            formData.append('proposal_id', proposalId);
+            let res = await apiPost<any>('/proposal/content/upload', formData);
+            if (res.data.success) {
+                setUploadLoading((prevData: any) => ({
+                    ...prevData,
+                    brochure: false
+                }))
+                toast.push({
+                    message: 'Brochure added successfully',
+                    type: 'success'
+                })
+                setIntroData((prevData: any) => ({
+                    ...prevData,
+                    content_pdf_url: res.data.data
+                }))
+                setCurrentContentType((prevData: any) => ({
+                    ...prevData,
+                    brochure: { showModal: false }
+                }));
+            }
+        } catch (error) {
+            setUploadLoading((prevData: any) => ({
+                ...prevData,
+                brochure: false
+            }))
+        }
     }
 
     const handleServiceModal = () => {
@@ -857,6 +1178,11 @@ export default function ProposalCreatePage() {
 
     const handleAddPackage = () => {
         setShowPackageCreateModal(true);
+    }
+
+    const handleServiceClose = () => {
+        setShowServiceListModal(false);
+        setAddServiceIndex(null);
     }
 
     const handleSelectService = (service: any) => {
@@ -881,7 +1207,7 @@ export default function ProposalCreatePage() {
                 ...currentServiceData[0],
                 type: type,
                 service_subtotal: calculateServiceSubtotal([currentSelectedService]),
-                sercice_duration_type: 'MONTHS',
+                service_duration_type: 'MONTHS',
                 service_duration: generalData?.contract_length ? generalData?.contract_length : 1,
                 service_billing_on: 'ACCEPTANCE',
                 service_billing_start_date: Date.now(),
@@ -893,7 +1219,7 @@ export default function ProposalCreatePage() {
                 type: type,
                 package: packCurrentTab ? packCurrentTab : '',
                 service_subtotal: calculateServiceSubtotal([currentSelectedService]),
-                sercice_duration_type: 'MONTHS',
+                service_duration_type: 'MONTHS',
                 service_duration: generalData?.contract_length ? generalData?.contract_length : 1,
                 service_billing_on: 'ACCEPTANCE',
                 service_billing_start_date: Date.now(),
@@ -908,23 +1234,40 @@ export default function ProposalCreatePage() {
     }
 
     const handleServiceDataChange = (key: any, value: any, index: any, listIndex: any) => {
-        let currentServiceData = [...selectedServiceData];
-        currentServiceData[listIndex].services[index][key] = value;
-        currentServiceData[listIndex].service_subtotal = calculateServiceSubtotal(currentServiceData[listIndex].services);
-        if (key == 'price_type') {
-            if (value == 'INCLUDED') {
-                currentServiceData[listIndex].services[index].billing_mode = null
-                currentServiceData[listIndex].services[index].price = 0
-            } else if (value !== 'FIXED') {
-                currentServiceData[listIndex].services[index].billing_mode = 'MANUAL'
-            } else {
-                currentServiceData[listIndex].services[index].billing_mode = 'AUTOMATIC'
-            }
-        }
-        if (key == 'quantity' && currentServiceData[listIndex].services[index].price_type !== 'INCLUDED') {
-            currentServiceData[listIndex].service_subtotal = calculateServiceSubtotal(currentServiceData[listIndex].services);
-        }
-        setSelectedServiceData(currentServiceData);
+        setSelectedServiceData((prev: any) => {
+            return prev.map((group: any, gIndex: any) => {
+                if (gIndex !== listIndex) return group;
+
+                const newServices = group.services.map((service: any, sIndex: any) => {
+                    if (sIndex !== index) return service;
+
+                    let updatedService = {
+                        ...service,
+                        [key]: value,
+                    };
+
+                    if (key === "price_type") {
+                        if (value === "INCLUDED") {
+                            updatedService.billing_mode = null;
+                            updatedService.price = 0;
+                        } else if (value !== "FIXED") {
+                            updatedService.billing_mode = "MANUAL";
+                        } else {
+                            updatedService.billing_mode = "AUTOMATIC";
+                        }
+                    }
+
+                    return updatedService;
+                });
+
+                return {
+                    ...group,
+                    services: newServices,
+                    service_subtotal: calculateServiceSubtotal(newServices),
+                };
+            });
+        });
+
     }
 
     const addNewServiceCard = () => {
@@ -958,7 +1301,12 @@ export default function ProposalCreatePage() {
 
     const handleDuplicateService = (item: any, listIndex: any) => {
         let currentServiceData = [...selectedServiceData];
-        currentServiceData[listIndex].services.push(item);
+        let newItem = {
+            ...item,
+            id: `cloned`,
+            cloned_service_id: item.id ? item.id : item.cloned_service_id
+        }
+        currentServiceData[listIndex].services.push(newItem);
         currentServiceData[listIndex].service_subtotal = calculateServiceSubtotal(currentServiceData[listIndex].services);
         setSelectedServiceData(currentServiceData);
     }
@@ -1007,9 +1355,10 @@ export default function ProposalCreatePage() {
             if (currentServiceData.length == 0) {
                 currentServiceData[0] = {
                     package: currentPackageName,
+                    package_id: null,
                     type: 'recurring',
                     service_subtotal: 0,
-                    sercice_duration_type: 'MONTHS',
+                    service_duration_type: 'MONTHS',
                     service_duration: generalData?.contract_length ? generalData?.contract_length : 1,
                     service_billing_on: 'ACCEPTANCE',
                     service_billing_start_date: Date.now(),
@@ -1019,9 +1368,10 @@ export default function ProposalCreatePage() {
             } else {
                 let newData = {
                     package: currentPackageName,
+                    package_id: null,
                     type: 'recurring',
                     service_subtotal: 0,
-                    sercice_duration_type: 'MONTHS',
+                    service_duration_type: 'MONTHS',
                     service_duration: generalData?.contract_length ? generalData?.contract_length : 1,
                     service_billing_on: 'ACCEPTANCE',
                     service_billing_start_date: Date.now(),
@@ -1052,12 +1402,13 @@ export default function ProposalCreatePage() {
         let currentServiceData = [...selectedServiceData];
         let newPacks = [...selectedPacks];
         let currentAddedPacks = [...addedPackageList];
-        if (currentAddedPacks.length == 0) {
+        if (currentAddedPacks.length == 0 && currentServiceData.length > 0) {
             currentAddedPacks?.push('Package 1');
             currentServiceData = currentServiceData?.map((item: any) => {
                 return {
                     ...item,
-                    package: 'Package 1'
+                    package: 'Package 1',
+                    package_id: null
                 }
             })
         }
@@ -1067,9 +1418,10 @@ export default function ProposalCreatePage() {
             }
             let newData = {
                 package: pack?.name,
+                package_id: pack?.id,
                 type: 'recurring',
                 service_subtotal: calculateServiceSubtotal(pack?.services),
-                sercice_duration_type: 'MONTHS',
+                service_duration_type: 'MONTHS',
                 service_duration: generalData?.contract_length ? generalData?.contract_length : 1,
                 service_billing_on: 'ACCEPTANCE',
                 service_billing_start_date: Date.now(),
@@ -1103,6 +1455,9 @@ export default function ProposalCreatePage() {
             setPackCurrentTab(currentAddedPacks[0]);
         }
         currentAddedPacks = currentAddedPacks.filter((item: any) => item !== pack);
+        if (currentAddedPacks.length == 0) {
+            setPackCurrentTab(null);
+        }
         setAddedPackageList(currentAddedPacks);
         let currentServiceData = [...selectedServiceData];
         currentServiceData = currentServiceData.filter((item: any) => item.package !== pack);
@@ -1139,6 +1494,24 @@ export default function ProposalCreatePage() {
                     break;
             }
         })
+        return total;
+    }
+
+    const calcIndividualServiceTotal = (service: any) => {
+        let total = 0;
+        switch (service.price_type) {
+            case 'FIXED':
+                total = service.price * service.quantity;
+                break;
+            case 'MINIMUM_PRICE':
+                total = service.price ? parseFloat(service.price) : 0;
+                break;
+            case 'PRICE_RANGE':
+                total = service.price_range_start ? parseFloat(service.price_range_start) : 0;
+                break;
+            default:
+                break;
+        }
         return total;
     }
 
@@ -1186,11 +1559,11 @@ export default function ProposalCreatePage() {
         switch (service?.service_billing_on) {
             case 'ACCEPTANCE':
             case 'PROPOSAL_START':
-                return `Billed every ${getDurationTypeLabel(service?.sercice_duration_type)} from ${generalData?.contract_start_type == "ON_SPECIFIC_DATE" ? (generalData?.contract_start_date ? format(generalData?.contract_start_date, 'dd MMMM yyyy') : '') : 'Acceptance'} until ${generalData?.contract_start_type == "ON_SPECIFIC_DATE" ? (generalData?.contract_end_date ? format(getServiceEndDate(generalData?.contract_end_date, service?.service_duration, service?.sercice_duration_type), 'dd MMMM yyyy') : '') : 'changed'} (${service?.service_duration} ${getDurationTypeLabel(service?.sercice_duration_type)})`;
+                return `Billed every ${getDurationTypeLabel(service?.service_duration_type)} from ${generalData?.contract_start_type == "ON_SPECIFIC_DATE" ? (generalData?.contract_start_date ? format(generalData?.contract_start_date, 'dd MMMM yyyy') : '') : 'Acceptance'} until ${generalData?.contract_start_type == "ON_SPECIFIC_DATE" ? (generalData?.contract_end_date ? format(getServiceEndDate(generalData?.contract_end_date, service?.service_duration, service?.service_duration_type), 'dd MMMM yyyy') : '') : 'changed'} (${service?.service_duration} ${getDurationTypeLabel(service?.service_duration_type)})`;
             case 'PROPOSAL_END':
-                return `Billed every ${getDurationTypeLabel(service?.sercice_duration_type)} from ${generalData?.contract_start_type == "ON_SPECIFIC_DATE" ? (generalData?.contract_end_date ? format(generalData?.contract_end_date, 'dd MMMM yyyy') : '') : 'the end of the proposal'} until ${generalData?.contract_start_type == "ON_SPECIFIC_DATE" ? (generalData?.contract_end_date ? format(getServiceEndDate(generalData?.contract_end_date, service?.service_duration, service?.sercice_duration_type), 'dd MMMM yyyy') : '') : 'changed'} (${service?.service_duration} ${getDurationTypeLabel(service?.sercice_duration_type)})`;
+                return `Billed every ${getDurationTypeLabel(service?.service_duration_type)} from ${generalData?.contract_start_type == "ON_SPECIFIC_DATE" ? (generalData?.contract_end_date ? format(generalData?.contract_end_date, 'dd MMMM yyyy') : '') : 'the end of the proposal'} until ${generalData?.contract_start_type == "ON_SPECIFIC_DATE" ? (generalData?.contract_end_date ? format(getServiceEndDate(generalData?.contract_end_date, service?.service_duration, service?.service_duration_type), 'dd MMMM yyyy') : '') : 'changed'} (${service?.service_duration} ${getDurationTypeLabel(service?.service_duration_type)})`;
             case 'SPECIFIC_DATE':
-                return `Billed every ${getDurationTypeLabel(service?.sercice_duration_type)} from ${service?.service_billing_start_date ? format(service?.service_billing_start_date, 'dd MMMM yyyy') : ''} until ${service?.service_billing_start_date ? format(getServiceEndDate(service?.service_billing_start_date, service?.service_duration, service?.sercice_duration_type), 'dd MMMM yyyy') : ''} (${service?.service_duration} ${getDurationTypeLabel(service?.sercice_duration_type)})`;
+                return `Billed every ${getDurationTypeLabel(service?.service_duration_type)} from ${service?.service_billing_start_date ? format(service?.service_billing_start_date, 'dd MMMM yyyy') : ''} until ${service?.service_billing_start_date ? format(getServiceEndDate(service?.service_billing_start_date, service?.service_duration, service?.service_duration_type), 'dd MMMM yyyy') : ''} (${service?.service_duration} ${getDurationTypeLabel(service?.service_duration_type)})`;
             default:
                 return '';
         }
@@ -1203,7 +1576,7 @@ export default function ProposalCreatePage() {
                 return {
                     ...prevData,
                     type: currentServiceData[serviceListIndex].type,
-                    duration_type: currentServiceData[serviceListIndex].sercice_duration_type,
+                    duration_type: currentServiceData[serviceListIndex].service_duration_type,
                     duration: currentServiceData[serviceListIndex].service_duration ? currentServiceData[serviceListIndex].service_duration : generalData?.contract_length ? generalData?.contract_length : 1,
                     billing_on: currentServiceData[serviceListIndex].service_billing_on,
                     billing_start_date: currentServiceData[serviceListIndex].service_billing_start_date,
@@ -1230,7 +1603,7 @@ export default function ProposalCreatePage() {
         let currentServiceData = [...selectedServiceData];
         currentServiceData[serviceListIndex].type = serviceSettingData.type;
         currentServiceData[serviceListIndex].service_duration = serviceSettingData.duration;
-        currentServiceData[serviceListIndex].sercice_duration_type = serviceSettingData.duration_type;
+        currentServiceData[serviceListIndex].service_duration_type = serviceSettingData.duration_type;
         currentServiceData[serviceListIndex].service_billing_on = serviceSettingData.billing_on;
         currentServiceData[serviceListIndex].service_billing_start_date = serviceSettingData.billing_start_date;
         currentServiceData[serviceListIndex].showServiceSetting = false;
@@ -1277,17 +1650,17 @@ export default function ProposalCreatePage() {
         return totalBill;
     }
 
-    const handleChnageRecipEmail = (value: any) => {
+    const handleChnageRecipData = (key: any, value: any) => {
         setRecipientError((prevData: any) => {
             return {
                 ...prevData,
-                email: { showError: false, message: '' },
+                [key]: { showError: false, message: '' },
             }
         })
         setRecipientData((prevData: any) => {
             return {
                 ...prevData,
-                email: value,
+                [key]: value,
             }
         })
     }
@@ -1296,7 +1669,7 @@ export default function ProposalCreatePage() {
         let isValid = true;
         let currentReipientError = { ...recipientError };
         switch (currentNotificationTab) {
-            case 'email':
+            case 'EMAIL':
                 if (!recipientData.email) {
                     isValid = false;
                     currentReipientError.email = { showError: true, message: 'Please enter email address.' };
@@ -1310,7 +1683,7 @@ export default function ProposalCreatePage() {
                     currentReipientError.email = { showError: true, message: 'Email already exists.' };
                 }
                 break;
-            case 'wtsapp':
+            case 'WHATSAPP':
                 if (!recipientData.countryCode) {
                     isValid = false;
                     currentReipientError.wtsapp = { showError: true, message: 'Please select country code.' };
@@ -1324,7 +1697,7 @@ export default function ProposalCreatePage() {
                     currentReipientError.wtsapp = { showError: true, message: 'Phone number already exists.' };
                 }
                 break;
-            case 'sms':
+            case 'SMS':
                 if (!recipientData.countryCode) {
                     isValid = false;
                     currentReipientError.sms = { showError: true, message: 'Please select country code.' };
@@ -1352,17 +1725,17 @@ export default function ProposalCreatePage() {
             return;
         }
         switch (currentNotificationTab) {
-            case 'email':
-                currentRecipList.email.push(recipientData.email);
+            case 'EMAIL':
+                currentRecipList.EMAIL.push(recipientData.email);
                 break;
-            case 'wtsapp':
-                currentRecipList.wtsapp.push({
+            case 'WHATSAPP':
+                currentRecipList.WHATSAPP.push({
                     countryCode: recipientData.countryCode,
                     phoneNumber: recipientData.phoneNumber,
                 })
                 break;
-            case 'sms':
-                currentRecipList.sms.push({
+            case 'SMS':
+                currentRecipList.SMS.push({
                     countryCode: recipientData.countryCode,
                     phoneNumber: recipientData.phoneNumber,
                 })
@@ -1381,14 +1754,14 @@ export default function ProposalCreatePage() {
     const removeRecipient = (index: any) => {
         let currentRecipList = { ...addedRecipientList };
         switch (currentNotificationTab) {
-            case 'email':
-                currentRecipList.email.splice(index, 1);
+            case 'EMAIL':
+                currentRecipList.EMAIL.splice(index, 1);
                 break;
-            case 'wtsapp':
-                currentRecipList.wtsapp.splice(index, 1);
+            case 'WHATSAPP':
+                currentRecipList.WHATSAPP.splice(index, 1);
                 break;
-            case 'sms':
-                currentRecipList.sms.splice(index, 1);
+            case 'SMS':
+                currentRecipList.SMS.splice(index, 1);
                 break;
             default:
                 break;
@@ -1398,11 +1771,11 @@ export default function ProposalCreatePage() {
 
     const getAddRecipDisabled = () => {
         switch (currentNotificationTab) {
-            case 'email':
+            case 'EMAIL':
                 return !recipientData?.email;
-            case 'wtsapp':
+            case 'WHATSAPP':
                 return !recipientData?.countryCode || !recipientData?.phoneNumber;
-            case 'sms':
+            case 'SMS':
                 return !recipientData?.countryCode || !recipientData?.phoneNumber;
             default:
                 return false
@@ -1554,14 +1927,45 @@ export default function ProposalCreatePage() {
         customfetch("clientList", () => apiGet<any>("/clients/list").then((r) => r.data)); 
     }
 
+    const getBusinessUserList = async () => {
+        let selected_keys = {
+            email: true,
+            first_name: true,
+            last_name: true
+        }
+        customfetch("userList", () => apiGet<any>(`/users/list?selected_keys=${JSON.stringify(selected_keys)}`).then((r) => r.data).catch((err) => {
+            console.log('error in getting user list', err);
+        }));
+    }
+
+    const getServiceList = async () => {
+        customfetch("serviceList", () => apiGet<any>("/services/list").then((r) => r.data));
+    }
+
+    const getProposalData = async (proposalId: any) => {
+        await apiGet<any>(`/proposals/?proposal_id=${proposalId}`).then((res) => {
+            console.log('res', res)
+            if (res.data.success) {
+            };
+        }).catch((err) => {
+            console.log('error in getting proposal data', err)
+        });
+    }
+
+    const getStepsData = (proposalId: any) => {
+        getProposalData(proposalId);
+    }
+
     useEffect(() => {
        const params = new URLSearchParams(searchParams.toString());
-       const proposalId = params.get("proposalId");
+       const newProposalId: any = params.get("proposalId");
+       setProposalId(newProposalId);
        const step: any = params.get("step");
-       if (proposalId && step) {
+       if (newProposalId && step) {
            setCurrentStep(step);
            setProposalStatus('Draft');
        }
+       getStepsData(newProposalId);
     }, [router])
 
     useEffect(() => {
@@ -1594,10 +1998,11 @@ export default function ProposalCreatePage() {
             flagCode: country.code.toLowerCase(),
         }));
         setCountryOptions(countries);
-        setServicesList(dummyServiceList);
         setPackagesList(dummyPackageList);
         getCredList();
         getInternalClientList();
+        getBusinessUserList();
+        getServiceList();
     }, []);
 
     useEffect(() => {
@@ -1617,6 +2022,36 @@ export default function ProposalCreatePage() {
             setInternalClientOptions(clients);
         }
     }, [orgClientList?.data?.data]);
+
+    useEffect(() => {
+        if (bussinessUserList?.data?.data?.length > 0) {
+            let users = bussinessUserList?.data?.data?.map((item: any) => {
+                return {
+                    label: `${item?.first_name} ${item?.last_name} <${item?.email}>`,
+                    value: item?.email,
+                }
+            })
+            setBusinessUserOptions(users);
+        }
+    }, [bussinessUserList?.data?.data]);
+
+    useEffect(() => {
+        if (serviceList?.data?.data?.length > 0) {
+            let services = serviceList?.data?.data?.map((item: any) => {
+                if (item.price_type == "FIXED") {
+                    item.billing_mode = "AUTOMATIC";
+                } else {
+                    item.billing_mode = "MANUAL";
+                }
+                item.discount = 0;
+                item.discount_type = "PERCENTAGE";
+                item.tax = item.tax_rate == 'custom' ? item.tax_custom_rate : item.tax_rate;
+                item.total = calcIndividualServiceTotal(item);
+                return item;
+            })
+            setServicesList(services);
+        }
+    }, [serviceList?.data?.data]);
 
     const calenderShortcuts = [
         { label: "Today", date: new Date() },
@@ -1729,6 +2164,7 @@ export default function ProposalCreatePage() {
                 open={currentContentType?.image?.showModal}
                 onClose={() => handleContentModalClose('image')}
                 fileData={imageContentData}
+                uploadLoading={uploadLoading?.image}
                 setFileData={setImageContentData}
                 addImageContent={addImageContent}
             />
@@ -1743,6 +2179,7 @@ export default function ProposalCreatePage() {
                 open={currentContentType?.brochure?.showModal}
                 onClose={() => handleContentModalClose('brochure')}
                 fileData={brochureContentData}
+                uploadLoading={uploadLoading?.brochure}
                 setFileData={setBrochureContentData}
                 addBrochureContent={addBrochureContent}
             />
@@ -1778,7 +2215,7 @@ export default function ProposalCreatePage() {
                 </DialogContent>
             </Dialog>
 
-            <Dialog open={showServiceListModal} onOpenChange={setShowServiceListModal}>
+            <Dialog open={showServiceListModal} onOpenChange={handleServiceClose}>
                 <DialogContent className="w-[500px] p-0">
                     <DialogHeader className="border-b border-[#E2E4E9] py-4 px-5 flex flex-col gap-4">
                         <DialogTitle className="text-[15px] font-[500]">Select Services</DialogTitle>
@@ -2053,10 +2490,10 @@ export default function ProposalCreatePage() {
                                 {idx + 1}
                             </div>
                             <div className="">
-                                <span className="text-[12px]">{(step)}</span>
+                                <span className="text-[12px] text-nowrap">{(step)}</span>
                             </div>
                             {idx < stepOrder.length - 1 && (
-                                <div className="ml-2">
+                                <div className="ml-1">
                                     <ChevronRight size={18} className="text-gray-300" />
                                 </div>
                             )}
@@ -2064,21 +2501,48 @@ export default function ProposalCreatePage() {
                     ))}
                 </div>
                 <div className="flex items-center gap-2">
-                    {currentStep != "General" && <Button
-                        variant='secondary'
-                        onClick={() => handlePrevStep()}
-                    >
-                        <ChevronLeft size={14} />
-                    </Button>}
+                    {currentStep != "General" && 
+                        <Button
+                            variant='secondary'
+                            onClick={() => handlePrevStep()}
+                            disabled={
+                                proposalCreateLoading ||
+                                introSaveLoading ||
+                                serviceDataLoading ||
+                                additionalDocLoading ||
+                                termsDataLoading ||
+                                nextStepLoading ||
+                                notificationLoading
+                            }
+                        >
+                            <ChevronLeft size={14} />
+                        </Button>
+                    }
                     <Button
-                        disabled={proposalCreateLoading}
+                        disabled={
+                            proposalCreateLoading ||
+                            introSaveLoading ||
+                            serviceDataLoading ||
+                            additionalDocLoading ||
+                            termsDataLoading ||
+                            nextStepLoading ||
+                            notificationLoading
+                        }
                         variant="primary"
                         className="flex items-center gap-2"
                         onClick={() => handleNextStep()}
                     >
-                        {proposalCreateLoading && <Loader2 className="animate-spin" size={14} />}
-                        Next
-                        <ChevronRight size={14} />
+                        {(
+                            proposalCreateLoading ||
+                            introSaveLoading ||
+                            serviceDataLoading ||
+                            additionalDocLoading ||
+                            termsDataLoading ||
+                            nextStepLoading ||
+                            notificationLoading
+                        ) && <Loader2 className="animate-spin" size={14} />}
+                        {currentStep == 'Notification' ? 'Send Proposal' : 'Next'}
+                        {currentStep != 'Notification' && <ChevronRight size={14} />}
                     </Button>
                 </div>
             </div>
@@ -2109,8 +2573,12 @@ export default function ProposalCreatePage() {
                     onHubspotValueChange={onHubspotValueChange}
                 />
             }
-            {currentStep == "Introdution" &&
+            {currentStep == "Introduction" &&
                 <IntroductionStep
+                    introData={introData}
+                    introDataError={introDataError}
+                    handleIntroDataChange={handleIntroDataChange}
+                    businessUserOptions={businessUserOptions}
                     handleTemplateDrawer={handleTemplateDrawer}
                     introEditorValue={introEditorValue?.json}
                     handleChangeEditor={handleIntroEditorChange}
@@ -2126,6 +2594,7 @@ export default function ProposalCreatePage() {
                 <AdditionalDocStep
                     ref={additionalDocRef}
                     setCurrentStep={setCurrentStep}
+                    setAdditionalDocLoading={setAdditionalDocLoading}
                 />
             }
             {currentStep == "Services" &&
@@ -2179,6 +2648,8 @@ export default function ProposalCreatePage() {
                     handleTermsTemplateDrawer={handleTermsTemplateDrawer}
                     handleTermsChangeEditor={handleTermsChangeEditor}
                     termsEditorValue={termsEditorValue?.json}
+                    handleTermsChange={handleTermsChange}
+                    termsData={termsData}
                 />
             }
             {currentStep == 'Next Step' &&
@@ -2186,6 +2657,8 @@ export default function ProposalCreatePage() {
                     handleNxtStpTemplateDrawer={handleNxtStpTemplateDrawer}
                     handleNxtStpChangeEditor={handleNxtStpChangeEditor}
                     nxtStpEditorValue={nxtStpEditorValue?.json}
+                    handleNxtStpChange={handleNxtStpChange}
+                    nxtStpData={nxtStpData}
                 />
             }
             {currentStep == 'Theme' &&
@@ -2206,9 +2679,10 @@ export default function ProposalCreatePage() {
                     handleRecipientPhoneChange={handleRecipientPhoneChange}
                     addedRecipientList={addedRecipientList}
                     getAddRecipDisabled={getAddRecipDisabled}
-                    handleChnageRecipEmail={handleChnageRecipEmail}
+                    handleChnageRecipData={handleChnageRecipData}
                     handleAddNewRecipient={handleAddNewRecipient}
                     removeRecipient={removeRecipient}
+                    notificationError={notificationError}
                 />
             }
         </div>

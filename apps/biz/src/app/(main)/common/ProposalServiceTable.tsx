@@ -309,7 +309,7 @@ const ProposalServiceTable = ({
                                     <input
                                         type="text"
                                         className="w-[75px] text-[13px] border-b border-[#E5E5E5] focus:outline-none py-3"
-                                        value={item?.price_range_start}
+                                        value={item?.price_range_start || ""}
                                         onChange={(e) => handleServiceDataChange("price_range_start", e.target.value, index, serviceListIndex)}
                                         onBlur={() => reCalculateServiceSubtotal(serviceListIndex)}
                                     />
@@ -320,7 +320,7 @@ const ProposalServiceTable = ({
                                     <input
                                         type="text"
                                         className="w-[75px] text-[13px] border-b border-[#E5E5E5] focus:outline-none py-3"
-                                        value={item?.price_range_end}
+                                        value={item?.price_range_end || ""}
                                         onChange={(e) => handleServiceDataChange("price_range_end", e.target.value, index, serviceListIndex)}
                                     />
                                 </div>
@@ -394,6 +394,10 @@ const ProposalServiceTable = ({
                         </DropdownMenu>
                     </div>
                 )
+            case 'tax':
+                return `(${item?.tax}%)`
+            case 'total':
+                return `$${item?.total}`
             default:
                 return item[columnKey]
         }

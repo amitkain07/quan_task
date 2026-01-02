@@ -27,7 +27,7 @@ import { BsBuildingsFill } from "react-icons/bs";
 import { BsBriefcaseFill } from "react-icons/bs";
 import { Button, Dialog, DialogContent, DialogFooter, DialogTitle, DialogTrigger, useToast } from "@spmfrontend/ui-components";
 import Cookies from "js-cookie";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = "/pdf.worker.mjs";
 
@@ -66,16 +66,18 @@ export type AdditionalDocStepRef = {
   onNext: () => void;
 };
 
-type Step = "General" | "Introdution" | "Services" | "Add. Docs." | "Terms & Sign" | "Next Step" | "Theme" | "Notification";
+type Step = "General" | "Introduction" | "Services" | "Add. Docs." | "Terms & Sign" | "Next Step" | "Theme" | "Notification";
 
 interface AdditionalDocStepProps {
     setCurrentStep: React.Dispatch<React.SetStateAction<Step>>;
+    setAdditionalDocLoading: React.Dispatch<React.SetStateAction<boolean>>;
 }
 
 const AdditionalDocStep = forwardRef<AdditionalDocStepRef, AdditionalDocStepProps>((props, ref) => {
     const toast = useToast();
     const searchParams = useSearchParams();
-    const { setCurrentStep } = props;
+    const router = useRouter();
+    const { setCurrentStep, setAdditionalDocLoading } = props;
     const [uploadState, setUploadState] = useState<UploadState>("empty");
     const [pdfFileName, setPdfFileName] = useState<string>("");
     const [pdfFileURL, setPdfFileURL] = useState<string | null>(null);
@@ -134,7 +136,7 @@ const AdditionalDocStep = forwardRef<AdditionalDocStepRef, AdditionalDocStepProp
             toast.push({ message: "Please upload at least one document", type: "error" });
             return;
         }
-
+        setAdditionalDocLoading(true);
         const files: File[] = [];
         for (const doc of documents) {
             const updatedPdfBytes = await generateUpdatedPdfBytes(doc); 
@@ -162,20 +164,26 @@ const AdditionalDocStep = forwardRef<AdditionalDocStepRef, AdditionalDocStepProp
             const payload = {
                 proposal_id,
                 addition_doc_urls: uploadRes.files,
-                current_step: "additional"
+                current_step: "Add. Docs."
             }
-            setCurrentStep("Terms & Sign");
-            // const res = await fetch(`${process.env.NEXT_PUBLIC_SPMCORE_BASE_URL}/proposal`, {
-            //     method: "PUT",
-            //     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-            //     body: JSON.stringify(payload)
-            // }).then(res => res.json());
-            // if(res.success) {
-            //     toast.push({ message: res.message, type: "success" });
-            // } else {
-            //     toast.push({ message: Array.isArray(res.message) ? res.message[0] : res.message, type: "error" });
-            // }
+            const res = await fetch(`${process.env.NEXT_PUBLIC_SPMCORE_BASE_URL}/proposal`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+                body: JSON.stringify(payload)
+            }).then(res => res.json());
+            if(res.success) {
+                setAdditionalDocLoading(false);
+                setCurrentStep("Terms & Sign");
+                const params = new URLSearchParams(searchParams.toString());
+                params.set("step", 'Terms & Sign');
+                router.replace(`?${params.toString()}`, { scroll: false });
+                toast.push({ message: res.message, type: "success" });
+            } else {
+                setAdditionalDocLoading(false);
+                toast.push({ message: Array.isArray(res.message) ? res.message[0] : res.message, type: "error" });
+            }
         } else {
+            setAdditionalDocLoading(false);
             return toast.push({ message: Array.isArray(uploadRes.message) ? uploadRes.message[0] : uploadRes.message, type: "error" });
         }
     };

@@ -10,10 +10,7 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_SPMCORE_BASE_URL || "";
 
 const api: AxiosInstance = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 15000,
-  headers: {
-    "Content-Type": "application/json",
-  },
+  timeout: 15000
 });
 
 /* ---------------------------------------------------
@@ -27,7 +24,7 @@ const getCookie = (name: string) => {
 
 const deleteCookie = (name: string) => {
     if (typeof document === "undefined") return;
-    Cookies.delete(name);
+    Cookies.remove(name);
 }
 
 const getSessionToken = () => getCookie("__session");

@@ -3,6 +3,10 @@ import Editor from "../common/LexicalEditor";
 import { FileText, Image, Plus, Repeat, Save, SquarePlay, Trash2 } from "lucide-react";
 
 export default function IntroductionStep({
+    introData,
+    introDataError,
+    handleIntroDataChange,
+    businessUserOptions,
     handleTemplateDrawer,
     handleChangeEditor,
     introEditorValue,
@@ -13,6 +17,10 @@ export default function IntroductionStep({
     handleReplaceContent,
     handleRemoveContent
 }: {
+    introData: any;
+    introDataError: any;
+    handleIntroDataChange: any;
+    businessUserOptions: any;
     handleTemplateDrawer: any;
     handleChangeEditor: any;
     introEditorValue: any;
@@ -27,27 +35,28 @@ export default function IntroductionStep({
         <div className="bg-[#F2F3F9] max-w-[65rem] mx-auto h-[78vh] m-3 rounded-[24px] p-4">
             <div className="bg-white h-full overflow-auto rounded-[20px] p-6">
                 <div className="border-b border-[#E2E4E9] flex flex-col gap-1 pb-5">
-                    <h1 className="font-[500] text-[15px]">Introdution</h1>
+                    <h1 className="font-[500] text-[15px]">Introduction</h1>
                     <span className="text-[#525866] font-[350] text-[13px]">Give your client a clear and friendly introduction to your proposal.</span>
                 </div>
 
                 <div className="mt-4 flex flex-col gap-1">
                     <Label className="text-[13px]">Display message from</Label>
                     <SearchableSelect
-                        options={[]}
-                        value={''}
-                        onValueChange={() => { }}
+                        options={businessUserOptions}
+                        value={introData?.message_from}
+                        onValueChange={(value) => handleIntroDataChange('message_from', value)}
                         placeholder="Select email address"
-                        selectClassName={`w-full`}
+                        selectClassName={`w-full ${introDataError?.message_from?.error ? 'border border-red-500' : ''}`}
                         showAsDropdown={true}
                     />
+                    {introDataError?.message_from?.error && <span className="text-red-500 text-[12px]">{introDataError?.message_from?.message}</span>}
                 </div>
 
                 <div className="mt-4 flex flex-col gap-1">
                     <Label className="text-[13px]">Template</Label>
                     <SearchableSelect
                         options={[]}
-                        value={''}
+                        value={introData?.template_id}
                         onValueChange={() => { }}
                         placeholder="Select template"
                         selectClassName={`w-full`}

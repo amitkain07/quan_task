@@ -5,11 +5,15 @@ import { Save } from "lucide-react";
 export default function NextStep({
     handleNxtStpTemplateDrawer,
     handleNxtStpChangeEditor,
-    nxtStpEditorValue
+    nxtStpEditorValue,
+    handleNxtStpChange,
+    nxtStpData
 }: {
     handleNxtStpTemplateDrawer: any;
     handleNxtStpChangeEditor: any;
     nxtStpEditorValue: any;
+    handleNxtStpChange: any;
+    nxtStpData: any;
 }) {
     return (
         <div className="bg-[#F2F3F9] max-w-[65rem] mx-auto h-[78vh] m-3 rounded-[24px] p-4">
@@ -23,8 +27,8 @@ export default function NextStep({
                     <Label className="text-[13px]">Template</Label>
                     <SearchableSelect
                         options={[]}
-                        value={''}
-                        onValueChange={() => { }}
+                        value={nxtStpData.template_id}
+                        onValueChange={(value) => handleNxtStpChange('template_id', value)}
                         placeholder="Select template"
                         selectClassName={`w-full`}
                         showAsDropdown={true}

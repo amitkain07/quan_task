@@ -17,9 +17,10 @@ export default function NotificationStep({
     handleRecipientPhoneChange,
     addedRecipientList,
     getAddRecipDisabled,
-    handleChnageRecipEmail,
+    handleChnageRecipData,
     handleAddNewRecipient,
-    removeRecipient
+    removeRecipient,
+    notificationError
 }: {
     handleNotfiTemplateDrawer: any;
     handleNotificationChangeEditor: any;
@@ -34,9 +35,10 @@ export default function NotificationStep({
     handleRecipientPhoneChange: any;
     addedRecipientList: any;
     getAddRecipDisabled: any;
-    handleChnageRecipEmail: any;
+    handleChnageRecipData: any;
     handleAddNewRecipient: any;
     removeRecipient: any;
+    notificationError: any;
 }) {
 
     return (
@@ -51,23 +53,23 @@ export default function NotificationStep({
                     <Tabs defaultValue={currentNotificationTab} className="w-[400px] mt-1">
                         <TabsList className="border border-[#E5E5E5] bg-[#F5F5F5] rounded-[10px] p-0 h-11">
                             <TabsTrigger
-                                onClick={() => setCurrentNotificationTab('email')}
+                                onClick={() => setCurrentNotificationTab('EMAIL')}
                                 className="px-4 py-3 h-11 data-[state=active]:border rounded-[10px] data-[state=active]:border-[#4D4DFF] data-[state=active]:text-[#4D4DFF]"
-                                value="email"
+                                value="EMAIL"
                             >
                                 Email
                             </TabsTrigger>
                             <TabsTrigger
-                                onClick={() => setCurrentNotificationTab('wtsapp')}
+                                onClick={() => setCurrentNotificationTab('WHATSAPP')}
                                 className="px-4 py-3 h-11 data-[state=active]:border rounded-[10px] data-[state=active]:border-[#4D4DFF] data-[state=active]:text-[#4D4DFF]"
-                                value="wtsapp"
+                                value="WHATSAPP"
                             >
                                 WhatsApp
                             </TabsTrigger>
                             <TabsTrigger
-                                onClick={() => setCurrentNotificationTab('sms')}
+                                onClick={() => setCurrentNotificationTab('SMS')}
                                 className="px-4 py-3 h-11 data-[state=active]:border rounded-[10px] data-[state=active]:border-[#4D4DFF] data-[state=active]:text-[#4D4DFF]"
-                                value="sms"
+                                value="SMS"
                             >
                                 SMS
                             </TabsTrigger>
@@ -79,8 +81,8 @@ export default function NotificationStep({
                     <Label className="text-[13px]">Template</Label>
                     <SearchableSelect
                         options={[]}
-                        value={''}
-                        onValueChange={() => { }}
+                        value={recipientData?.template_id}
+                        onValueChange={(value) => handleChnageRecipData('template_id', value)}
                         placeholder="Select template"
                         selectClassName={`w-full`}
                         showAsDropdown={true}
@@ -88,7 +90,7 @@ export default function NotificationStep({
                 </div>
 
                 <div className="mt-3 flex items-center gap-3">
-                    {currentNotificationTab === 'email' ?
+                    {currentNotificationTab === 'EMAIL' ?
                         <div className="flex flex-col w-full">
                             <LabelInput
                                 type="email"
@@ -96,7 +98,7 @@ export default function NotificationStep({
                                 inputLabel="Recipients"
                                 labelClassName="text-[13px]"
                                 value={recipientData?.email}
-                                onChange={(e) => handleChnageRecipEmail(e?.target?.value)}
+                                onChange={(e) => handleChnageRecipData('email', e?.target?.value)}
                             />
                             {recipientError?.email?.showError && <span className="text-[12px] text-[#DF1C41]">{recipientError?.email?.message}</span>}
                         </div>
@@ -110,8 +112,8 @@ export default function NotificationStep({
                                 phoneNumber={recipientData?.phoneNumber}
                                 handlePhoneChange={handleRecipientPhoneChange}
                             />
-                            {currentNotificationTab === 'wtsapp' && recipientError?.wtsapp?.showError && <span className="text-[12px] text-[#DF1C41]">{recipientError?.wtsapp?.message}</span>}
-                            {currentNotificationTab === 'sms' && recipientError?.sms?.showError && <span className="text-[12px] text-[#DF1C41]">{recipientError?.sms?.message}</span>}
+                            {currentNotificationTab === 'WHATSAPP' && recipientError?.wtsapp?.showError && <span className="text-[12px] text-[#DF1C41]">{recipientError?.wtsapp?.message}</span>}
+                            {currentNotificationTab === 'SMS' && recipientError?.sms?.showError && <span className="text-[12px] text-[#DF1C41]">{recipientError?.sms?.message}</span>}
                         </div>
                     }
 
@@ -134,12 +136,12 @@ export default function NotificationStep({
                         >
                             <div className="flex items-center gap-2">
                                 <span>
-                                    {currentNotificationTab == 'wtsapp'
-                                        ? <img src="/assets/components/whatsapp.svg" alt="wtsapp" className="w-6 h-6" />
+                                    {currentNotificationTab == 'WHATSAPP'
+                                        ? <img src="/assets/components/whatsapp.svg" alt="WHATSAPP" className="w-6 h-6" />
                                         : <Mail color="#868C98" size={14} />
                                     }
                                 </span>
-                                {currentNotificationTab === 'email'
+                                {currentNotificationTab === 'EMAIL'
                                     ? <span className="text-[13px]">{item}</span>
                                     : <span className="text-[13px]">{item?.countryCode} {item?.phoneNumber}</span>}
                             </div>
@@ -156,28 +158,40 @@ export default function NotificationStep({
                     ))}
                 </div>
 
-                <div className="border border-[#E2E4E9] mt-4 rounded-[10px] h-[350px]">
-                    {currentNotificationTab === 'email' && 
-                    <Editor
-                        placeholder="Start typing..."
-                        onChange={handleNotificationChangeEditor}
-                        initialValue={emailEditorValue}
-                    />}
-                    {currentNotificationTab === 'wtsapp' && 
-                    <Editor
-                        placeholder="Start typing..."
-                        onChange={handleNotificationChangeEditor}
-                        initialValue={wtsappEditorValue}
-                    />}
-                    {currentNotificationTab === 'sms' && 
-                    <Editor
-                        placeholder="Start typing..."
-                        onChange={handleNotificationChangeEditor}
-                        initialValue={smsEditorValue}
-                    />}
+                <div className="border border-[#E2E4E9] mt-4 rounded-[10px] h-[380px]">
+                    {currentNotificationTab === 'EMAIL' && 
+                    <>
+                        <Editor
+                            placeholder="Start typing..."
+                            onChange={handleNotificationChangeEditor}
+                            initialValue={emailEditorValue}
+                        />
+                        {notificationError.emailEditor?.showError && <span className="text-[12px] text-[#DF1C41]">{notificationError.emailEditor?.message}</span>}
+                    </>
+                    }
+                    {currentNotificationTab === 'WHATSAPP' && 
+                    <>
+                        <Editor
+                            placeholder="Start typing..."
+                            onChange={handleNotificationChangeEditor}
+                            initialValue={wtsappEditorValue}
+                        />
+                        {notificationError.wtsappEditor?.showError && <span className="text-[12px] text-[#DF1C41]">{notificationError.wtsappEditor?.message}</span>}
+                    </>
+                    }
+                    {currentNotificationTab === 'SMS' && 
+                    <>
+                        <Editor
+                            placeholder="Start typing..."
+                            onChange={handleNotificationChangeEditor}
+                            initialValue={smsEditorValue}
+                        />
+                        {notificationError.smsEditor?.showError && <span className="text-[12px] text-[#DF1C41]">{notificationError.smsEditor?.message}</span>}
+                    </>
+                    }
                 </div>
 
-                <div className="mt-3">
+                <div className="mt-6">
                     <Button
                         variant="primary"
                         className="flex items-center gap-2"

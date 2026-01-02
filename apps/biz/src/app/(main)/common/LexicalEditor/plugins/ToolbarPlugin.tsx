@@ -37,10 +37,18 @@ function Divider() {
     return <div className="divider" />;
 }
 
-const ATTRIBUTES = [
+const CONTACT_ATTRIBUTES = [
     { label: 'Contact Addressee', value: '{{contact_addressee}}' },
     { label: 'Contact Email', value: '{{contact_email}}' },
+    { label: 'Contact salutation' , value: '{{contact_salutation}}' },
+];
+
+const CLIENT_ATTRIBUTES = [
     { label: 'Client Address', value: '{{client_address}}' },
+    { label: 'Client business structure', value: '{{client_business_structure}}' },
+    { label: 'Client company number', value: '{{client_company_number}}' },
+    { label: 'Client phone number', value: '{{client_phone_number}}' },
+    { label: 'Client XPM group', value: '{{client_xpm_group}}' },
 ];
 
 
@@ -390,7 +398,21 @@ export default function ToolbarPlugin() {
                 </Button>
 
                 {open && <div className="absolute right-0 top-full z-50 mt-2 w-64 rounded-xl border border-gray-200 bg-white shadow-lg">
-                    {ATTRIBUTES.map((attr) => (
+                    {CONTACT_ATTRIBUTES.map((attr) => (
+                        <button
+                            key={attr.value}
+                            type="button"
+                            onClick={() => {
+                                editor.dispatchCommand(INSERT_ATTRIBUTE_COMMAND, attr);
+                                setOpen(false);
+                            }}
+                            className="flex w-full items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 focus:bg-gray-100"
+                        >
+                            {attr.label}
+                        </button>
+                    ))}
+                    <hr className='w-full border-[#E4E5E7]'/>
+                    {CLIENT_ATTRIBUTES.map((attr) => (
                         <button
                             key={attr.value}
                             type="button"
