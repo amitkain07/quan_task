@@ -62,7 +62,7 @@ export default function OnboardingPage() {
 }
 
 function OnboardingContent() {
-  const setOrgId = useAuthStore((s) => s.setOrgId);
+  const setOrgId = useAuthStore((s: any) => s.setOrgId);
   const searchParams = useSearchParams();
   const router: any = useRouter();
   const { setActive } = useClerk();

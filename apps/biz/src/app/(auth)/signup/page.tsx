@@ -13,7 +13,7 @@ import Cookies from 'js-cookie';
 import { useAuthStore } from "@/app/store";
 
 export default function LoginPage() {
-  const setOrgId = useAuthStore((s) => s.setOrgId);
+  const setOrgId = useAuthStore((s: any) => s.setOrgId);
   const router = useRouter();
   const { signIn } = useSignIn();
   const { signUp } = useSignUp();

@@ -39,6 +39,9 @@ export * from './components/ui/drawer';
 export * from './components/ui/simpleDropdown';
 export * from './components/ui/textarea';
 export * from './components/ui/tabs';
+export * from './components/data-table/DataTable';
+export * from './components/data-table/DataTablePagination';
+export * from './components/data-table/RowActionMenu';
 
 // Export hooks
 export * from './hooks/use-mobile';
