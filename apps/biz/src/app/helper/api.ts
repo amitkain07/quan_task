@@ -1,6 +1,7 @@
 import axios, { AxiosError, AxiosInstance, AxiosRequestConfig, AxiosResponse } from "axios";
 import Cookies from 'js-cookie';
 import { useAuthStore } from "@/app/store";
+import { useClerk } from '@clerk/nextjs'
 
 /* ---------------------------------------------------
    Config
@@ -30,9 +31,11 @@ const deleteCookie = (name: string) => {
 const getSessionToken = () => getCookie("__session");
 
 export const logout = () => {
+    const { signOut } = useClerk()
     deleteCookie("__session");
     deleteCookie("orgId");
     useAuthStore.getState().logout();
+    signOut();
     window.location.href = "/signup";
 }
 
