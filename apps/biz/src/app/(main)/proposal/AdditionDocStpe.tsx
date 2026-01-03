@@ -28,6 +28,7 @@ import { BsBriefcaseFill } from "react-icons/bs";
 import { Button, Dialog, DialogContent, DialogFooter, DialogTitle, DialogTrigger, useToast } from "@spmfrontend/ui-components";
 import Cookies from "js-cookie";
 import { useRouter, useSearchParams } from "next/navigation";
+import { apiGet } from "@/app/helper/api";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = "/pdf.worker.mjs";
 
@@ -56,6 +57,8 @@ interface PlacedField {
 interface DocumentItem {
     id: string;
     url: string;
+    original_pdf_url: string;
+    compiled_pdf_url: string;
     name: string;
     size: number;
     pages: any[];
@@ -94,7 +97,7 @@ const AdditionalDocStep = forwardRef<AdditionalDocStepRef, AdditionalDocStepProp
     const pdfContainerRef = useRef<HTMLDivElement>(null);
     const fileInputRef = useRef<HTMLInputElement | null>(null);
     const pageViewports = useRef<any[]>([]);
-
+    const renderTasksRef = useRef<any[]>([]);
 
     const scale = 1.1;
 
@@ -127,64 +130,174 @@ const AdditionalDocStep = forwardRef<AdditionalDocStepRef, AdditionalDocStepProp
             canvas.width = viewport.width;
             canvas.height = viewport.height;
 
-            page.render({ canvasContext: context, viewport });
+            if (renderTasksRef.current[index]) {
+                try {
+                    renderTasksRef.current[index].cancel();
+                } catch {}
+            }
+            const renderTask = page.render({
+                canvasContext: context,
+                viewport,
+            });
+            renderTasksRef.current[index] = renderTask;
+
+            renderTask.promise.catch((err: any) => {
+                if (err?.name !== "RenderingCancelledException") {
+                    console.error("PDF render error:", err);
+                }
+            });
         });
+        return () => {
+            renderTasksRef.current.forEach(task => {
+            try {
+                task?.cancel();
+            } catch {}
+            });
+        };
     }, [pdfPages]);
 
-    const handleNextFromParent = async () => {
-        if (!documents.length) {
-            toast.push({ message: "Please upload at least one document", type: "error" });
-            return;
-        }
-        setAdditionalDocLoading(true);
-        const files: File[] = [];
-        for (const doc of documents) {
-            const updatedPdfBytes = await generateUpdatedPdfBytes(doc); 
+    useEffect(() => {
+      fetchProposalData();
+    }, [router])
 
-            files.push(
-                new File(
-                [new Uint8Array(updatedPdfBytes)],
-                doc.name.replace(".pdf", "-updated.pdf"),
-                { type: "application/pdf" }
-                )
+    const fetchProposalData = async () => {
+        try {
+            const res = await apiGet<any>(
+                `/proposal?proposal_id=${searchParams.get("proposalId")}`
             );
+            if (!res.data.success) {
+                setDocuments([]);
+                return;
+            }
+    
+            const additionDocs = res.data.data.addition_doc_urls || [];
+            const hydratedDocs: DocumentItem[] = [];
+
+            for (const doc of additionDocs) {
+                const pdf = await pdfjsLib.getDocument(doc.original_pdf_url).promise;
+
+                const pages: any[] = [];
+                for (let i = 1; i <= pdf.numPages; i++) {
+                    pages.push(await pdf.getPage(i));
+                }
+
+                hydratedDocs.push({
+                    id: `doc_${doc.originalName}_${Date.now()}`,
+                    url: doc.original_pdf_url,
+                    original_pdf_url: doc.original_pdf_url,
+                    compiled_pdf_url: doc.compiled_pdf_url,
+                    name: doc.originalName,
+                    size: doc.size,
+                    pages,
+                    fields: doc.fields ?? []
+                });
+            }
+
+            setDocuments(hydratedDocs);
+            setActiveDocId(hydratedDocs[0]?.id ?? null);
+            setUploadState(hydratedDocs.length ? "uploaded" : "empty");
+        } catch (error) {
+            console.error(error);
+            setDocuments([]);
+            toast.push({ message: "Failed to fetch proposal", type: "error" });
+        }
+    }
+
+    const handleNextFromParent = async () => {
+        setAdditionalDocLoading(true);
+        const originalFiles: File[] = [];
+        const compiledFiles: File[] = [];
+        const token = Cookies.get("__session");
+        if(documents.length) {
+            for (const doc of documents) {
+                const originalBytes = await fetch(doc.url).then(res => res.arrayBuffer());
+                originalFiles.push(
+                    new File(
+                    [new Uint8Array(originalBytes)],
+                    doc.name,
+                    { type: "application/pdf" }
+                    )
+                );
+    
+                const compiledBytes = await generateUpdatedPdfBytes(doc); 
+                compiledFiles.push(
+                    new File(
+                    [new Uint8Array(compiledBytes)],
+                    doc.name.replace(".pdf", "-updated.pdf"),
+                    { type: "application/pdf" }
+                    )
+                );
+            }
         }
 
-        const formData = new FormData();
-        files.forEach(file => formData.append("files", file));
-        const token = Cookies.get("__session");
-        const uploadRes = await fetch(`${process.env.NEXT_PUBLIC_SPMCORE_BASE_URL}/common/upload/files`, {
+        const originalFormData = new FormData();
+        originalFiles.forEach(f => originalFormData.append("files", f));
+        const originalUploadRes = documents?.length ? await fetch(`${process.env.NEXT_PUBLIC_SPMCORE_BASE_URL}/common/upload/files`, {
             method: "POST",
-            body: formData,
+            body: originalFormData,
             headers: { Authorization: `Bearer ${token}` }
-        }).then(res => res.json());
+        }).then(res => res.json()) : { success: true };
 
-        if(uploadRes.success) {
-            const proposal_id = searchParams.get("proposalId");
-            const payload = {
-                proposal_id,
-                addition_doc_urls: uploadRes.files,
-                current_step: "Add. Docs."
-            }
-            const res = await fetch(`${process.env.NEXT_PUBLIC_SPMCORE_BASE_URL}/proposal`, {
-                method: "PUT",
-                headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-                body: JSON.stringify(payload)
-            }).then(res => res.json());
-            if(res.success) {
-                setAdditionalDocLoading(false);
-                setCurrentStep("Terms & Sign");
-                const params = new URLSearchParams(searchParams.toString());
-                params.set("step", 'Terms & Sign');
-                router.replace(`?${params.toString()}`, { scroll: false });
-                toast.push({ message: res.message, type: "success" });
-            } else {
-                setAdditionalDocLoading(false);
-                toast.push({ message: Array.isArray(res.message) ? res.message[0] : res.message, type: "error" });
-            }
+        if (!originalUploadRes.success) {
+            throw new Error(originalUploadRes.message);
+        }
+
+        const compiledFormData = new FormData();
+        compiledFiles.forEach(f => compiledFormData.append("files", f));
+        const compiledUploadRes = documents?.length ? await fetch(`${process.env.NEXT_PUBLIC_SPMCORE_BASE_URL}/common/upload/files`, {
+            method: "POST",
+            body: compiledFormData,
+            headers: { Authorization: `Bearer ${token}` }
+        }).then(res => res.json()) : { success: true };
+
+        if (!compiledUploadRes.success) {
+            throw new Error(compiledUploadRes.message);
+        }
+
+        const documentsMeta = documents?.length ? documents.map(doc => ({
+            originalName: doc.name,
+            size: doc.size,
+            pages: doc.pages.length,
+            fields: doc.fields.map(f => ({
+                id: f.id,
+                type: f.type,
+                label: f.label,
+                pageIndex: f.pageIndex,
+                x: f.x,
+                y: f.y,
+                width: f.width,
+                height: f.height,
+            })),
+        })) : [];
+        const additionDocsPayload = documentsMeta?.length ? documentsMeta.map((meta: any, index: any) => ({
+            original_pdf_url: originalUploadRes.files[index].url,
+            compiled_pdf_url: compiledUploadRes.files[index].url,
+            size: meta.size,
+            pages: meta.pages,
+            fields: meta.fields,
+            originalName: meta.originalName
+        })) : [];
+        const proposal_id = searchParams.get("proposalId");
+        const payload = {
+            proposal_id,
+            addition_doc_urls: additionDocsPayload ?? [],
+            current_step: "Add. Docs."
+        }
+        const res = await fetch(`${process.env.NEXT_PUBLIC_SPMCORE_BASE_URL}/proposal`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+            body: JSON.stringify(payload)
+        }).then(res => res.json());
+        if(res.success) {
+            setAdditionalDocLoading(false);
+            setCurrentStep("Terms & Sign");
+            const params = new URLSearchParams(searchParams.toString());
+            params.set("step", 'Terms & Sign');
+            router.replace(`?${params.toString()}`, { scroll: false });
+            toast.push({ message: res.message, type: "success" });
         } else {
             setAdditionalDocLoading(false);
-            return toast.push({ message: Array.isArray(uploadRes.message) ? uploadRes.message[0] : uploadRes.message, type: "error" });
+            toast.push({ message: Array.isArray(res.message) ? res.message[0] : res.message, type: "error" });
         }
     };
 
@@ -195,7 +308,10 @@ const AdditionalDocStep = forwardRef<AdditionalDocStepRef, AdditionalDocStepProp
     }));
 
     async function generateUpdatedPdfBytes(doc: DocumentItem) {
-        const existingPdfBytes = await fetch(doc.url).then(res => res.arrayBuffer());
+        if (!doc.original_pdf_url) {
+            toast.push({ message: "Original PDF URL is required", type: "error" });
+        }
+        const existingPdfBytes = await fetch(doc.original_pdf_url).then(res => res.arrayBuffer());
         const pdfDoc = await PDFDocument.load(existingPdfBytes);
 
         const form = pdfDoc.getForm();
@@ -255,7 +371,7 @@ const AdditionalDocStep = forwardRef<AdditionalDocStepRef, AdditionalDocStepProp
 
             setDocuments(prev => [
                 ...prev,
-                { id, url, name: file.name, size: file.size, pages, fields: [] },
+                { id, url, name: file.name, original_pdf_url: url, compiled_pdf_url: "", size: file.size, pages, fields: [] },
             ]);
 
             setActiveDocId(id);
@@ -542,6 +658,7 @@ const AdditionalDocStep = forwardRef<AdditionalDocStepRef, AdditionalDocStepProp
                                         removeField={removeField}
                                         pdfContainerRef={pdfContainerRef}
                                         canvasRefs={canvasRefs}
+                                        openDeleteDialog={openDeleteDialog}
                                     />
                                 ))}
                                 <DragOverlay dropAnimation={null}>
@@ -597,11 +714,13 @@ function PlacedField({
     removeField,
     pdfContainerRef,
     canvasRefs,
+    openDeleteDialog
 }: {
     field: PlacedField;
     removeField: (id: string) => void;
     pdfContainerRef: any;
     canvasRefs: any;
+    openDeleteDialog: boolean
 }) {
     const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
         id: field.id,
@@ -637,7 +756,7 @@ function PlacedField({
                 position: "absolute",
                 top,
                 left,
-                zIndex: isDragging ? 999999 : 9999,
+                zIndex: openDeleteDialog ? 9 : isDragging ? 999999 : 9999,
                 transform: "none",
             }}
             className="group relative h-22 bg-[#EBF1FF] border border-[#4646E6] shadow-md rounded-xl p-4 w-[120px] flex flex-col gap-2 items-center justify-center cursor-grab select-none pointer-events-auto"
