@@ -213,6 +213,7 @@ export default function ProposalCreatePage() {
     const [termsDataLoading, setTermsDataLoading] = useState(false);
     const [nextStepLoading, setNextStepLoading] = useState(false);
     const [notificationLoading, setNotificationLoading] = useState(false);
+    const [sendProposalLoading, setSendProposalLoading] = useState(false);
     const [calendarOpen, setCalendarOpen] = useState(false)
     const [billingCalendarOpen, setBillingCalendarOpen] = useState(false)
     const [showAddClientDrawer, setShowAddClientDrawer] = useState(false);
@@ -268,16 +269,26 @@ export default function ProposalCreatePage() {
     const [nxtStpTempEditorValue, setNxtStpTempEditorValue] = useState<{ json: any; html: string }>({ json: '', html: '' });
     const [emailEditorValue, setEmailEditorValue] = useState<{ json: any; html: string }>({ json: '', html: '' });
     const [emailTempEditorValue, setEmailTempEditorValue] = useState<{ json: any; html: string }>({ json: '', html: '' });
-    const [wtsappEditorValue, setWtsappEditorValue] = useState<{ json: any; html: string }>({ json: '', html: '' });
+    const [wtsappContentValue, setWtsappContentValue] = useState('');
     const [wtsappTempEditorValue, setWtsappTempEditorValue] = useState<{ json: any; html: string }>({ json: '', html: '' });
-    const [smsEditorValue, setSmsEditorValue] = useState<{ json: any; html: string }>({ json: '', html: '' });
+    const [smsContentValue, setSmsContentValue] = useState('')
     const [smsTempEditorValue, setSmsTempEditorValue] = useState<{ json: any; html: string }>({ json: '', html: '' });
     const [currentNotificationTab, setCurrentNotificationTab] = useState('EMAIL');
+    const [sendNotification, setSendNotification] = useState<any>({
+        email: false,
+        wtsapp: false,
+        sms: false
+    });
     const [recipientData, setRecipientData] = useState<any>({
-        countryCode: '+61',
-        phoneNumber: '',
         email: '',
-        template_id: null
+        wtsapp: {
+            countryCode: '+61',
+            phoneNumber: '',
+        },
+            sms: {
+            countryCode: '+61',
+            phoneNumber: '',
+        }
     });
     const [notificationError, setNotificationError] = useState<any>({
         emailEditor: { showError: false, message: ''},
@@ -671,58 +682,117 @@ export default function ProposalCreatePage() {
 
     const handleSaveNotificationData = async () => {
         try {
-            setNotificationLoading(true);
             let errors = { ...notificationError };
-            if (addedRecipientList[currentNotificationTab].length == 0) {
-                toast.push({
-                    message: `Please add at least one ${currentNotificationTab} recipient.`,
-                    type: 'error'
-                })
-                return;
+            let recipientErrors = { ...recipientError };
+            if (sendNotification?.email) {
+                if (addedRecipientList['EMAIL'].length == 0) {
+                    recipientErrors.email = { showError: true, message: 'Please add at least one recipient.' };
+                    setRecipientError(recipientErrors);
+                    setCurrentNotificationTab('EMAIL');
+                    return;
+                }
+                if (isLexicalEmpty(emailEditorValue?.json) && currentNotificationTab == 'EMAIL') {
+                    errors.emailEditor = { showError: true, message: 'Please enter content' };
+                    setNotificationError(errors);
+                    setCurrentNotificationTab('EMAIL');
+                    return;
+                }
             }
-            if (isLexicalEmpty(emailEditorValue?.json) && currentNotificationTab == 'EMAIL') {
-                errors.emailEditor = { showError: true, message: 'Please enter content' };
-                setNotificationError(errors);
-                return;
+            if (sendNotification?.wtsapp) {
+                if (addedRecipientList['WHATSAPP'].length == 0) {
+                    recipientErrors.wtsapp = { showError: true, message: 'Please add at least one recipient.' };
+                    setRecipientError(recipientErrors);
+                    setCurrentNotificationTab('WHATSAPP');
+                    return;
+                }
+                if (wtsappContentValue == '' && currentNotificationTab == 'WHATSAPP') {
+                    errors.wtsappEditor = { showError: true, message: 'Please enter content' };
+                    setNotificationError(errors);
+                    setCurrentNotificationTab('WHATSAPP');
+                    return;
+                }
             }
-            if (isLexicalEmpty(wtsappEditorValue?.json) && currentNotificationTab == 'WHATSAPP') {
-                errors.wtsappEditor = { showError: true, message: 'Please enter content' };
-                setNotificationError(errors);
-                return;
+            if (sendNotification?.sms) {
+                if (addedRecipientList['SMS'].length == 0) {
+                    recipientErrors.sms = { showError: true, message: 'Please add at least one recipient.' };
+                    setRecipientError(recipientErrors);
+                    setCurrentNotificationTab('SMS');
+                    return;
+                }
+                if (smsContentValue == '' && currentNotificationTab == 'SMS') {
+                    errors.smsEditor = { showError: true, message: 'Please enter content' };
+                    setNotificationError(errors);
+                    setCurrentNotificationTab('SMS');
+                    return;
+                }
             }
-            if (isLexicalEmpty(smsEditorValue?.json) && currentNotificationTab == 'SMS') {
-                errors.smsEditor = { showError: true, message: 'Please enter content' };
-                setNotificationError(errors);
-                return;
-            }
+            setNotificationLoading(true);
             let payload = {
                 proposal_id: proposalId,
                 current_step: currentStep,
                 notification: {
-                    template_lexical_content: currentNotificationTab == 'EMAIL' ? emailEditorValue?.json : currentNotificationTab == 'WHATSAPP' ? wtsappEditorValue?.json : smsEditorValue?.json,
-                    template_id: recipientData.template_id ? recipientData.template_id : null,
-                    recipients: currentNotificationTab != 'EMAIL' ? addedRecipientList[currentNotificationTab] : addedRecipientList[currentNotificationTab].map((item: any) => {
-                        return { email: item }
-                    }),
-                    recipients_type: currentNotificationTab?.toUpperCase(),
+                    notification_data: [
+                        {
+                            type: 'email',
+                            send_notification: sendNotification.email,
+                            content: emailEditorValue?.json,
+                            recipients: addedRecipientList['EMAIL'].map((item: any) => {
+                                return { email: item }
+                            }),
+                        },
+                        {
+                            type: 'whatsapp',
+                            send_notification: sendNotification.wtsapp,
+                            content: wtsappContentValue,
+                            recipients: addedRecipientList['WHATSAPP'].map((item: any) => {
+                                return { code: item.countryCode, phone: item.phoneNumber }
+                            }),
+                        },
+                        {
+                            type: 'sms',
+                            send_notification: sendNotification.sms,
+                            content: smsContentValue,
+                            recipients: addedRecipientList['SMS'].map((item: any) => {
+                                return { code: item.countryCode, phone: item.phoneNumber }
+                            }),
+                        },
+                        
+                    ]
                 }
             }
             let res = await apiPut<any>('/proposal', payload);
             if (res.data.success) {
                 setNotificationLoading(false);
-                toast.push({
-                    message: 'Proposal Updated successfully',
-                    type: 'success'
-                })
-                // const nextStep = stepOrder[stepOrder.indexOf(currentStep) + 1];
-                // const params = new URLSearchParams(searchParams.toString());
-                // params.set("step", nextStep);
-                // router.replace(`?${params.toString()}`, { scroll: false });
-                // setCurrentStep(nextStep);
+                sendProposal(proposalId);
             }
         } catch (error) {
             setNotificationLoading(false);
             console.log('===Error in saving notification data===', error);
+        }
+    }
+
+    const sendProposal = async (proposalId: any) => {
+        try {
+            let proposalIds = {
+                proposal_ids: [proposalId]
+            };
+            setSendProposalLoading(true);
+            await apiPost<any>(`/proposal/send`, proposalIds).then((res) => {
+                if (res.data.success) {
+                    setSendProposalLoading(false);
+                    router.push('/proposal/list');
+                    toast.push({
+                        message: 'Proposal sent successfully',
+                        type: 'success'
+                    })
+                }
+            }).catch((err) => {
+                setSendProposalLoading(false);
+                console.log('===Error in sending proposal===', err);
+            });
+        } catch (error) {
+            setSendProposalLoading(false);
+            console.log('===Error in sending proposal===', error);
         }
     }
 
@@ -833,15 +903,17 @@ export default function ProposalCreatePage() {
         setClientContactList(contactList);
     }, []);
 
-    const handleRecipientPhoneChange = useCallback((value: string) => {
+    const handleRecipientPhoneChange = useCallback((value: string, key: any) => {
         setRecipientError((prevData: any) => ({
             ...prevData,
-            wtsapp: { showError: false, message: '' },
-            sms: { showError: false, message: '' }
+            [key]: { showError: false, message: '' },
         }))
         setRecipientData((prevData: any) => ({
             ...prevData,
-            phoneNumber: value
+            [key]: {
+                ...prevData[key],
+                phoneNumber: value
+            }
         }))
     }, []);
 
@@ -859,14 +931,24 @@ export default function ProposalCreatePage() {
         }
     }, []);
 
-    const handleRecipentCodeChange = useCallback((nextCode?: any) => {
+    const handleRecipentCodeChange = useCallback((nextCode: any, key: any) => {
         if (nextCode) {
             setRecipientData((prevData: any) => ({
                 ...prevData,
-                countryCode: nextCode?.code
+                [key]: {
+                    ...prevData[key],
+                    countryCode: nextCode?.code,
+                }
             }))
         }
     }, [])
+
+    const handleSendNotifiCheck = (key: any, value: any) => {
+        setSendNotification((prevData: any) => ({
+            ...prevData,
+            [key]: value
+        }))
+    }
 
     const handleComCodeChange = useCallback((nextCode?: any) => {
         if (nextCode) {
@@ -911,11 +993,11 @@ export default function ProposalCreatePage() {
                 break;
             case 'WHATSAPP':
                 setShowWtsappNotifiDrawer(true);
-                setWtsappTempEditorValue(wtsappEditorValue);
+                // setWtsappTempEditorValue(wtsappContentValue);
                 break;
             case 'SMS':
                 setShowSmsNotifiDrawer(true);
-                setSmsTempEditorValue(smsEditorValue);
+                // setSmsTempEditorValue(smsContentValue);
                 break;
             default:
                 break;
@@ -1021,14 +1103,14 @@ export default function ProposalCreatePage() {
                     ...prevData,
                     wtsappEditor: { showError: false, message: '' }
                 }))
-                setWtsappEditorValue(value);
+                setWtsappContentValue(value);
                 break;
             case 'SMS':
                 setNotificationError((prevData: any) => ({
                     ...prevData,
                     smsEditor: { showError: false, message: '' }
                 }))
-                setSmsEditorValue(value);
+                setSmsContentValue(value);
                 break;
             default:
                 break;
@@ -1782,29 +1864,29 @@ export default function ProposalCreatePage() {
                 }
                 break;
             case 'WHATSAPP':
-                if (!recipientData.countryCode) {
+                if (!recipientData.wtsapp.countryCode) {
                     isValid = false;
                     currentReipientError.wtsapp = { showError: true, message: 'Please select country code.' };
                 }
-                if (!recipientData.phoneNumber) {
+                if (!recipientData.wtsapp.phoneNumber) {
                     isValid = false;
                     currentReipientError.wtsapp = { showError: true, message: 'Please enter phone number.' };
                 }
-                if (recipientData?.phoneNumber && addedRecipientList?.wtsapp?.some((item: any) => `${item.countryCode} ${item.phoneNumber}` === `${recipientData.countryCode} ${recipientData.phoneNumber}`)) {
+                if (recipientData?.wtsapp?.phoneNumber && addedRecipientList?.wtsapp?.some((item: any) => `${item.countryCode} ${item.phoneNumber}` === `${recipientData.wtsapp.countryCode} ${recipientData.wtsapp.phoneNumber}`)) {
                     isValid = false;
                     currentReipientError.wtsapp = { showError: true, message: 'Phone number already exists.' };
                 }
                 break;
             case 'SMS':
-                if (!recipientData.countryCode) {
+                if (!recipientData.sms.countryCode) {
                     isValid = false;
                     currentReipientError.sms = { showError: true, message: 'Please select country code.' };
                 }
-                if (!recipientData.phoneNumber) {
+                if (!recipientData.sms.phoneNumber) {
                     isValid = false;
                     currentReipientError.sms = { showError: true, message: 'Please enter phone number.' };
                 }
-                if (recipientData?.phoneNumber && addedRecipientList?.sms?.some((item: any) => `${item.countryCode} ${item.phoneNumber}` === ` ${recipientData.countryCode} ${recipientData.phoneNumber}`)) {
+                if (recipientData?.sms?.phoneNumber && addedRecipientList?.sms?.some((item: any) => `${item.countryCode} ${item.phoneNumber}` === `${recipientData.sms.countryCode} ${recipientData.sms.phoneNumber}`)) {
                     isValid = false;
                     currentReipientError.sms = { showError: true, message: 'Phone number already exists.' };
                 }
@@ -1828,14 +1910,14 @@ export default function ProposalCreatePage() {
                 break;
             case 'WHATSAPP':
                 currentRecipList.WHATSAPP.push({
-                    countryCode: recipientData.countryCode,
-                    phoneNumber: recipientData.phoneNumber,
+                    countryCode: recipientData.wtsapp.countryCode,
+                    phoneNumber: recipientData.wtsapp.phoneNumber,
                 })
                 break;
             case 'SMS':
                 currentRecipList.SMS.push({
-                    countryCode: recipientData.countryCode,
-                    phoneNumber: recipientData.phoneNumber,
+                    countryCode: recipientData.sms.countryCode,
+                    phoneNumber: recipientData.sms.phoneNumber,
                 })
                 break;
             default:
@@ -1843,8 +1925,14 @@ export default function ProposalCreatePage() {
         }
         setRecipientData({
             email: '',
-            countryCode: '+61',
-            phoneNumber: '',
+            wtsapp: {
+                countryCode: '+61',
+                phoneNumber: '',
+            },
+            sms: {
+                countryCode: '+61',
+                phoneNumber: '',
+            }
         });
         setAddedRecipientList(currentRecipList);
     }
@@ -1872,9 +1960,9 @@ export default function ProposalCreatePage() {
             case 'EMAIL':
                 return !recipientData?.email;
             case 'WHATSAPP':
-                return !recipientData?.countryCode || !recipientData?.phoneNumber;
+                return !recipientData?.wtsapp?.countryCode || !recipientData?.wtsapp?.phoneNumber;
             case 'SMS':
-                return !recipientData?.countryCode || !recipientData?.phoneNumber;
+                return !recipientData?.sms?.countryCode || !recipientData?.sms?.phoneNumber;
             default:
                 return false
         }
@@ -2718,7 +2806,8 @@ export default function ProposalCreatePage() {
                                 additionalDocLoading ||
                                 termsDataLoading ||
                                 nextStepLoading ||
-                                notificationLoading
+                                notificationLoading ||
+                                sendProposalLoading
                             }
                         >
                             <ChevronLeft size={14} />
@@ -2732,7 +2821,8 @@ export default function ProposalCreatePage() {
                             additionalDocLoading ||
                             termsDataLoading ||
                             nextStepLoading ||
-                            notificationLoading
+                            notificationLoading ||
+                            sendProposalLoading
                         }
                         variant="primary"
                         className="flex items-center gap-2"
@@ -2745,7 +2835,8 @@ export default function ProposalCreatePage() {
                             additionalDocLoading ||
                             termsDataLoading ||
                             nextStepLoading ||
-                            notificationLoading
+                            notificationLoading ||
+                            sendProposalLoading
                         ) && <Loader2 className="animate-spin" size={14} />}
                         {currentStep == 'Notification' ? 'Send Proposal' : 'Next'}
                         {currentStep != 'Notification' && <ChevronRight size={14} />}
@@ -2877,9 +2968,11 @@ export default function ProposalCreatePage() {
                     handleNotfiTemplateDrawer={handleNotfiTemplateDrawer}
                     handleNotificationChangeEditor={handleNotificationChangeEditor}
                     emailEditorValue={emailEditorValue?.json}
-                    wtsappEditorValue={wtsappEditorValue?.json}
-                    smsEditorValue={smsEditorValue?.json}
+                    wtsappContentValue={wtsappContentValue}
+                    smsContentValue={smsContentValue}
                     currentNotificationTab={currentNotificationTab}
+                    sendNotification={sendNotification}
+                    handleSendNotifiCheck={handleSendNotifiCheck}
                     setCurrentNotificationTab={setCurrentNotificationTab}
                     recipientData={recipientData}
                     recipientError={recipientError}
