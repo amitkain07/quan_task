@@ -243,9 +243,9 @@ export default function ProposalCreatePage() {
     const [introData, setIntroData] = useState<any>({
         message_from: '',
         template_id: null,
-        content_image_url: '',
-        content_video_url: '',
-        content_pdf_url: '',
+        content_image_data: {name: '', type: 'image', url: null},
+        content_video_data: {name: '', type: 'video', url: null},
+        content_pdf_data: {name: '', type: 'pdf', url: null},
     });
     const [introDataError, setIntroDataError] = useState<any>({
         message_from: { error: false, message: '' }
@@ -315,6 +315,9 @@ export default function ProposalCreatePage() {
     const [packCurrentTab, setPackCurrentTab] = useState<any>(null);
     const [addedPackageList, setAddedPackageList] = useState<any>([]);
     const [currentPackageName, setCurrentPackageName] = useState('');
+    const [packageError, setPackageError] = useState<any>({
+        showError: false, message: ''
+    })
     const [oldPackageName, setOldPackageName] = useState('');
     const [isPackageEdit, setIsPackageEdit] = useState(false);
     const [selectedPacks, setSelectedPacks] = useState<any>([]);
@@ -449,24 +452,51 @@ export default function ProposalCreatePage() {
             let isValidData = validateProposalData();
             if (!isValidData) return;
             setProposalCreateLoading(true);
-            let payload = {
-                ...generalData,
-                contract_length: JSON.stringify(generalData.contract_length),
-                expire_in_days: generalData?.expire_in_days ? parseInt(generalData?.expire_in_days) : 0,
-                contract_custom_length: generalData?.contract_custom_length ? parseInt(generalData?.contract_custom_length) : 0
-            }
-            let res = await apiPost<any>('/proposal', payload);
-            if (res.data.success) {
-                setProposalCreateLoading(false);
-                let proposalId = res.data.data;
-                setProposalId(proposalId);
-                const nextStep = stepOrder[stepOrder.indexOf(currentStep) + 1];
-                const params = new URLSearchParams(searchParams.toString());
-                params.set("proposalId", proposalId);
-                params.set("step", nextStep);
-                router.replace(`?${params.toString()}`, { scroll: false });
-                setCurrentStep(nextStep);
-                setProposalStatus('Draft');
+            const params = new URLSearchParams(searchParams.toString());
+            const currentProposalId: any = params.get("proposalId");
+            if (currentProposalId) {
+                let payload = {
+                    proposal_id: currentProposalId,
+                    current_step: currentStep,
+                    general: {
+                        ...generalData,
+                        contract_length: JSON.stringify(generalData.contract_length),
+                        expire_in_days: generalData?.expire_in_days ? parseInt(generalData?.expire_in_days) : 0,
+                        contract_custom_length: generalData?.contract_custom_length ? parseInt(generalData?.contract_custom_length) : 0
+                    }
+                }
+                let res = await apiPut<any>('/proposal', payload);
+                if (res.data.success) {
+                    setProposalCreateLoading(false);
+                    toast.push({
+                        message: 'Proposal updated successfully',
+                        type: 'success'
+                    })
+                    const nextStep = stepOrder[stepOrder.indexOf(currentStep) + 1];
+                    params.set("step", nextStep);
+                    router.replace(`?${params.toString()}`, { scroll: false });
+                    setCurrentStep(nextStep);
+                }
+            } else {
+                let payload: any = {
+                    ...generalData,
+                    contract_length: JSON.stringify(generalData.contract_length),
+                    expire_in_days: generalData?.expire_in_days ? parseInt(generalData?.expire_in_days) : 0,
+                    contract_custom_length: generalData?.contract_custom_length ? parseInt(generalData?.contract_custom_length) : 0
+                }
+                let res = await apiPost<any>('/proposal', payload);
+                if (res.data.success) {
+                    setProposalCreateLoading(false);
+                    let proposalId = res.data.data;
+                    setProposalId(proposalId);
+                    const nextStep = stepOrder[stepOrder.indexOf(currentStep) + 1];
+                    const params = new URLSearchParams(searchParams.toString());
+                    params.set("proposalId", proposalId);
+                    params.set("step", nextStep);
+                    router.replace(`?${params.toString()}`, { scroll: false });
+                    setCurrentStep(nextStep);
+                    setProposalStatus('Draft');
+                }
             }
         } catch (error) {
             setProposalCreateLoading(false);
@@ -497,9 +527,9 @@ export default function ProposalCreatePage() {
                     message_from: introData.message_from,
                     template_id: introData.template_id ? introData.template_id : null,
                     template_lexical_content: introEditorValue?.json,
-                    content_image_url: introData.content_image_url ? introData.content_image_url : null,
-                    content_video_url: introData.content_video_url ? introData.content_video_url : null,
-                    content_pdf_url: introData.content_pdf_url ? introData.content_pdf_url : null,
+                    content_image_data: introData?.content_image_data,
+                    content_video_data: introData?.content_video_data,
+                    content_pdf_data: introData?.content_pdf_data,
                 }
             }
             let res = await apiPut<any>('/proposal', payload);
@@ -529,7 +559,7 @@ export default function ProposalCreatePage() {
                 item.services.forEach((service: any) => {
                     allServices?.push({
                         service_id: service.id ? service.id : null,
-                        service_card_id: uuidv4(),
+                        service_card_id: item?.service_card_id ? item?.service_card_id : null,
                         cloned_service_id: service?.cloned_service_id ? service?.cloned_service_id : null,
                         package_id: item?.package_id ? item?.package_id : null,
                         package_name: item?.package ? item?.package : null,
@@ -543,13 +573,13 @@ export default function ProposalCreatePage() {
                         price_range_start: service.price_range_start ? parseFloat(service.price_range_start || 0) : null,
                         price_range_end: service.price_range_end ? parseFloat(service.price_range_end || 0) : null,
                         quantity: service.quantity,
-                        discount: service.discount,
+                        discount: service.discount ? parseFloat(service.discount || 0) : null,
                         discount_type: service.discount_type,
-                        tax_rate: service.tax_rate == "custom" ? `${service.tax_custom_rate}%` : `${service.tax_rate}%`,
+                        tax_rate: service.tax_rate == "custom" ? `${service.tax_custom_rate}%` : `${service.tax_rate}`,
                         total_amount: parseFloat(service.total || 0),
                         service_billing_on: item.service_billing_on ? item.service_billing_on : null,
                         service_billing_start_date: item.service_billing_start_date ? item.service_billing_start_date : null,
-                        service_duration: item.service_duration ? item.service_duration : null,
+                        service_duration: item.service_duration ? parseFloat(item.service_duration || 0) : null,
                         service_duration_type: item.service_duration_type ? item.service_duration_type : null,
                         currency: 'AUD',
                     })
@@ -1049,21 +1079,21 @@ export default function ProposalCreatePage() {
                 setImageContentData(null);
                 setIntroData((prevData: any) => ({
                     ...prevData,
-                    content_image_url: null
+                    content_image_data: {name: '', type: 'image', url: null},
                 }))
                 break;
             case 'video':
                 setVideoContentData('');
                 setIntroData((prevData: any) => ({
                     ...prevData,
-                    content_video_url: null
+                    content_video_url: {name: '', type: 'video', url: null},
                 }))
                 break;
             case 'brochure':
                 setBrochureContentData(null);
                 setIntroData((prevData: any) => ({
                     ...prevData,
-                    content_pdf_url: null
+                    content_pdf_url: {name: '', type: 'pdf', url: null},
                 }))
                 break;
             default:
@@ -1105,7 +1135,11 @@ export default function ProposalCreatePage() {
                 }))
                 setIntroData((prevData: any) => ({
                     ...prevData,
-                    content_image_url: res.data.data,
+                    content_image_data: {
+                        ...prevData.content_image_data,
+                        name: imageContentData?.file?.name,
+                        url: res.data.data
+                    },
                     content_video_url: null
                 }))
             }
@@ -1121,8 +1155,12 @@ export default function ProposalCreatePage() {
     const handleAddVideoContent = async () => {
         setIntroData((prevData: any) => ({
             ...prevData,
-            content_video_url: videoContentData,
-            content_image_url: null
+            content_video_data: {
+                ...prevData.content_video_data,
+                name: videoContentData,
+                url: videoContentData
+            },
+            content_image_data: {name: '', type: 'image', url: null},
         }))
         setImageContentData(null);
         setCurrentContentType((prevData: any) => ({
@@ -1153,7 +1191,11 @@ export default function ProposalCreatePage() {
                 })
                 setIntroData((prevData: any) => ({
                     ...prevData,
-                    content_pdf_url: res.data.data
+                    content_pdf_data: {
+                        ...prevData.content_pdf_data,
+                        name: brochureContentData?.file?.name,
+                        url: res.data.data
+                    }
                 }))
                 setCurrentContentType((prevData: any) => ({
                     ...prevData,
@@ -1190,6 +1232,7 @@ export default function ProposalCreatePage() {
             let currentServiceData = [...selectedServiceData];
             currentServiceData[addServiceIndex].services.push(service);
             currentServiceData[addServiceIndex].service_subtotal = calculateServiceSubtotal(currentServiceData[addServiceIndex].services);
+            currentServiceData[addServiceIndex].service_card_id = uuidv4();
             setSelectedServiceData(currentServiceData);
             setAddServiceIndex(null);
             setShowServiceListModal(false);
@@ -1208,9 +1251,10 @@ export default function ProposalCreatePage() {
                 type: type,
                 service_subtotal: calculateServiceSubtotal([currentSelectedService]),
                 service_duration_type: 'MONTHS',
-                service_duration: generalData?.contract_length ? generalData?.contract_length : 1,
+                service_duration: generalData?.contract_length == 'custom' ? generalData?.contract_custom_length : generalData?.contract_length ? generalData?.contract_length : 1,
                 service_billing_on: 'ACCEPTANCE',
                 service_billing_start_date: Date.now(),
+                service_card_id: uuidv4(),
                 services: [currentSelectedService],
                 tax_rate_enabled: false
             };
@@ -1220,9 +1264,10 @@ export default function ProposalCreatePage() {
                 package: packCurrentTab ? packCurrentTab : '',
                 service_subtotal: calculateServiceSubtotal([currentSelectedService]),
                 service_duration_type: 'MONTHS',
-                service_duration: generalData?.contract_length ? generalData?.contract_length : 1,
+                service_duration: generalData?.contract_length == 'custom' ? generalData?.contract_custom_length : generalData?.contract_length ? generalData?.contract_length : 1,
                 service_billing_on: 'ACCEPTANCE',
                 service_billing_start_date: Date.now(),
+                service_card_id: uuidv4(),
                 services: [currentSelectedService],
                 tax_rate_enabled: false
             }
@@ -1331,9 +1376,20 @@ export default function ProposalCreatePage() {
     const handleCancelPackageCreate = () => {
         setShowPackageCreateModal(false);
         setCurrentPackageName('');
+        setPackageError(({ showError: false, message: '' }));
+        setOldPackageName('');
+        setIsPackageEdit(false);
     }
 
     const handleSavePackage = () => {
+        if (currentPackageName.trim() == '') {
+            setPackageError(({ showError: true, message: 'Please enter package name' }));
+            return;
+        }
+        if (addedPackageList.includes(currentPackageName) && oldPackageName != currentPackageName) {
+            setPackageError(({ showError: true, message: 'Package name already exists' }));
+            return;
+        }
         setShowPackageCreateModal(false);
         setCurrentPackageName('');
         setOldPackageName('');
@@ -1359,26 +1415,39 @@ export default function ProposalCreatePage() {
                     type: 'recurring',
                     service_subtotal: 0,
                     service_duration_type: 'MONTHS',
-                    service_duration: generalData?.contract_length ? generalData?.contract_length : 1,
+                    service_duration: generalData?.contract_length == 'custom' ? generalData?.contract_custom_length : generalData?.contract_length ? generalData?.contract_length : 1,
                     service_billing_on: 'ACCEPTANCE',
                     service_billing_start_date: Date.now(),
+                    service_card_id: uuidv4(),
                     services: [],
                     tax_rate_enabled: false
                 };
             } else {
-                let newData = {
-                    package: currentPackageName,
-                    package_id: null,
-                    type: 'recurring',
-                    service_subtotal: 0,
-                    service_duration_type: 'MONTHS',
-                    service_duration: generalData?.contract_length ? generalData?.contract_length : 1,
-                    service_billing_on: 'ACCEPTANCE',
-                    service_billing_start_date: Date.now(),
-                    services: [],
-                    tax_rate_enabled: false
+                if (addedPackageList.length == 0) {
+                    currentServiceData = currentServiceData?.map((item: any) => {
+                        return {
+                            ...item,
+                            package: currentPackageName,
+                            package_id: null,
+                            service_card_id: item.service_card_id ? item.service_card_id : uuidv4(),
+                        }
+                    });
+                } else {
+                    let newData = {
+                        package: currentPackageName,
+                        package_id: null,
+                        type: 'recurring',
+                        service_subtotal: 0,
+                        service_duration_type: 'MONTHS',
+                        service_duration: generalData?.contract_length == 'custom' ? generalData?.contract_custom_length : generalData?.contract_length ? generalData?.contract_length : 1,
+                        service_billing_on: 'ACCEPTANCE',
+                        service_billing_start_date: Date.now(),
+                        service_card_id: uuidv4(),
+                        services: [],
+                        tax_rate_enabled: false
+                    }
+                    currentServiceData.push(newData);
                 }
-                currentServiceData.push(newData);
             }
         }
         setSelectedServiceData(currentServiceData);
@@ -1422,9 +1491,10 @@ export default function ProposalCreatePage() {
                 type: 'recurring',
                 service_subtotal: calculateServiceSubtotal(pack?.services),
                 service_duration_type: 'MONTHS',
-                service_duration: generalData?.contract_length ? generalData?.contract_length : 1,
+                service_duration: generalData?.contract_length == 'custom' ? generalData?.contract_custom_length : generalData?.contract_length ? generalData?.contract_length : 1,
                 service_billing_on: 'ACCEPTANCE',
                 service_billing_start_date: Date.now(),
+                service_card_id: uuidv4(),
                 services: pack?.services,
                 tax_rate_enabled: false
             }
@@ -1547,7 +1617,7 @@ export default function ProposalCreatePage() {
             case 'WEEKS':
                 return new Date(new Date(startDate).getFullYear(), new Date(startDate).getMonth(), new Date(startDate).getDate() + (duration * 7));
             case 'MONTHS':
-                return new Date(new Date(startDate).getFullYear(), new Date(startDate).getMonth() + duration, new Date(startDate).getDate());
+                return new Date(new Date(startDate).getFullYear(), new Date(startDate).getMonth() + parseFloat(duration || 0), new Date(startDate).getDate());
             case 'YEARS':
                 return new Date(new Date(startDate).getFullYear() + duration, new Date(startDate).getMonth(), new Date(startDate).getDate());
             default:
@@ -1644,9 +1714,37 @@ export default function ProposalCreatePage() {
         return totalBill;
     }
 
+    const isShowDiscountSection = () => {
+        let showDiscount = false;
+        selectedServiceData?.forEach((serviceGroup: any) => {
+            showDiscount = serviceGroup?.services?.some((service: any) => service?.discount && parseFloat(service?.discount) > 0);
+        })
+        return showDiscount;
+    }
+
+    const getTotalDiscount = () => {
+        let totalDiscount = 0;
+        selectedServiceData?.forEach((serviceGroup: any) => {
+            serviceGroup?.services?.forEach((service: any) => {
+                if (service?.discount && parseFloat(service?.discount) > 0) {
+                    let serviceTotal = calcIndividualServiceTotal(service);
+                    if (service?.discount_type === 'FIXED') {
+                        totalDiscount += parseFloat(service?.discount);
+                    } else if (service?.discount_type === 'PERCENTAGE') {
+                        totalDiscount += (serviceTotal * parseFloat(service?.discount)) / 100;
+                    }
+                }
+            })
+        })
+        return totalDiscount;
+    }
+
     const getContractTotal = () => {
         let totalBill = 0;
         totalBill = getAcceptanceBills() + getLaterBills();
+        if (isShowDiscountSection()) {
+            totalBill = totalBill - getTotalDiscount();
+        }
         return totalBill;
     }
 
@@ -1942,18 +2040,123 @@ export default function ProposalCreatePage() {
         customfetch("serviceList", () => apiGet<any>("/services/list").then((r) => r.data));
     }
 
+    const modifyServiceData = (services: any) => {
+        let modifiedServiceData: any = [];
+        if (services?.some((item: any) => item.package_name || item.package_id)) {
+            let packageNames: any = services?.map((item: any) => item.package_name);
+            packageNames = [...new Set(packageNames)];
+            setAddedPackageList(packageNames);
+            setPackCurrentTab(packageNames[0]);
+            services?.forEach((item: any) => {
+                packageNames?.forEach((packName: any) => {
+                    if (modifiedServiceData?.some((data: any) => data.package == packName && data.service_card_id == item.service_card_id)) {
+                        modifiedServiceData = modifiedServiceData?.map((data: any) => {
+                            return {
+                                ...data,
+                                services: [...data.services, item]
+                            }
+                        })
+                    } else {
+                        let newObj = {
+                            type: item.service_billing_type,
+                            package: item?.package_name ? item?.package_name : '',
+                            package_id: item?.package_id ? item?.package_id : null,
+                            service_subtotal: calculateServiceSubtotal([item]),
+                            service_duration_type: item?.service_duration_type,
+                            service_duration: item?.service_duration,
+                            service_billing_on: item?.service_billing_on,
+                            service_billing_start_date: item?.service_billing_start_date,
+                            service_card_id: item?.service_card_id ? item?.service_card_id : uuidv4(),
+                            services: [item],
+                            tax_rate_enabled: item?.tax_rate_enabled
+                        }
+                        modifiedServiceData.push(newObj);
+                    }
+                })
+            });
+        } else {
+            services?.forEach((item: any) => {
+                if (modifiedServiceData?.some((data: any) => data.service_card_id == item.service_card_id)) {
+                    modifiedServiceData = modifiedServiceData?.map((data: any) => {
+                        return {
+                            ...data,
+                            services: [...data.services, item]
+                        }
+                    })
+                } else {
+                   let newObj = {
+                        type: item.service_billing_type,
+                        package: item?.package_name ? item?.package_name : '',
+                        package_id: item?.package_id ? item?.package_id : null,
+                        service_subtotal: calculateServiceSubtotal([item]),
+                        service_duration_type: item?.service_duration_type,
+                        service_duration: item?.service_duration,
+                        service_billing_on: item?.service_billing_on,
+                        service_billing_start_date: item?.service_billing_start_date,
+                        service_card_id: item?.service_card_id ? item?.service_card_id : uuidv4(),
+                        services: [item],
+                        tax_rate_enabled: item?.tax_rate_enabled
+                    }
+                    modifiedServiceData.push(newObj);
+                }
+            })
+        }
+        setSelectedServiceData(modifiedServiceData);
+    }
+
     const getProposalData = async (proposalId: any) => {
-        await apiGet<any>(`/proposals/?proposal_id=${proposalId}`).then((res) => {
-            console.log('res', res)
+        await apiGet<any>(`/proposal?proposal_id=${proposalId}`).then((res) => {
             if (res.data.success) {
+                let proposalData = res.data.data;
+                setProposalTriggerType(proposalData?.contract_start_type);
+                setProposalStartDate(proposalData?.contract_start_date ? new Date(proposalData?.contract_start_date) : new Date());
+                setGeneralData((prevData) => ({
+                    ...prevData,
+                    proposal_name: proposalData?.proposal_name,
+                    client_id: proposalData?.client_id,
+                    is_auto_expire: proposalData?.is_auto_expire,
+                    expire_in_days: proposalData?.auto_expire_days,
+                    contract_start_type: proposalData?.contract_start_type,
+                    contract_start_date: proposalData?.contract_start_date ? new Date(proposalData?.contract_start_date) : null,
+                    contract_length: proposalData?.contract_length ? proposalData?.contract_length : null,
+                    contract_custom_length: proposalData?.contract_custom_length,
+                    contract_end_date: getContractEndDate(proposalData?.contract_start_date, proposalData.contract_length === 'custom' ? proposalData.contract_custom_length : proposalData.contract_length),
+                }));
+                setIntroData((prevData: any) => ({
+                    ...prevData,
+                    message_from: proposalData?.message_from,
+                    template_id: proposalData?.introduction_template_id ? proposalData?.introduction_template_id : null,
+                    content_image_data: proposalData?.content_image_data,
+                    content_video_data: proposalData?.content_video_data,
+                    content_pdf_data: proposalData?.content_pdf_data,
+                }));
+                setIntroEditorValue((prevData: any) => ({
+                    ...prevData,
+                    json: proposalData?.introduction_lexical_content
+                }));
+                if (proposalData?.proposal_services?.length > 0) {
+                    modifyServiceData(proposalData?.proposal_services);
+                }
+                setTermsData((prevData: any) => ({
+                    ...prevData,
+                    template_id: proposalData?.terms_template_id ? proposalData?.terms_template_id : null,
+                }))
+                setTermsEditorValue((prevData: any) => ({
+                    ...prevData,
+                    json: proposalData?.terms_lexical_content
+                }));
+                setNxtStpData((prevData: any) => ({
+                    ...prevData,
+                    template_id: proposalData?.next_template_id ? proposalData?.next_template_id : null,
+                }));
+                setNxtStpEditorValue((prevData: any) => ({
+                    ...prevData,
+                    json: proposalData?.next_lexical_content
+                }));
             };
         }).catch((err) => {
             console.log('error in getting proposal data', err)
         });
-    }
-
-    const getStepsData = (proposalId: any) => {
-        getProposalData(proposalId);
     }
 
     useEffect(() => {
@@ -1965,7 +2168,7 @@ export default function ProposalCreatePage() {
            setCurrentStep(step);
            setProposalStatus('Draft');
        }
-       getStepsData(newProposalId);
+       getProposalData(newProposalId);
     }, [router])
 
     useEffect(() => {
@@ -2045,7 +2248,7 @@ export default function ProposalCreatePage() {
                 }
                 item.discount = 0;
                 item.discount_type = "PERCENTAGE";
-                item.tax = item.tax_rate == 'custom' ? item.tax_custom_rate : item.tax_rate;
+                item.tax = item.tax_rate == 'custom' ? `${item.tax_custom_rate}%` : `${item.tax_rate}%`;
                 item.total = calcIndividualServiceTotal(item);
                 return item;
             })
@@ -2310,10 +2513,13 @@ export default function ProposalCreatePage() {
                             id="package_name"
                             placeholder="Enter package name"
                             inputLabel="Package Name"
-                            inputClassName="w-full"
+                            inputClassName={`w-full ${packageError.showError ? 'border-[#DF1C41]' : ''}`}
                             fieldClassName=""
                             labelClassName="text-[13px]"
                         />
+                        {packageError.showError && (
+                            <span className="text-[#DF1C41] text-[12px]">{packageError.message}</span>
+                        )}
                     </div>
                     <DialogFooter className="border-t border-[#E2E4E9] p-3">
                         <Button
@@ -2639,6 +2845,8 @@ export default function ProposalCreatePage() {
                         handleToogleTaxRates={handleToogleTaxRates}
                         getAcceptanceBills={getAcceptanceBills}
                         getLaterBills={getLaterBills}
+                        isShowDiscountSection={isShowDiscountSection}
+                        getTotalDiscount={getTotalDiscount}
                         getContractTotal={getContractTotal}
                     />
                 </div>

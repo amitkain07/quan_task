@@ -55,54 +55,6 @@ export default function ProposalTable({
         </Button>
       </div>
 
-      {/* Table */}
-      {/* <table className="w-full text-sm">
-        <thead className="bg-white border-b text-[#525866]">
-          <tr>
-            <th className="px-4 py-3 text-left">Client</th>
-            <th className="px-4 py-3 text-left">Proposal Name</th>
-            <th className="px-4 py-3">Status</th>
-            <th className="px-4 py-3">Date Created</th>
-            <th className="px-4 py-3">Contract Start</th>
-            <th className="px-4 py-3 text-right">Amount</th>
-            <th className="px-4 py-3"></th>
-          </tr>
-        </thead>
-
-        <tbody>
-          {data.map(item => (
-            <tr key={item.id} className="border-b hover:bg-gray-50">
-              <td className="px-4 py-3 font-medium">
-                {item.client?.client_name}
-              </td>
-              <td className="px-4 py-3">
-                <div className="font-medium">{item.proposal_name}</div>
-                <div className="text-xs text-gray-400">
-                  {item.id.slice(0, 8)}
-                </div>
-              </td>
-              <td className="px-4 py-3 text-center">
-                <StatusBadge status={item.status} />
-              </td>
-              <td className="px-4 py-3 text-center">
-                {new Date(item.created_at).toLocaleDateString()}
-              </td>
-              <td className="px-4 py-3 text-center">
-                {new Date(item.contract_start_date).toLocaleDateString()}
-              </td>
-              <td className="px-4 py-3 text-right font-medium">
-                ${item.service_total_amount.toFixed(2)}
-              </td>
-              <td className="px-4 py-3 text-center">
-                <button className="h-8 w-8 rounded-md border flex items-center justify-center">
-                  <MoreVertical size={16} />
-                </button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table> */}
-
       <ListTable
         columns={columns}
         data={data}
@@ -138,7 +90,7 @@ export default function ProposalTable({
             </td>
 
             <td className="px-4 py-3 text-right font-medium">
-              ${item.service_total_amount.toFixed(2)}
+              ${item.service_total_amount ? item.service_total_amount.toFixed(2) : 0}
             </td>
 
             <td className="px-4 py-3 text-center">

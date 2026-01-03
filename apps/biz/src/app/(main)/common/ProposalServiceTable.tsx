@@ -355,7 +355,7 @@ const ProposalServiceTable = ({
                         <input
                             type="text"
                             className="w-[30px] text-[13px] border-b border-[#E5E5E5] focus:outline-none py-3"
-                            value={item?.discount}
+                            value={item?.discount || ""}
                             onChange={(e) => handleServiceDataChange("discount", e.target.value, index, serviceListIndex)}
                         />
                         <DropdownMenu>
@@ -395,9 +395,9 @@ const ProposalServiceTable = ({
                     </div>
                 )
             case 'tax':
-                return `(${item?.tax}%)`
+                return `(${item?.tax ? item?.tax : item.tax_rate == 'custom' ? item.tax_custom_rate : item.tax_rate})`
             case 'total':
-                return `$${item?.total}`
+                return `$${item?.total ? item?.total : item?.total_amount}`
             default:
                 return item[columnKey]
         }

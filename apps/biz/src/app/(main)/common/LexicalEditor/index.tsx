@@ -1,4 +1,5 @@
 import {AutoFocusPlugin} from '@lexical/react/LexicalAutoFocusPlugin';
+import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import {LexicalComposer} from '@lexical/react/LexicalComposer';
 import {ContentEditable} from '@lexical/react/LexicalContentEditable';
 import {LexicalErrorBoundary} from '@lexical/react/LexicalErrorBoundary';
@@ -27,6 +28,8 @@ import {parseAllowedColor, parseAllowedFontSize} from './styleConfig';
 import FloatingLinkPlugin from './plugins/FloatingLinkPlugin';
 import { AttributeNode } from './AttributeNode';
 import OnChangePlugin from './plugins/OnChangePlugin';
+import { useEffect, useRef } from 'react';
+import { isLexicalEmpty } from '@/lib/utils';
 
 
 type EditorProps = {
@@ -123,6 +126,27 @@ const constructImportMap = (): DOMConversionMap => {
   return importMap;
 };
 
+function LoadInitialStatePlugin({ initialValue }: { initialValue?: string }) {
+  const [editor] = useLexicalComposerContext();
+  const loadedRef = useRef(false);
+
+  useEffect(() => {
+    if (!initialValue) return;
+    if (isLexicalEmpty(initialValue)) return;
+    if (loadedRef.current) return;
+
+   queueMicrotask(() => {
+      editor.update(() => {
+        const editorState = editor.parseEditorState(initialValue);
+        editor.setEditorState(editorState);
+        loadedRef.current = true;
+      });
+    });
+  }, [editor, initialValue]);
+
+  return null;
+}
+
 
 export default function Editor({
   onChange,
@@ -150,12 +174,13 @@ export default function Editor({
       AutoLinkNode,
       AttributeNode
     ],
-    editorState: initialValue
-    ? (editor: any) => {
-        const editorState = editor.parseEditorState(initialValue);
-        editor.setEditorState(editorState);
-      }
-    : undefined,
+    // editorState: initialValue
+    // ? (editor: any) => {
+    //     const editorState = editor.parseEditorState(JSON.stringify(initialValue));
+    //     console.log('editorState', editorState)
+    //     editor.setEditorState(editorState);
+    //   }
+    // : undefined,
     onError(error: Error) {
       throw error;
     },
@@ -164,6 +189,7 @@ export default function Editor({
 
   return (
     <LexicalComposer initialConfig={editorConfig}>
+      <LoadInitialStatePlugin initialValue={initialValue} />
       <div className="editor-container h-full flex flex-col">
         <ToolbarPlugin />
         <div className="editor-inner h-full">

@@ -42,6 +42,8 @@ export default function ServicesStep({
     handleToogleTaxRates,
     getAcceptanceBills,
     getLaterBills,
+    isShowDiscountSection,
+    getTotalDiscount,
     getContractTotal
 }: {
     handleServiceModal: any;
@@ -83,6 +85,8 @@ export default function ServicesStep({
     handleToogleTaxRates: any;
     getAcceptanceBills: any;
     getLaterBills: any;
+    isShowDiscountSection: any;
+    getTotalDiscount: any;
     getContractTotal: any;
 }) {
 
@@ -726,6 +730,12 @@ export default function ServicesStep({
                             <span className="text-[#525866] text-[13px]">Bills Later</span>
                             <span className="text-[13px] font-[450]">${getLaterBills()}</span>
                         </div>
+                        {isShowDiscountSection() &&
+                            <div className="flex items-center justify-between">
+                                <span className="text-[#525866] text-[13px]">Discount</span>
+                                <span className="text-[13px] font-[450]">- ${getTotalDiscount()}</span>
+                            </div>
+                        }
                         <div className="flex items-center justify-between">
                             <span className="text-[#525866] text-[13px]">Contract Total</span>
                             <span className="text-[13px] font-[450]">${getContractTotal()}</span>

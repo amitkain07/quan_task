@@ -96,10 +96,10 @@ export default function IntroductionStep({
                             </div>
                             <div className="flex flex-col gap-1 justify-center">
                                 <Label className="text-[12px]">Image</Label>
-                                <span className="text-[12px] text-[#525866] font-[350]">Upload a JPG,JPEG or PNG image, max file size 5MB.</span>
+                                <span className="text-[12px] text-[#525866] font-[350]">{introData?.content_image_data?.url == null ? `Upload a JPG,JPEG or PNG image, max file size 5MB.` : introData?.content_image_data?.name}</span>
                             </div>
                         </div>
-                        {imageContentData == null ?
+                        {introData?.content_image_data?.url == null ?
                             <Button
                                 size="sm"
                                 variant="secondaryoutline"
@@ -127,10 +127,10 @@ export default function IntroductionStep({
                             </div>
                             <div className="flex flex-col gap-1 justify-center">
                                 <Label className="text-[12px]">Video</Label>
-                                <span className="text-[12px] text-[#525866] font-[350]">Add a Loom, YouTube or Vimeo video.</span>
+                                <span className="text-[12px] text-[#525866] font-[350]">{introData?.content_video_data?.url == null ? 'Add a Loom, YouTube or Vimeo video.' : introData?.content_video_data?.name}</span>
                             </div>
                         </div>
-                        {videoContentData == '' ?
+                        {introData?.content_video_data?.url == null ?
                             <Button
                                 size="sm"
                                 variant="secondaryoutline"
@@ -158,10 +158,10 @@ export default function IntroductionStep({
                             </div>
                             <div className="flex flex-col gap-1 justify-center">
                                 <Label className="text-[12px]">Brochure</Label>
-                                <span className="text-[12px] text-[#525866] font-[350]">Attach a PDF, max file size 15MB.</span>
+                                <span className="text-[12px] text-[#525866] font-[350]">{introData?.content_pdf_data?.url == null ? 'Attach a PDF, max file size 15MB.' : introData?.content_pdf_data?.name}</span>
                             </div>
                         </div>
-                        {brochureContentData == null ?
+                        {introData?.content_pdf_data?.url == null ?
                             <Button
                                 size="sm"
                                 variant="secondaryoutline"
