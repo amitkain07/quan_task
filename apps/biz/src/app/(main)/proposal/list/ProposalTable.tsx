@@ -77,7 +77,7 @@ export default function ProposalTable({
               </div>
             </td>
 
-            <td className="px-4 py-3 text-center">
+            <td className="px-4 py-3">
               <StatusBadge status={item.status} />
             </td>
 

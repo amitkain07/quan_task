@@ -29,7 +29,7 @@ export function ListTable<T>({
             </th>
 
             {columns.map(col => (
-              <th key={col} className="px-4 py-3 text-left font-medium">
+              <th key={col} className="px-4 py-3 text-left font-[400] text-[12px] text-[#737373]">
                 {col}
               </th>
             ))}
