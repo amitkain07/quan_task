@@ -200,6 +200,7 @@ export default function ProposalCreatePage() {
     const [hubspotClientOptions, setHubspotClientOptions] = useState([]);
     const [businessUserOptions, setBusinessUserOptions] = useState([]);
     const [disconnectLoading, setDisconnectLoading] = useState(false);
+    const [discardLoading, setDiscardLoading] = useState(false);
     const [countryOptions, setCountryOptions] = useState<{ value: string; label: string, flagCode: string }[]>([]);
     const [proposalStatus, setProposalStatus] = useState("Not Saved");
     const [currentStep, setCurrentStep] = useState<Step>("General");
@@ -214,6 +215,7 @@ export default function ProposalCreatePage() {
     const [nextStepLoading, setNextStepLoading] = useState(false);
     const [notificationLoading, setNotificationLoading] = useState(false);
     const [sendProposalLoading, setSendProposalLoading] = useState(false);
+    const [proposalDataLoading, setProposalDataLoading] = useState(false);
     const [calendarOpen, setCalendarOpen] = useState(false)
     const [billingCalendarOpen, setBillingCalendarOpen] = useState(false)
     const [showAddClientDrawer, setShowAddClientDrawer] = useState(false);
@@ -244,9 +246,9 @@ export default function ProposalCreatePage() {
     const [introData, setIntroData] = useState<any>({
         message_from: '',
         template_id: null,
-        content_image_data: {name: '', type: 'image', url: null},
-        content_video_data: {name: '', type: 'video', url: null},
-        content_pdf_data: {name: '', type: 'pdf', url: null},
+        content_image_data: { name: '', type: 'image', url: null },
+        content_video_data: { name: '', type: 'video', url: null },
+        content_pdf_data: { name: '', type: 'pdf', url: null },
     });
     const [introDataError, setIntroDataError] = useState<any>({
         message_from: { error: false, message: '' }
@@ -259,7 +261,8 @@ export default function ProposalCreatePage() {
     })
     const [clientData, setClientData] = useState<any>(ClientDataSchema);
     const [clientContactList, setClientContactList] = useState<any>(contactSchema);
-    const [showDisconnectModal, setShowDisconnectModal] = useState({show: false, id: null, name: ''});
+    const [showDisconnectModal, setShowDisconnectModal] = useState({ show: false, id: null, name: '' });
+    const [showDiscardDraft, setShowDiscardDraft] = useState(false);
     const [showPlatformModal, setShowPlatformModal] = useState(false);
     const [introEditorValue, setIntroEditorValue] = useState<{ json: any; html: string }>({ json: '', html: '' });
     const [introTempEditorValue, setIntroTempEditorValue] = useState<{ json: any; html: string }>({ json: '', html: '' });
@@ -285,15 +288,15 @@ export default function ProposalCreatePage() {
             countryCode: '+61',
             phoneNumber: '',
         },
-            sms: {
+        sms: {
             countryCode: '+61',
             phoneNumber: '',
         }
     });
     const [notificationError, setNotificationError] = useState<any>({
-        emailEditor: { showError: false, message: ''},
-        wtsappEditor: { showError: false, message: ''},
-        smsEditor: { showError: false, message: ''},
+        emailEditor: { showError: false, message: '' },
+        wtsappEditor: { showError: false, message: '' },
+        smsEditor: { showError: false, message: '' },
     });
     const [recipientError, setRecipientError] = useState<any>({
         email: { showError: false, message: '' },
@@ -315,9 +318,9 @@ export default function ProposalCreatePage() {
         video: false,
         brochure: false
     })
-    const [imageContentData, setImageContentData] = useState<{ file?: File; [key: string]: any } | null>(null);
+    const [imageContentData, setImageContentData] = useState<{ file?: File;[key: string]: any } | null>(null);
     const [videoContentData, setVideoContentData] = useState('');
-    const [brochureContentData, setBrochureContentData] = useState<{ file?: File; [key: string]: any } | null>(null);
+    const [brochureContentData, setBrochureContentData] = useState<{ file?: File;[key: string]: any } | null>(null);
     const [addServiceIndex, setAddServiceIndex] = useState(null);
     const [showServiceListModal, setShowServiceListModal] = useState(false);
     const [showPackageListModal, setShowPackageListModal] = useState(false);
@@ -338,7 +341,7 @@ export default function ProposalCreatePage() {
     const [packagesList, setPackagesList] = useState<any>([]);
     const [serviceSettingData, setServiceSettingData] = useState<any>(initialServiceSettingData);
 
-    
+
     const additionalDocRef = useRef<AdditionalDocStepRef>(null);
     const getStatusClass = () => {
         switch (proposalStatus) {
@@ -625,29 +628,29 @@ export default function ProposalCreatePage() {
         try {
             setTermsDataLoading(true);
             let payload = {
-            proposal_id: proposalId,
-            current_step: currentStep,
-            terms: {
-                template_lexical_content: termsEditorValue?.json,
-                template_id: termsData.template_id ? termsData.template_id : null,
+                proposal_id: proposalId,
+                current_step: currentStep,
+                terms: {
+                    template_lexical_content: termsEditorValue?.json,
+                    template_id: termsData.template_id ? termsData.template_id : null,
+                }
             }
-        }
-        let res = await apiPut<any>('/proposal', payload);
-        if (res.data.success) {
-            setTermsDataLoading(false);
-            toast.push({
-                message: 'Terms & Sign saved successfully',
-                type: 'success'
-            })
-            const nextStep = stepOrder[stepOrder.indexOf(currentStep) + 1];
-            const params = new URLSearchParams(searchParams.toString());
-            params.set("step", nextStep);
-            router.replace(`?${params.toString()}`, { scroll: false });
-            setCurrentStep(nextStep);
-        }
+            let res = await apiPut<any>('/proposal', payload);
+            if (res.data.success) {
+                setTermsDataLoading(false);
+                toast.push({
+                    message: 'Terms & Sign saved successfully',
+                    type: 'success'
+                })
+                const nextStep = stepOrder[stepOrder.indexOf(currentStep) + 1];
+                const params = new URLSearchParams(searchParams.toString());
+                params.set("step", nextStep);
+                router.replace(`?${params.toString()}`, { scroll: false });
+                setCurrentStep(nextStep);
+            }
         } catch (error) {
             setTermsDataLoading(false);
-            console.log('===Error in saving terms and sign data===', error);   
+            console.log('===Error in saving terms and sign data===', error);
         }
     }
 
@@ -678,7 +681,7 @@ export default function ProposalCreatePage() {
         } catch (error) {
             setNextStepLoading(false);
             console.log('===Error in saving next step data===', error);
-        }    
+        }
     }
 
     const handleSaveNotificationData = async () => {
@@ -757,7 +760,7 @@ export default function ProposalCreatePage() {
                                 return { code: item.countryCode, phone: item.phoneNumber }
                             }),
                         },
-                        
+
                     ]
                 }
             }
@@ -1162,21 +1165,21 @@ export default function ProposalCreatePage() {
                 setImageContentData(null);
                 setIntroData((prevData: any) => ({
                     ...prevData,
-                    content_image_data: {name: '', type: 'image', url: null},
+                    content_image_data: { name: '', type: 'image', url: null },
                 }))
                 break;
             case 'video':
                 setVideoContentData('');
                 setIntroData((prevData: any) => ({
                     ...prevData,
-                    content_video_url: {name: '', type: 'video', url: null},
+                    content_video_url: { name: '', type: 'video', url: null },
                 }))
                 break;
             case 'brochure':
                 setBrochureContentData(null);
                 setIntroData((prevData: any) => ({
                     ...prevData,
-                    content_pdf_url: {name: '', type: 'pdf', url: null},
+                    content_pdf_url: { name: '', type: 'pdf', url: null },
                 }))
                 break;
             default:
@@ -1243,7 +1246,7 @@ export default function ProposalCreatePage() {
                 name: videoContentData,
                 url: videoContentData
             },
-            content_image_data: {name: '', type: 'image', url: null},
+            content_image_data: { name: '', type: 'image', url: null },
         }))
         setImageContentData(null);
         setCurrentContentType((prevData: any) => ({
@@ -1972,7 +1975,7 @@ export default function ProposalCreatePage() {
     const handleXeroConnection = () => {
         if (credEntry?.data?.data?.some((item: any) => item?.integration_type?.toLowerCase() === 'xero')) {
             const id = credEntry?.data?.data?.find((item: any) => item?.integration_type?.toLowerCase() === 'xero')?.id
-            setShowDisconnectModal({show: true, id: id, name: 'Xero' });
+            setShowDisconnectModal({ show: true, id: id, name: 'Xero' });
             return;
         }
         const orgId = storedOrgId || Cookies.get('orgId');
@@ -1994,7 +1997,7 @@ export default function ProposalCreatePage() {
     const handleHubspotConnection = () => {
         if (credEntry?.data?.data?.some((item: any) => item?.integration_type?.toLowerCase() === 'hubspot')) {
             const id = credEntry?.data?.data?.find((item: any) => item?.integration_type?.toLowerCase() === 'hubspot')?.id
-            setShowDisconnectModal({show: true, id: id, name: 'Hubspot' });
+            setShowDisconnectModal({ show: true, id: id, name: 'Hubspot' });
             return;
         }
         const orgId = storedOrgId || Cookies.get('orgId');
@@ -2047,7 +2050,19 @@ export default function ProposalCreatePage() {
     }
 
     const handleDisconnectModalClose = () => {
-        setShowDisconnectModal({show: false, id: null, name: '' });
+        setShowDisconnectModal({ show: false, id: null, name: '' });
+    }
+
+    const handleDiscardDraftClose = () => {
+        setShowDiscardDraft(false);
+    }
+
+    const handleDiscardProposal = async () => {
+        try {
+            setDiscardLoading(true);
+        } catch (error) {
+            console.log('error in discarding proposal', error);
+        }
     }
 
     const handleDisconnectProposal = async () => {
@@ -2111,7 +2126,7 @@ export default function ProposalCreatePage() {
     }
 
     const getInternalClientList = async () => {
-        customfetch("clientList", () => apiGet<any>("/clients/list").then((r) => r.data)); 
+        customfetch("clientList", () => apiGet<any>("/clients/list").then((r) => r.data));
     }
 
     const getBusinessUserList = async () => {
@@ -2173,7 +2188,7 @@ export default function ProposalCreatePage() {
                         }
                     })
                 } else {
-                   let newObj = {
+                    let newObj = {
                         type: item.service_billing_type,
                         package: item?.package_name ? item?.package_name : '',
                         package_id: item?.package_id ? item?.package_id : null,
@@ -2190,11 +2205,12 @@ export default function ProposalCreatePage() {
                 }
             })
         }
-        console.log('modifiedServiceData', modifiedServiceData)
         setSelectedServiceData(modifiedServiceData);
     }
 
     const getProposalData = async (proposalId: any) => {
+        if (!proposalId) return;
+        setProposalDataLoading(true);
         await apiGet<any>(`/proposal?proposal_id=${proposalId}`).then((res) => {
             if (res.data.success) {
                 let proposalData = res.data.data;
@@ -2243,46 +2259,48 @@ export default function ProposalCreatePage() {
                     ...prevData,
                     json: proposalData?.next_lexical_content
                 }));
+                setProposalDataLoading(false);
             };
         }).catch((err) => {
+            setProposalDataLoading(false);
             console.log('error in getting proposal data', err)
         });
     }
 
     useEffect(() => {
-       const params = new URLSearchParams(searchParams.toString());
-       const newProposalId: any = params.get("proposalId");
-       setProposalId(newProposalId);
-       const step: any = params.get("step");
-       if (newProposalId && step) {
-           setCurrentStep(step);
-           setProposalStatus('Draft');
-       }
-       getProposalData(newProposalId);
+        const params = new URLSearchParams(searchParams.toString());
+        const newProposalId: any = params.get("proposalId");
+        setProposalId(newProposalId);
+        const step: any = params.get("step");
+        if (newProposalId && step) {
+            setCurrentStep(step);
+            setProposalStatus('Draft');
+        }
+        getProposalData(newProposalId);
     }, [router])
 
     useEffect(() => {
-    const handler = (event: MessageEvent) => {
-        
-        if (event.data?.type === "XERO_CONNECTED") {
-            setShowPlatformModal(false);
-            toast.push({ message: "Xero connected successfully 🎉", type: 'success'});
-            useDataStore.getState().invalidate("credentials");
-            getCredList();
-            getPlatformClientList();
-        }
-        if (event.data?.type === "HUBSPOT_CONNECTED") {
-            setShowPlatformModal(false);
-            toast.push({ message: "Hubspot connected successfully 🎉", type: 'success'});
-            useDataStore.getState().invalidate("credentials");
-            getCredList();
-            getPlatformClientList();
-        }
-    };
+        const handler = (event: MessageEvent) => {
 
-    window.addEventListener("message", handler);
-    return () => window.removeEventListener("message", handler);
-  }, []);
+            if (event.data?.type === "XERO_CONNECTED") {
+                setShowPlatformModal(false);
+                toast.push({ message: "Xero connected successfully 🎉", type: 'success' });
+                useDataStore.getState().invalidate("credentials");
+                getCredList();
+                getPlatformClientList();
+            }
+            if (event.data?.type === "HUBSPOT_CONNECTED") {
+                setShowPlatformModal(false);
+                toast.push({ message: "Hubspot connected successfully 🎉", type: 'success' });
+                useDataStore.getState().invalidate("credentials");
+                getCredList();
+                getPlatformClientList();
+            }
+        };
+
+        window.addEventListener("message", handler);
+        return () => window.removeEventListener("message", handler);
+    }, []);
 
     useEffect(() => {
         const countries = countryList.getData().map((country: any) => ({
@@ -2376,431 +2394,483 @@ export default function ProposalCreatePage() {
 
     return (
         <div className="">
-            <AddClientDrawer
-                clientData={clientData}
-                open={showAddClientDrawer}
-                setOpen={setShowAddClientDrawer}
-                clientCurrentTab={clientCurrentTab}
-                showClientMoreDetails={showClientMoreDetails}
-                setShowClientMoreDetails={setShowClientMoreDetails}
-                handleClientTabChange={handleClientTabChange}
-                handleClintDataChange={handleClintDataChange}
-                clientContactList={clientContactList}
-                handlePhoneChange={handlePhoneChange}
-                handleComPhoneChange={handleComPhoneChange}
-                handleCodeChange={handleCodeChange}
-                handleComCodeChange={handleComCodeChange}
-                handleContactChange={handleContactChange}
-                handleAddNewContact={handleAddNewContact}
-                handleConMoreDetToggle={handleConMoreDetToggle}
-                removeContact={removeContact}
-                countryOptions={countryOptions}
-                handlePostalAddress={handlePostalAddress}
-                cancelAddClient={cancelAddClient}
-                saveClient={saveClient}
-            />
-            <SaveTemplateDrawer
-                heading="Add Introduction Template"
-                open={showAddIntroTempDrawer}
-                setOpen={setShowAddIntroTempDrawer}
-                cancelTemplate={cancelIntroTemplate}
-                saveTemplate={saveIntroTemplate}
-                editorValue={introTempEditorValue?.json}
-                handleChnageTempEditor={handleIntroTempEditorChange}
-            />
-            <SaveTemplateDrawer
-                heading="Add Terms Template"
-                open={showAddTermsTempDrawer}
-                setOpen={setShowAddTermsTempDrawer}
-                cancelTemplate={cancelTermsTemplate}
-                saveTemplate={saveTermsTemplate}
-                editorValue={termsTempEditorValue?.json}
-                handleChnageTempEditor={handleTermsTempEditorChange}
-            />
-            <SaveTemplateDrawer
-                heading="Add Terms Template"
-                open={showAddNxtStpTempDrawer}
-                setOpen={setShowAddNxtStpTempDrawer}
-                cancelTemplate={cancelNxtStpTemplate}
-                saveTemplate={saveNxtStpTemplate}
-                editorValue={nxtStpTempEditorValue?.json}
-                handleChnageTempEditor={handleNxtStpTempEditorChange}
-            />
-            <SaveTemplateDrawer
-                heading="Add Email Template"
-                open={showEmailNotifiDrawer}
-                setOpen={setShowEmailNotifiDrawer}
-                cancelTemplate={cancelEmailNotifiTemplate}
-                saveTemplate={saveEmailNotifiTemplate}
-                editorValue={emailTempEditorValue?.json}
-                handleChnageTempEditor={handleEmailNotifiEditorChange}
-            />
-            <SaveTemplateDrawer
-                heading="Add Whatsapp Template"
-                open={showWtsappNotifiDrawer}
-                setOpen={setShowWtsappNotifiDrawer}
-                cancelTemplate={cancelWtsappNotifiTemplate}
-                saveTemplate={saveWtsappNotifiTemplate}
-                editorValue={wtsappTempEditorValue?.json}
-                handleChnageTempEditor={handleWtsappNotifiEditorChange}
-            />
-            <SaveTemplateDrawer
-                heading="Add SMS Template"
-                open={showSmsNotifiDrawer}
-                setOpen={setShowSmsNotifiDrawer}
-                cancelTemplate={cancelSmsNotifiTemplate}
-                saveTemplate={saveSmsNotifiTemplate}
-                editorValue={smsTempEditorValue?.json}
-                handleChnageTempEditor={handleSmsNotifiEditorChange}
-            />
-            <ImageUploadModal
-                open={currentContentType?.image?.showModal}
-                onClose={() => handleContentModalClose('image')}
-                fileData={imageContentData}
-                uploadLoading={uploadLoading?.image}
-                setFileData={setImageContentData}
-                addImageContent={addImageContent}
-            />
-            <VideoLinkModal
-                open={currentContentType?.video?.showModal}
-                onClose={() => handleContentModalClose('video')}
-                videoUrl={videoContentData}
-                setVideoUrl={setVideoContentData}
-                handleAddVideoContent={handleAddVideoContent}
-            />
-            <BrochureUploadModal
-                open={currentContentType?.brochure?.showModal}
-                onClose={() => handleContentModalClose('brochure')}
-                fileData={brochureContentData}
-                uploadLoading={uploadLoading?.brochure}
-                setFileData={setBrochureContentData}
-                addBrochureContent={addBrochureContent}
-            />
-
-            <Dialog open={showDisconnectModal?.show} onOpenChange={handleDisconnectModalClose}>
-                <DialogTitle></DialogTitle>
-                <DialogContent isClosable={false} className="w-[300px] p-0">
-                    <div className="flex flex-col items-center gap-2 p-4">
-                        <div className="bg-[#FDEDF0] p-2 rounded-[10px]">
-                            <Trash2 color="#F44336" size={16} />
-                        </div>
-                        <Label className="text-[15px]">Disconnect App?</Label>
-                        <span className="text-[#525866] text-[13px] text-center">{`Are you sure you want to disconnect ${showDisconnectModal?.name} app?`}</span>
-                    </div>
-                    <DialogFooter className="border-t border-[#E2E4E9] py-4 px-5 flex justify-end">
-                        <Button
-                            disabled={disconnectLoading}
-                            onClick={handleDisconnectModalClose}
-                            variant="secondaryoutline"
-                            size='sm'
-                        >
-                            Cancel
-                        </Button>
-                        <Button
-                            disabled={disconnectLoading}
-                            onClick={handleDisconnectProposal}
-                            variant="danger"
-                            size='sm'
-                        >
-                            {disconnectLoading ? 'Disconnecting...' : 'Disconnect'}
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
-
-            <Dialog open={showServiceListModal} onOpenChange={handleServiceClose}>
-                <DialogContent className="w-[500px] p-0">
-                    <DialogHeader className="border-b border-[#E2E4E9] py-4 px-5 flex flex-col gap-4">
-                        <DialogTitle className="text-[15px] font-[500]">Select Services</DialogTitle>
-                        <div className="relative">
-                            <Search color="#868C98" size={18} className="absolute left-2 top-1/2 -translate-y-1/2" />
-                            <Input
-                                type="text"
-                                placeholder="Search services..."
-                                className="w-full ps-8"
-                            />
-                        </div>
-                    </DialogHeader>
-                    <div className="flex flex-col gap-3 px-3 max-h-[35vh] overflow-y-auto">
-                        {servicesList.map((service: any, index: any) => (
-                            <span
-                                key={`${index}_${service.service_name}`}
-                                className="px-4 py-2 cursor-pointer hover:bg-[#f1f5f9] rounded-md"
-                                onClick={() => handleSelectService(service)}
-                            >
-                                {service.service_name}
-                            </span>
-                        ))}
-                    </div>
-                    <DialogFooter className="border-t border-[#E2E4E9] p-3">
-                        <Button
-                            variant="secondaryoutline"
-                            className="w-full flex items-center justify-center gap-2"
-                        >
-                            <Plus size={14} />
-                            Add Services
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
-
-            <Dialog open={showPackageListModal} onOpenChange={setShowPackageListModal}>
-                <DialogContent className="w-[500px] p-0">
-                    <DialogHeader className="border-b border-[#E2E4E9] py-4 px-5 flex flex-col gap-4">
-                        <DialogTitle className="text-[15px] font-[500]">Select Packages</DialogTitle>
-                        <div className="relative">
-                            <Search color="#868C98" size={18} className="absolute left-2 top-1/2 -translate-y-1/2" />
-                            <Input
-                                type="text"
-                                placeholder="Search packages..."
-                                className="w-full ps-8"
-                            />
-                        </div>
-                    </DialogHeader>
-                    <div className="flex flex-col gap-3 px-3 mb-4 max-h-[35vh] overflow-y-auto">
-                        {packagesList.map((pack: any, index: any) => (
-                            <span
-                                key={`${index}_${pack.name}`}
-                                className="px-4 py-2 cursor-pointer hover:bg-[#f1f5f9] rounded-md flex items-center gap-2"
-                            >
-                                <Checkbox
-                                    onCheckedChange={(checked) => handleSelectPack(checked, pack)}
-                                    id={`${index}_${pack.name}`}
-                                />
-                                <Label className="cursor-pointer text-[13px] text-[#525866]" htmlFor={`${index}_${pack.name}`}>{pack.name}</Label>
-                                <span className="text-[#868C98] font-[350] text-[12px]">{pack.services?.length} Services</span>
-                            </span>
-                        ))}
-                    </div>
-                    <DialogFooter className="border-t border-[#E2E4E9] p-3">
-                        <Button
-                            variant="secondaryoutline"
-                            className="flex items-center justify-center gap-2"
-                            onClick={() => cancelPackageSelection()}
-                        >
-                            Cancel
-                        </Button>
-                        <Button
-                            variant="primary"
-                            className="flex items-center justify-center gap-2"
-                            onClick={() => handlePackageSelection()}
-                        >
-                            Select
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
-
-            <Dialog open={showPackageCreateModal} onOpenChange={setShowPackageCreateModal}>
-                <DialogContent isClosable={false} className="w-[400px] p-0">
-                    <DialogHeader className="pt-5 px-5">
-                        <DialogTitle className="text-[15px] font-[500]">{isPackageEdit ? 'Edit' : 'Add'} Package</DialogTitle>
-                    </DialogHeader>
-                    <div className="flex flex-col gap-3 px-6 pb-4">
-                        <LabelInput
-                            onChange={(e) => handlePackageChange(e.target.value)}
-                            value={currentPackageName}
-                            id="package_name"
-                            placeholder="Enter package name"
-                            inputLabel="Package Name"
-                            inputClassName={`w-full ${packageError.showError ? 'border-[#DF1C41]' : ''}`}
-                            fieldClassName=""
-                            labelClassName="text-[13px]"
-                        />
-                        {packageError.showError && (
-                            <span className="text-[#DF1C41] text-[12px]">{packageError.message}</span>
-                        )}
-                    </div>
-                    <DialogFooter className="border-t border-[#E2E4E9] p-3">
-                        <Button
-                            variant="secondaryoutline"
-                            className="w-full flex items-center justify-center gap-2"
-                            onClick={() => handleCancelPackageCreate()}
-                        >
-                            Cancel
-                        </Button>
-                        <Button
-                            variant="primary"
-                            className="w-full flex items-center justify-center gap-2"
-                            onClick={() => handleSavePackage()}
-                        >
-                            Add
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
-
-            <Dialog open={showServiceTypeModal} onOpenChange={setShowServiceTypeModal}>
-                <DialogContent isClosable={false} className="w-[750px] p-0">
-                    <DialogHeader className="py-4 px-5 flex items-center">
-                        <DialogTitle className="text-[15px] font-[500]">What type of service?</DialogTitle>
-                    </DialogHeader>
-                    <div className="flex items-center justify-center gap-3 p-4">
-                        <div onClick={() => selectSeriveType('recurring')} className="cursor-pointer flex flex-col justify-around items-start gap-2 border border-[#E2E4E9] p-5 rounded-[10px] w-[16rem] h-[11.3rem] duration-200 hover:bg-[#F6F8FA] hover:scale-[1.02] hover:border-[#C2D6FF] hover:shadow-[0px_4px_20px_rgba(55,93,251,0.2)]">
-                            <div className="bg-[#EBF1FF] p-3 rounded-[8px]">
-                                <img
-                                    src="/assets/components/recurring.svg"
-                                    alt="Recurring Logo"
-                                    className="w-5"
-                                />
-                            </div>
-                            <div className="flex flex-col gap-2">
-                                <span className="font-[450] text-[15px]">Recurring</span>
-                                <span className="text-[#525866]">Billed on a regular schedule</span>
-                            </div>
-                        </div>
-                        <div onClick={() => selectSeriveType('one_off')} className="cursor-pointer flex flex-col justify-around items-start gap-2 border border-[#E2E4E9] p-5 rounded-[10px] w-[16rem] h-[11.3rem] duration-200 hover:bg-[#F6F8FA] hover:scale-[1.02] hover:border-[#C2D6FF] hover:shadow-[0px_4px_20px_rgba(55,93,251,0.2)]">
-                            <div className="bg-[#EBF1FF] p-3 rounded-[8px]">
-                                <img
-                                    src="/assets/components/one-off.svg"
-                                    alt="One Off Logo"
-                                    className="w-5"
-                                />
-                            </div>
-                            <div className="flex flex-col gap-2">
-                                <span className="font-[450] text-[15px]">One Off</span>
-                                <span className="text-[#525866]">A single service billed once only.</span>
-                            </div>
-                        </div>
-                        <div onClick={() => selectSeriveType('deposit')} className="cursor-pointer flex flex-col justify-around items-start gap-2 border border-[#E2E4E9] p-5 rounded-[10px] w-[16rem] h-[11.3rem] duration-200 hover:bg-[#F6F8FA] hover:scale-[1.02] hover:border-[#C2D6FF] hover:shadow-[0px_4px_20px_rgba(55,93,251,0.2)]">
-                            <div className="bg-[#EBF1FF] p-3 rounded-[8px]">
-                                <img
-                                    src="/assets/components/deposit.svg"
-                                    alt="Deposit Logo"
-                                    className="w-5"
-                                />
-                            </div>
-                            <div className="flex flex-col gap-2">
-                                <span className="font-[450] text-[15px]">Deposit</span>
-                                <span className="text-[#525866]">An upfront amount paid before the work begins.</span>
-                            </div>
-                        </div>
-                    </div>
-                    <DialogDescription>
-                    </DialogDescription>
-                </DialogContent>
-            </Dialog>
-
-            <Dialog open={showPlatformModal} onOpenChange={setShowPlatformModal}>
-                <DialogContent className="w-[600px] p-0">
-                    <DialogHeader className="border-b border-[#E2E4E9] py-4 px-5 flex flex-col gap-1">
-                        <DialogTitle>Choose a platform to import your clients</DialogTitle>
-                        <DialogDescription>Import clients from your connected apps to save time and reduce manual data entry. Client names, emails, and contacts will be synced to your proposals and client list.</DialogDescription>
-                    </DialogHeader>
-                    <div className="flex items-center justify-center gap-3 p-4">
-                        <div
-                            onClick={handleXeroConnection}
-                            className="cursor-pointer flex flex-col justify-center items-center gap-2 border border-[#E2E4E9] p-4 rounded-[10px] w-[10rem] h-[10rem] duration-200 hover:scale-[1.02] hover:border-[#375DFB] hover:shadow-[0px_4px_20px_rgba(55,93,251,0.2)]"
-                        >
-                            <img
-                                src="/assets/login/xero.svg"
-                                alt="Xero Logo"
-                                className="w-10"
-                            />
-                            <span className="font-[500]">Xero</span>
-                            {credEntry?.data?.data?.some((item: any) => item.integration_type?.toLowerCase() === 'xero') && <span className="bg-[#EFFEFA] border border-[#C6EDE5] rounded-[99px] text-[#287F6E] text-[12px] py-1 px-3">Connected</span>}
-                        </div>
-                        <div
-                            onClick={handleHubspotConnection}
-                            className="flex flex-col justify-center items-center gap-2 border border-[#E2E4E9] p-4 rounded-[10px] w-[10rem] h-[10rem] duration-200 hover:scale-[1.02] hover:border-[#375DFB] hover:shadow-[0px_4px_20px_rgba(55,93,251,0.2)]"
-                        >
-                            <img
-                                src="/assets/login/hubspot.png"
-                                alt="Hubspot Logo"
-                                className="w-10"
-                            />
-                            <span className="font-[500]">HubSpot</span>
-                            {credEntry?.data?.data?.some((item: any) => item.integration_type?.toLowerCase() === 'hubspot') && <span className="bg-[#EFFEFA] border border-[#C6EDE5] rounded-[99px] text-[#287F6E] text-[12px] py-1 px-3">Connected</span>}
-                        </div>
-                    </div>
-                    <DialogDescription>
-                    </DialogDescription>
-                </DialogContent>
-            </Dialog>
-            <div className="py-4 px-6 flex justify-between items-center w-full border-b border-[#E2E4E9]">
-                <div className="flex gap-4 items-center">
-                    <h1 className="font-[500] text-[15px]">New Proposal</h1>
-                    <div className="relative">
-                        <Input
-                            type="text"
-                            placeholder="Proposal Name"
-                            value={generalData.proposal_name}
-                            onChange={(e) => handleGeneralDataChange(e.target.value, 'proposal_name')}
-                            className="pe-[2.6rem] rounded-[10px] w-[25rem] focus-visible:border-ring focus-visible:border-[#4D4DFF] focus-visible:shadow-[0px_0px_0px_4px_#4D4DFF33]"
-                        />
-                        <PenLine size={14} className="absolute top-4 right-3" />
-                    </div>
+            {proposalDataLoading && (
+                <div className="absolute left-[58%] top-[55%] flex items-center justify-center">
+                    <Loader2 className="animate-spin mr-2" size={40} color="#4D4DFF" />
                 </div>
-                <div className="flex items-center gap-4">
-                    <span className={`${getStatusClass()} flex items-center`}><Dot size={30} /> {proposalStatus}</span>
-                    <Select>
-                        <SelectTrigger className="w-[200px] h-[40px] rounded-[10px] data-[state=open]:shadow-[0px_0px_0px_4px_#4D4DFF33] data-[state=open]:border-[#4D4DFF]">
-                            <SelectValue placeholder="Use Template" />
-                        </SelectTrigger>
-                        <SelectContent className="border-[#E2E4E9] rounded-[16px]">
-                            <SelectGroup className="list">
-                                {/* <SelectItem className="h-10" value="est">Eastern Standard Time (EST)</SelectItem> */}
-                                <SelectItem className="h-10 flex items-center justify-center px-2 w-full" disabled value="none">No Template</SelectItem>
-                            </SelectGroup>
-                        </SelectContent>
-                    </Select>
-                    <Button
-                        variant='secondaryoutline'
-                        className="flex gap-2 items-center"
-                    >
-                        <Eye size={14} />
-                        Preview
-                    </Button>
-                    <Button
-                        variant='secondaryoutline'
-                    >
-                        <Trash2 size={14} />
-                    </Button>
-                    <Button
-                        variant='outline'
-                        className="flex gap-2 items-center"
-                    >
-                        <Save size={14} />
-                        Save as Draft
-                    </Button>
-                </div>
-            </div>
-            <div className="flex gap-3 justify-between py-4 px-6 shadow-[0px_16px_32px_-12px_#585C5F1A]">
-                <div className="flex items-center gap-2 ms-[4rem]">
-                    {stepOrder.map((step, idx) => (
-                        <div
-                            key={step}
-                            className={`flex gap-2 items-center ${currentStep === step
-                                ? "font-semibold text-black"
-                                : "text-gray-400"
-                                }`}
-                        >
-                            <div
-                                className={`w-[20px] h-[20px] rounded-full border-2 flex items-center justify-center text-[10px] ${currentStep == step
-                                    ? "border-blue-600 bg-blue-600 text-white"
-                                    : isCompletedStep(step)
-                                        ? "border-[#38C793] bg-[#38C793] text-white"
-                                        : "border-gray-300"
-                                    }`}
+            )}
+            <div className={`${proposalDataLoading ? 'opacity-50 pointer-events-none' : ''}`}>
+                <AddClientDrawer
+                    clientData={clientData}
+                    open={showAddClientDrawer}
+                    setOpen={setShowAddClientDrawer}
+                    clientCurrentTab={clientCurrentTab}
+                    showClientMoreDetails={showClientMoreDetails}
+                    setShowClientMoreDetails={setShowClientMoreDetails}
+                    handleClientTabChange={handleClientTabChange}
+                    handleClintDataChange={handleClintDataChange}
+                    clientContactList={clientContactList}
+                    handlePhoneChange={handlePhoneChange}
+                    handleComPhoneChange={handleComPhoneChange}
+                    handleCodeChange={handleCodeChange}
+                    handleComCodeChange={handleComCodeChange}
+                    handleContactChange={handleContactChange}
+                    handleAddNewContact={handleAddNewContact}
+                    handleConMoreDetToggle={handleConMoreDetToggle}
+                    removeContact={removeContact}
+                    countryOptions={countryOptions}
+                    handlePostalAddress={handlePostalAddress}
+                    cancelAddClient={cancelAddClient}
+                    saveClient={saveClient}
+                />
+                <SaveTemplateDrawer
+                    heading="Add Introduction Template"
+                    open={showAddIntroTempDrawer}
+                    setOpen={setShowAddIntroTempDrawer}
+                    cancelTemplate={cancelIntroTemplate}
+                    saveTemplate={saveIntroTemplate}
+                    editorValue={introTempEditorValue?.json}
+                    handleChnageTempEditor={handleIntroTempEditorChange}
+                />
+                <SaveTemplateDrawer
+                    heading="Add Terms Template"
+                    open={showAddTermsTempDrawer}
+                    setOpen={setShowAddTermsTempDrawer}
+                    cancelTemplate={cancelTermsTemplate}
+                    saveTemplate={saveTermsTemplate}
+                    editorValue={termsTempEditorValue?.json}
+                    handleChnageTempEditor={handleTermsTempEditorChange}
+                />
+                <SaveTemplateDrawer
+                    heading="Add Terms Template"
+                    open={showAddNxtStpTempDrawer}
+                    setOpen={setShowAddNxtStpTempDrawer}
+                    cancelTemplate={cancelNxtStpTemplate}
+                    saveTemplate={saveNxtStpTemplate}
+                    editorValue={nxtStpTempEditorValue?.json}
+                    handleChnageTempEditor={handleNxtStpTempEditorChange}
+                />
+                <SaveTemplateDrawer
+                    heading="Add Email Template"
+                    open={showEmailNotifiDrawer}
+                    setOpen={setShowEmailNotifiDrawer}
+                    cancelTemplate={cancelEmailNotifiTemplate}
+                    saveTemplate={saveEmailNotifiTemplate}
+                    editorValue={emailTempEditorValue?.json}
+                    handleChnageTempEditor={handleEmailNotifiEditorChange}
+                />
+                <SaveTemplateDrawer
+                    heading="Add Whatsapp Template"
+                    open={showWtsappNotifiDrawer}
+                    setOpen={setShowWtsappNotifiDrawer}
+                    cancelTemplate={cancelWtsappNotifiTemplate}
+                    saveTemplate={saveWtsappNotifiTemplate}
+                    editorValue={wtsappTempEditorValue?.json}
+                    handleChnageTempEditor={handleWtsappNotifiEditorChange}
+                />
+                <SaveTemplateDrawer
+                    heading="Add SMS Template"
+                    open={showSmsNotifiDrawer}
+                    setOpen={setShowSmsNotifiDrawer}
+                    cancelTemplate={cancelSmsNotifiTemplate}
+                    saveTemplate={saveSmsNotifiTemplate}
+                    editorValue={smsTempEditorValue?.json}
+                    handleChnageTempEditor={handleSmsNotifiEditorChange}
+                />
+                <ImageUploadModal
+                    open={currentContentType?.image?.showModal}
+                    onClose={() => handleContentModalClose('image')}
+                    fileData={imageContentData}
+                    uploadLoading={uploadLoading?.image}
+                    setFileData={setImageContentData}
+                    addImageContent={addImageContent}
+                />
+                <VideoLinkModal
+                    open={currentContentType?.video?.showModal}
+                    onClose={() => handleContentModalClose('video')}
+                    videoUrl={videoContentData}
+                    setVideoUrl={setVideoContentData}
+                    handleAddVideoContent={handleAddVideoContent}
+                />
+                <BrochureUploadModal
+                    open={currentContentType?.brochure?.showModal}
+                    onClose={() => handleContentModalClose('brochure')}
+                    fileData={brochureContentData}
+                    uploadLoading={uploadLoading?.brochure}
+                    setFileData={setBrochureContentData}
+                    addBrochureContent={addBrochureContent}
+                />
+
+                <Dialog open={showDiscardDraft} onOpenChange={handleDiscardDraftClose}>
+                    <DialogTitle></DialogTitle>
+                    <DialogContent isClosable={false} className="w-[300px] p-0">
+                        <div className="flex flex-col items-center gap-2 p-4">
+                            <div className="bg-[#FDEDF0] p-2 rounded-[10px]">
+                                <Trash2 color="#F44336" size={16} />
+                            </div>
+                            <Label className="text-[15px]">Discard Draft?</Label>
+                            <span className="text-[#525866] text-[13px] text-center">Are you sure you want to discard this proposal draft?  This action cannot be undone.</span>
+                        </div>
+                        <DialogFooter className="border-t border-[#E2E4E9] py-4 px-5 flex justify-end">
+                            <Button
+                                disabled={discardLoading}
+                                onClick={handleDiscardDraftClose}
+                                variant="secondaryoutline"
+                                size='sm'
                             >
-                                {idx + 1}
+                                Cancel
+                            </Button>
+                            <Button
+                                disabled={discardLoading}
+                                onClick={handleDiscardProposal}
+                                variant="danger"
+                                size='sm'
+                            >
+                                {discardLoading ? 'Discarding...' : 'Discard Draft'}
+                            </Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
+
+                <Dialog open={showDisconnectModal?.show} onOpenChange={handleDisconnectModalClose}>
+                    <DialogTitle></DialogTitle>
+                    <DialogContent isClosable={false} className="w-[300px] p-0">
+                        <div className="flex flex-col items-center gap-2 p-4">
+                            <div className="bg-[#FDEDF0] p-2 rounded-[10px]">
+                                <Trash2 color="#F44336" size={16} />
                             </div>
-                            <div className="">
-                                <span className="text-[12px] text-nowrap">{(step)}</span>
+                            <Label className="text-[15px]">Disconnect App?</Label>
+                            <span className="text-[#525866] text-[13px] text-center">{`Are you sure you want to disconnect ${showDisconnectModal?.name} app?`}</span>
+                        </div>
+                        <DialogFooter className="border-t border-[#E2E4E9] py-4 px-5 flex justify-end">
+                            <Button
+                                disabled={disconnectLoading}
+                                onClick={handleDisconnectModalClose}
+                                variant="secondaryoutline"
+                                size='sm'
+                            >
+                                Cancel
+                            </Button>
+                            <Button
+                                disabled={disconnectLoading}
+                                onClick={handleDisconnectProposal}
+                                variant="danger"
+                                size='sm'
+                            >
+                                {disconnectLoading ? 'Disconnecting...' : 'Disconnect'}
+                            </Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
+
+                <Dialog open={showServiceListModal} onOpenChange={handleServiceClose}>
+                    <DialogContent className="w-[500px] p-0">
+                        <DialogHeader className="border-b border-[#E2E4E9] py-4 px-5 flex flex-col gap-4">
+                            <DialogTitle className="text-[15px] font-[500]">Select Services</DialogTitle>
+                            <div className="relative">
+                                <Search color="#868C98" size={18} className="absolute left-2 top-1/2 -translate-y-1/2" />
+                                <Input
+                                    type="text"
+                                    placeholder="Search services..."
+                                    className="w-full ps-8"
+                                />
                             </div>
-                            {idx < stepOrder.length - 1 && (
-                                <div className="ml-1">
-                                    <ChevronRight size={18} className="text-gray-300" />
-                                </div>
+                        </DialogHeader>
+                        <div className="flex flex-col gap-3 px-3 max-h-[35vh] overflow-y-auto">
+                            {servicesList.map((service: any, index: any) => (
+                                <span
+                                    key={`${index}_${service.service_name}`}
+                                    className="px-4 py-2 cursor-pointer hover:bg-[#f1f5f9] rounded-md"
+                                    onClick={() => handleSelectService(service)}
+                                >
+                                    {service.service_name}
+                                </span>
+                            ))}
+                        </div>
+                        <DialogFooter className="border-t border-[#E2E4E9] p-3">
+                            <Button
+                                variant="secondaryoutline"
+                                className="w-full flex items-center justify-center gap-2"
+                            >
+                                <Plus size={14} />
+                                Add Services
+                            </Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
+
+                <Dialog open={showPackageListModal} onOpenChange={setShowPackageListModal}>
+                    <DialogContent className="w-[500px] p-0">
+                        <DialogHeader className="border-b border-[#E2E4E9] py-4 px-5 flex flex-col gap-4">
+                            <DialogTitle className="text-[15px] font-[500]">Select Packages</DialogTitle>
+                            <div className="relative">
+                                <Search color="#868C98" size={18} className="absolute left-2 top-1/2 -translate-y-1/2" />
+                                <Input
+                                    type="text"
+                                    placeholder="Search packages..."
+                                    className="w-full ps-8"
+                                />
+                            </div>
+                        </DialogHeader>
+                        <div className="flex flex-col gap-3 px-3 mb-4 max-h-[35vh] overflow-y-auto">
+                            {packagesList.map((pack: any, index: any) => (
+                                <span
+                                    key={`${index}_${pack.name}`}
+                                    className="px-4 py-2 cursor-pointer hover:bg-[#f1f5f9] rounded-md flex items-center gap-2"
+                                >
+                                    <Checkbox
+                                        onCheckedChange={(checked) => handleSelectPack(checked, pack)}
+                                        id={`${index}_${pack.name}`}
+                                    />
+                                    <Label className="cursor-pointer text-[13px] text-[#525866]" htmlFor={`${index}_${pack.name}`}>{pack.name}</Label>
+                                    <span className="text-[#868C98] font-[350] text-[12px]">{pack.services?.length} Services</span>
+                                </span>
+                            ))}
+                        </div>
+                        <DialogFooter className="border-t border-[#E2E4E9] p-3">
+                            <Button
+                                variant="secondaryoutline"
+                                className="flex items-center justify-center gap-2"
+                                onClick={() => cancelPackageSelection()}
+                            >
+                                Cancel
+                            </Button>
+                            <Button
+                                variant="primary"
+                                className="flex items-center justify-center gap-2"
+                                onClick={() => handlePackageSelection()}
+                            >
+                                Select
+                            </Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
+
+                <Dialog open={showPackageCreateModal} onOpenChange={setShowPackageCreateModal}>
+                    <DialogContent isClosable={false} className="w-[400px] p-0">
+                        <DialogHeader className="pt-5 px-5">
+                            <DialogTitle className="text-[15px] font-[500]">{isPackageEdit ? 'Edit' : 'Add'} Package</DialogTitle>
+                        </DialogHeader>
+                        <div className="flex flex-col gap-3 px-6 pb-4">
+                            <LabelInput
+                                onChange={(e) => handlePackageChange(e.target.value)}
+                                value={currentPackageName}
+                                id="package_name"
+                                placeholder="Enter package name"
+                                inputLabel="Package Name"
+                                inputClassName={`w-full ${packageError.showError ? 'border-[#DF1C41]' : ''}`}
+                                fieldClassName=""
+                                labelClassName="text-[13px]"
+                            />
+                            {packageError.showError && (
+                                <span className="text-[#DF1C41] text-[12px]">{packageError.message}</span>
                             )}
                         </div>
-                    ))}
-                </div>
-                <div className="flex items-center gap-2">
-                    {currentStep != "General" && 
+                        <DialogFooter className="border-t border-[#E2E4E9] p-3">
+                            <Button
+                                variant="secondaryoutline"
+                                className="w-full flex items-center justify-center gap-2"
+                                onClick={() => handleCancelPackageCreate()}
+                            >
+                                Cancel
+                            </Button>
+                            <Button
+                                variant="primary"
+                                className="w-full flex items-center justify-center gap-2"
+                                onClick={() => handleSavePackage()}
+                            >
+                                Add
+                            </Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
+
+                <Dialog open={showServiceTypeModal} onOpenChange={setShowServiceTypeModal}>
+                    <DialogContent isClosable={false} className="w-[750px] p-0">
+                        <DialogHeader className="py-4 px-5 flex items-center">
+                            <DialogTitle className="text-[15px] font-[500]">What type of service?</DialogTitle>
+                        </DialogHeader>
+                        <div className="flex items-center justify-center gap-3 p-4">
+                            <div onClick={() => selectSeriveType('recurring')} className="cursor-pointer flex flex-col justify-around items-start gap-2 border border-[#E2E4E9] p-5 rounded-[10px] w-[16rem] h-[11.3rem] duration-200 hover:bg-[#F6F8FA] hover:scale-[1.02] hover:border-[#C2D6FF] hover:shadow-[0px_4px_20px_rgba(55,93,251,0.2)]">
+                                <div className="bg-[#EBF1FF] p-3 rounded-[8px]">
+                                    <img
+                                        src="/assets/components/recurring.svg"
+                                        alt="Recurring Logo"
+                                        className="w-5"
+                                    />
+                                </div>
+                                <div className="flex flex-col gap-2">
+                                    <span className="font-[450] text-[15px]">Recurring</span>
+                                    <span className="text-[#525866]">Billed on a regular schedule</span>
+                                </div>
+                            </div>
+                            <div onClick={() => selectSeriveType('one_off')} className="cursor-pointer flex flex-col justify-around items-start gap-2 border border-[#E2E4E9] p-5 rounded-[10px] w-[16rem] h-[11.3rem] duration-200 hover:bg-[#F6F8FA] hover:scale-[1.02] hover:border-[#C2D6FF] hover:shadow-[0px_4px_20px_rgba(55,93,251,0.2)]">
+                                <div className="bg-[#EBF1FF] p-3 rounded-[8px]">
+                                    <img
+                                        src="/assets/components/one-off.svg"
+                                        alt="One Off Logo"
+                                        className="w-5"
+                                    />
+                                </div>
+                                <div className="flex flex-col gap-2">
+                                    <span className="font-[450] text-[15px]">One Off</span>
+                                    <span className="text-[#525866]">A single service billed once only.</span>
+                                </div>
+                            </div>
+                            <div onClick={() => selectSeriveType('deposit')} className="cursor-pointer flex flex-col justify-around items-start gap-2 border border-[#E2E4E9] p-5 rounded-[10px] w-[16rem] h-[11.3rem] duration-200 hover:bg-[#F6F8FA] hover:scale-[1.02] hover:border-[#C2D6FF] hover:shadow-[0px_4px_20px_rgba(55,93,251,0.2)]">
+                                <div className="bg-[#EBF1FF] p-3 rounded-[8px]">
+                                    <img
+                                        src="/assets/components/deposit.svg"
+                                        alt="Deposit Logo"
+                                        className="w-5"
+                                    />
+                                </div>
+                                <div className="flex flex-col gap-2">
+                                    <span className="font-[450] text-[15px]">Deposit</span>
+                                    <span className="text-[#525866]">An upfront amount paid before the work begins.</span>
+                                </div>
+                            </div>
+                        </div>
+                        <DialogDescription>
+                        </DialogDescription>
+                    </DialogContent>
+                </Dialog>
+
+                <Dialog open={showPlatformModal} onOpenChange={setShowPlatformModal}>
+                    <DialogContent className="w-[600px] p-0">
+                        <DialogHeader className="border-b border-[#E2E4E9] py-4 px-5 flex flex-col gap-1">
+                            <DialogTitle>Choose a platform to import your clients</DialogTitle>
+                            <DialogDescription>Import clients from your connected apps to save time and reduce manual data entry. Client names, emails, and contacts will be synced to your proposals and client list.</DialogDescription>
+                        </DialogHeader>
+                        <div className="flex items-center justify-center gap-3 p-4">
+                            <div
+                                onClick={handleXeroConnection}
+                                className="cursor-pointer flex flex-col justify-center items-center gap-2 border border-[#E2E4E9] p-4 rounded-[10px] w-[10rem] h-[10rem] duration-200 hover:scale-[1.02] hover:border-[#375DFB] hover:shadow-[0px_4px_20px_rgba(55,93,251,0.2)]"
+                            >
+                                <img
+                                    src="/assets/login/xero.svg"
+                                    alt="Xero Logo"
+                                    className="w-10"
+                                />
+                                <span className="font-[500]">Xero</span>
+                                {credEntry?.data?.data?.some((item: any) => item.integration_type?.toLowerCase() === 'xero') && <span className="bg-[#EFFEFA] border border-[#C6EDE5] rounded-[99px] text-[#287F6E] text-[12px] py-1 px-3">Connected</span>}
+                            </div>
+                            <div
+                                onClick={handleHubspotConnection}
+                                className="flex flex-col justify-center items-center gap-2 border border-[#E2E4E9] p-4 rounded-[10px] w-[10rem] h-[10rem] duration-200 hover:scale-[1.02] hover:border-[#375DFB] hover:shadow-[0px_4px_20px_rgba(55,93,251,0.2)]"
+                            >
+                                <img
+                                    src="/assets/login/hubspot.png"
+                                    alt="Hubspot Logo"
+                                    className="w-10"
+                                />
+                                <span className="font-[500]">HubSpot</span>
+                                {credEntry?.data?.data?.some((item: any) => item.integration_type?.toLowerCase() === 'hubspot') && <span className="bg-[#EFFEFA] border border-[#C6EDE5] rounded-[99px] text-[#287F6E] text-[12px] py-1 px-3">Connected</span>}
+                            </div>
+                        </div>
+                        <DialogDescription>
+                        </DialogDescription>
+                    </DialogContent>
+                </Dialog>
+                <div className="py-4 px-6 flex justify-between items-center w-full border-b border-[#E2E4E9]">
+                    <div className="flex gap-4 items-center">
+                        <h1 className="font-[500] text-[15px]">{proposalId ? 'Edit' : 'New'} Proposal</h1>
+                        <div className="relative">
+                            <Input
+                                type="text"
+                                placeholder="Proposal Name"
+                                value={generalData.proposal_name}
+                                onChange={(e) => handleGeneralDataChange(e.target.value, 'proposal_name')}
+                                className="pe-[2.6rem] rounded-[10px] w-[25rem] focus-visible:border-ring focus-visible:border-[#4D4DFF] focus-visible:shadow-[0px_0px_0px_4px_#4D4DFF33]"
+                            />
+                            <PenLine size={14} className="absolute top-4 right-3" />
+                        </div>
+                    </div>
+                    <div className="flex items-center gap-4">
+                        <span className={`${getStatusClass()} flex items-center`}><Dot size={30} /> {proposalStatus}</span>
+                        <Select>
+                            <SelectTrigger className="w-[200px] h-[40px] rounded-[10px] data-[state=open]:shadow-[0px_0px_0px_4px_#4D4DFF33] data-[state=open]:border-[#4D4DFF]">
+                                <SelectValue placeholder="Use Template" />
+                            </SelectTrigger>
+                            <SelectContent className="border-[#E2E4E9] rounded-[16px]">
+                                <SelectGroup className="list">
+                                    {/* <SelectItem className="h-10" value="est">Eastern Standard Time (EST)</SelectItem> */}
+                                    <SelectItem className="h-10 flex items-center justify-center px-2 w-full" disabled value="none">No Template</SelectItem>
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
                         <Button
-                            variant='secondary'
-                            onClick={() => handlePrevStep()}
+                            variant='secondaryoutline'
+                            className="flex gap-2 items-center"
+                        >
+                            <Eye size={14} />
+                            Preview
+                        </Button>
+                        <Button
+                            variant='secondaryoutline'
+                        >
+                            <Trash2 size={14} />
+                        </Button>
+                        <Button
+                            variant='outline'
+                            className="flex gap-2 items-center"
+                        >
+                            <Save size={14} />
+                            Save as Draft
+                        </Button>
+                    </div>
+                </div>
+                <div className="flex gap-3 justify-between py-4 px-6 shadow-[0px_16px_32px_-12px_#585C5F1A]">
+                    <div className="flex items-center gap-2 ms-[4rem]">
+                        {stepOrder.map((step, idx) => (
+                            <div
+                                key={step}
+                                className={`flex gap-2 items-center ${currentStep === step
+                                    ? "font-semibold text-black"
+                                    : "text-gray-400"
+                                    }`}
+                            >
+                                <div
+                                    className={`w-[20px] h-[20px] rounded-full border-2 flex items-center justify-center text-[10px] ${currentStep == step
+                                        ? "border-blue-600 bg-blue-600 text-white"
+                                        : isCompletedStep(step)
+                                            ? "border-[#38C793] bg-[#38C793] text-white"
+                                            : "border-gray-300"
+                                        }`}
+                                >
+                                    {idx + 1}
+                                </div>
+                                <div className="">
+                                    <span className="text-[12px] text-nowrap">{(step)}</span>
+                                </div>
+                                {idx < stepOrder.length - 1 && (
+                                    <div className="ml-1">
+                                        <ChevronRight size={18} className="text-gray-300" />
+                                    </div>
+                                )}
+                            </div>
+                        ))}
+                    </div>
+                    <div className="flex items-center gap-2">
+                        {currentStep != "General" &&
+                            <Button
+                                variant='secondary'
+                                onClick={() => handlePrevStep()}
+                                disabled={
+                                    proposalCreateLoading ||
+                                    introSaveLoading ||
+                                    serviceDataLoading ||
+                                    additionalDocLoading ||
+                                    termsDataLoading ||
+                                    nextStepLoading ||
+                                    notificationLoading ||
+                                    sendProposalLoading
+                                }
+                            >
+                                <ChevronLeft size={14} />
+                            </Button>
+                        }
+                        <Button
                             disabled={
                                 proposalCreateLoading ||
                                 introSaveLoading ||
@@ -2811,183 +2881,169 @@ export default function ProposalCreatePage() {
                                 notificationLoading ||
                                 sendProposalLoading
                             }
+                            variant="primary"
+                            className="flex items-center gap-2"
+                            onClick={() => handleNextStep()}
                         >
-                            <ChevronLeft size={14} />
+                            {(
+                                proposalCreateLoading ||
+                                introSaveLoading ||
+                                serviceDataLoading ||
+                                additionalDocLoading ||
+                                termsDataLoading ||
+                                nextStepLoading ||
+                                notificationLoading ||
+                                sendProposalLoading
+                            ) && <Loader2 className="animate-spin" size={14} />}
+                            {currentStep == 'Notification' ? 'Send Proposal' : 'Next'}
+                            {currentStep != 'Notification' && <ChevronRight size={14} />}
                         </Button>
-                    }
-                    <Button
-                        disabled={
-                            proposalCreateLoading ||
-                            introSaveLoading ||
-                            serviceDataLoading ||
-                            additionalDocLoading ||
-                            termsDataLoading ||
-                            nextStepLoading ||
-                            notificationLoading ||
-                            sendProposalLoading
-                        }
-                        variant="primary"
-                        className="flex items-center gap-2"
-                        onClick={() => handleNextStep()}
-                    >
-                        {(
-                            proposalCreateLoading ||
-                            introSaveLoading ||
-                            serviceDataLoading ||
-                            additionalDocLoading ||
-                            termsDataLoading ||
-                            nextStepLoading ||
-                            notificationLoading ||
-                            sendProposalLoading
-                        ) && <Loader2 className="animate-spin" size={14} />}
-                        {currentStep == 'Notification' ? 'Send Proposal' : 'Next'}
-                        {currentStep != 'Notification' && <ChevronRight size={14} />}
-                    </Button>
+                    </div>
                 </div>
-            </div>
 
-            {currentStep == "General" &&
-                <GeneralStep
-                    generalData={generalData}
-                    generalDataError={generalDataError}
-                    proposalTrigger={proposalTrigger}
-                    proposalTriggerType={proposalTriggerType}
-                    contractLengthOptions={contractLengthOptions}
-                    shortcuts={calenderShortcuts}
-                    proposalStartDate={proposalStartDate}
-                    handleStartDateChange={handleStartDateChange}
-                    handleApplySelectedDate={handleApplySelectedDate}
-                    handleCancelSelectedDate={handleCancelSelectedDate}
-                    handleGeneralDataChange={handleGeneralDataChange}
-                    handleCustomLength={handleCustomLength}
-                    calendarOpen={calendarOpen}
-                    setCalendarOpen={setCalendarOpen}
-                    handleAddClientDrawer={handleAddClientDrawer}
-                    handlePlatformModal={handlePlatformModal}
-                    internalClientOptions={internalClientOptions}
-                    xeroClientOptions={xeroClientOptions}
-                    hubspotClientOptions={hubspotClientOptions}
-                    handleClientSelect={handleClientSelect}
-                    onXeroValueChange={onXeroValueChange}
-                    onHubspotValueChange={onHubspotValueChange}
-                />
-            }
-            {currentStep == "Introduction" &&
-                <IntroductionStep
-                    introData={introData}
-                    introDataError={introDataError}
-                    handleIntroDataChange={handleIntroDataChange}
-                    businessUserOptions={businessUserOptions}
-                    handleTemplateDrawer={handleTemplateDrawer}
-                    introEditorValue={introEditorValue?.json}
-                    handleChangeEditor={handleIntroEditorChange}
-                    handleAddContent={handleAddContent}
-                    imageContentData={imageContentData}
-                    videoContentData={videoContentData}
-                    brochureContentData={brochureContentData}
-                    handleReplaceContent={handleReplaceContent}
-                    handleRemoveContent={handleRemoveContent}
-                />
-            }
-            {currentStep == "Add. Docs." &&
-                <AdditionalDocStep
-                    ref={additionalDocRef}
-                    setCurrentStep={setCurrentStep}
-                    setAdditionalDocLoading={setAdditionalDocLoading}
-                />
-            }
-            {currentStep == "Services" &&
-                <div>
-                    <ServicesStep
-                        handleServiceModal={handleServiceModal}
-                        handlePackageModal={handlePackageModal}
-                        handleAddPackage={handleAddPackage}
-                        addedPackageList={addedPackageList}
-                        selectedServiceData={selectedServiceData}
-                        handleServiceDataChange={handleServiceDataChange}
-                        getBillingModeLabel={getBillingModeLabel}
-                        getPriceTypeLabel={getPriceTypeLabel}
-                        getDiscountTypeLabel={getDiscountTypeLabel}
-                        addNewServiceCard={addNewServiceCard}
-                        addNewService={addNewService}
-                        price_charge_types={price_charge_types}
-                        getPriceChargeTypeLabel={getPriceChargeTypeLabel}
-                        handleDuplicateService={handleDuplicateService}
-                        removeService={removeService}
-                        removeServiceCard={removeServiceCard}
-                        packCurrentTab={packCurrentTab}
-                        handleSelectPackTab={handleSelectPackTab}
-                        handleEditPackName={handleEditPackName}
-                        removePackage={removePackage}
-                        handleMoveService={handleMoveService}
-                        reCalculateServiceSubtotal={reCalculateServiceSubtotal}
-                        handleDragEnd={handleDragEnd}
-                        getServiceBillingLabel={getServiceBillingLabel}
-                        handleServiceSetting={handleServiceSetting}
-                        handleServiceSettingChange={handleServiceSettingChange}
-                        serviceSettingData={serviceSettingData}
-                        durationTypes={durationTypes}
+                {currentStep == "General" &&
+                    <GeneralStep
+                        generalData={generalData}
+                        generalDataError={generalDataError}
+                        proposalTrigger={proposalTrigger}
+                        proposalTriggerType={proposalTriggerType}
+                        contractLengthOptions={contractLengthOptions}
                         shortcuts={calenderShortcuts}
-                        handleBillingDateChange={handleBillingDateChange}
-                        calendarOpen={billingCalendarOpen}
-                        setCalendarOpen={setBillingCalendarOpen}
-                        handleSelectBiingDate={handleSelectBiingDate}
-                        handleCancelBillingDate={handleCancelBillingDate}
-                        serviceBillingDate={serviceBillingDate}
-                        handleSaveServiceSettings={handleSaveServiceSettings}
-                        handleToogleTaxRates={handleToogleTaxRates}
-                        getAcceptanceBills={getAcceptanceBills}
-                        getLaterBills={getLaterBills}
-                        isShowDiscountSection={isShowDiscountSection}
-                        getTotalDiscount={getTotalDiscount}
-                        getContractTotal={getContractTotal}
+                        proposalStartDate={proposalStartDate}
+                        handleStartDateChange={handleStartDateChange}
+                        handleApplySelectedDate={handleApplySelectedDate}
+                        handleCancelSelectedDate={handleCancelSelectedDate}
+                        handleGeneralDataChange={handleGeneralDataChange}
+                        handleCustomLength={handleCustomLength}
+                        calendarOpen={calendarOpen}
+                        setCalendarOpen={setCalendarOpen}
+                        handleAddClientDrawer={handleAddClientDrawer}
+                        handlePlatformModal={handlePlatformModal}
+                        internalClientOptions={internalClientOptions}
+                        xeroClientOptions={xeroClientOptions}
+                        hubspotClientOptions={hubspotClientOptions}
+                        handleClientSelect={handleClientSelect}
+                        onXeroValueChange={onXeroValueChange}
+                        onHubspotValueChange={onHubspotValueChange}
                     />
-                </div>
-            }
-            {currentStep == 'Terms & Sign' &&
-                <TermsAndSign
-                    handleTermsTemplateDrawer={handleTermsTemplateDrawer}
-                    handleTermsChangeEditor={handleTermsChangeEditor}
-                    termsEditorValue={termsEditorValue?.json}
-                    handleTermsChange={handleTermsChange}
-                    termsData={termsData}
-                />
-            }
-            {currentStep == 'Next Step' &&
-                <NextStep
-                    handleNxtStpTemplateDrawer={handleNxtStpTemplateDrawer}
-                    handleNxtStpChangeEditor={handleNxtStpChangeEditor}
-                    nxtStpEditorValue={nxtStpEditorValue?.json}
-                    handleNxtStpChange={handleNxtStpChange}
-                    nxtStpData={nxtStpData}
-                />
-            }
-            {currentStep == 'Theme' &&
-                <ThemeStep />
-            }
-            {currentStep == 'Notification' &&
-                <NotificationStep
-                    handleNotfiTemplateDrawer={handleNotfiTemplateDrawer}
-                    handleNotificationChangeEditor={handleNotificationChangeEditor}
-                    emailEditorValue={emailEditorValue?.json}
-                    wtsappContentValue={wtsappContentValue}
-                    smsContentValue={smsContentValue}
-                    currentNotificationTab={currentNotificationTab}
-                    sendNotification={sendNotification}
-                    handleSendNotifiCheck={handleSendNotifiCheck}
-                    setCurrentNotificationTab={setCurrentNotificationTab}
-                    recipientData={recipientData}
-                    recipientError={recipientError}
-                    handleRecipentCodeChange={handleRecipentCodeChange}
-                    handleRecipientPhoneChange={handleRecipientPhoneChange}
-                    addedRecipientList={addedRecipientList}
-                    getAddRecipDisabled={getAddRecipDisabled}
-                    handleChnageRecipData={handleChnageRecipData}
-                    handleAddNewRecipient={handleAddNewRecipient}
-                    removeRecipient={removeRecipient}
-                    notificationError={notificationError}
-                />
-            }
+                }
+                {currentStep == "Introduction" &&
+                    <IntroductionStep
+                        introData={introData}
+                        introDataError={introDataError}
+                        handleIntroDataChange={handleIntroDataChange}
+                        businessUserOptions={businessUserOptions}
+                        handleTemplateDrawer={handleTemplateDrawer}
+                        introEditorValue={introEditorValue?.json}
+                        handleChangeEditor={handleIntroEditorChange}
+                        handleAddContent={handleAddContent}
+                        imageContentData={imageContentData}
+                        videoContentData={videoContentData}
+                        brochureContentData={brochureContentData}
+                        handleReplaceContent={handleReplaceContent}
+                        handleRemoveContent={handleRemoveContent}
+                    />
+                }
+                {currentStep == "Add. Docs." &&
+                    <AdditionalDocStep
+                        ref={additionalDocRef}
+                        setCurrentStep={setCurrentStep}
+                        setAdditionalDocLoading={setAdditionalDocLoading}
+                    />
+                }
+                {currentStep == "Services" &&
+                    <div>
+                        <ServicesStep
+                            handleServiceModal={handleServiceModal}
+                            handlePackageModal={handlePackageModal}
+                            handleAddPackage={handleAddPackage}
+                            addedPackageList={addedPackageList}
+                            selectedServiceData={selectedServiceData}
+                            handleServiceDataChange={handleServiceDataChange}
+                            getBillingModeLabel={getBillingModeLabel}
+                            getPriceTypeLabel={getPriceTypeLabel}
+                            getDiscountTypeLabel={getDiscountTypeLabel}
+                            addNewServiceCard={addNewServiceCard}
+                            addNewService={addNewService}
+                            price_charge_types={price_charge_types}
+                            getPriceChargeTypeLabel={getPriceChargeTypeLabel}
+                            handleDuplicateService={handleDuplicateService}
+                            removeService={removeService}
+                            removeServiceCard={removeServiceCard}
+                            packCurrentTab={packCurrentTab}
+                            handleSelectPackTab={handleSelectPackTab}
+                            handleEditPackName={handleEditPackName}
+                            removePackage={removePackage}
+                            handleMoveService={handleMoveService}
+                            reCalculateServiceSubtotal={reCalculateServiceSubtotal}
+                            handleDragEnd={handleDragEnd}
+                            getServiceBillingLabel={getServiceBillingLabel}
+                            handleServiceSetting={handleServiceSetting}
+                            handleServiceSettingChange={handleServiceSettingChange}
+                            serviceSettingData={serviceSettingData}
+                            durationTypes={durationTypes}
+                            shortcuts={calenderShortcuts}
+                            handleBillingDateChange={handleBillingDateChange}
+                            calendarOpen={billingCalendarOpen}
+                            setCalendarOpen={setBillingCalendarOpen}
+                            handleSelectBiingDate={handleSelectBiingDate}
+                            handleCancelBillingDate={handleCancelBillingDate}
+                            serviceBillingDate={serviceBillingDate}
+                            handleSaveServiceSettings={handleSaveServiceSettings}
+                            handleToogleTaxRates={handleToogleTaxRates}
+                            getAcceptanceBills={getAcceptanceBills}
+                            getLaterBills={getLaterBills}
+                            isShowDiscountSection={isShowDiscountSection}
+                            getTotalDiscount={getTotalDiscount}
+                            getContractTotal={getContractTotal}
+                        />
+                    </div>
+                }
+                {currentStep == 'Terms & Sign' &&
+                    <TermsAndSign
+                        handleTermsTemplateDrawer={handleTermsTemplateDrawer}
+                        handleTermsChangeEditor={handleTermsChangeEditor}
+                        termsEditorValue={termsEditorValue?.json}
+                        handleTermsChange={handleTermsChange}
+                        termsData={termsData}
+                    />
+                }
+                {currentStep == 'Next Step' &&
+                    <NextStep
+                        handleNxtStpTemplateDrawer={handleNxtStpTemplateDrawer}
+                        handleNxtStpChangeEditor={handleNxtStpChangeEditor}
+                        nxtStpEditorValue={nxtStpEditorValue?.json}
+                        handleNxtStpChange={handleNxtStpChange}
+                        nxtStpData={nxtStpData}
+                    />
+                }
+                {currentStep == 'Theme' &&
+                    <ThemeStep />
+                }
+                {currentStep == 'Notification' &&
+                    <NotificationStep
+                        handleNotfiTemplateDrawer={handleNotfiTemplateDrawer}
+                        handleNotificationChangeEditor={handleNotificationChangeEditor}
+                        emailEditorValue={emailEditorValue?.json}
+                        wtsappContentValue={wtsappContentValue}
+                        smsContentValue={smsContentValue}
+                        currentNotificationTab={currentNotificationTab}
+                        sendNotification={sendNotification}
+                        handleSendNotifiCheck={handleSendNotifiCheck}
+                        setCurrentNotificationTab={setCurrentNotificationTab}
+                        recipientData={recipientData}
+                        recipientError={recipientError}
+                        handleRecipentCodeChange={handleRecipentCodeChange}
+                        handleRecipientPhoneChange={handleRecipientPhoneChange}
+                        addedRecipientList={addedRecipientList}
+                        getAddRecipDisabled={getAddRecipDisabled}
+                        handleChnageRecipData={handleChnageRecipData}
+                        handleAddNewRecipient={handleAddNewRecipient}
+                        removeRecipient={removeRecipient}
+                        notificationError={notificationError}
+                    />
+                }
+            </div>
         </div>
     );
 }
