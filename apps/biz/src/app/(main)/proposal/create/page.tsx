@@ -460,7 +460,7 @@ export default function ProposalCreatePage() {
                     current_step: currentStep,
                     general: {
                         ...generalData,
-                        contract_length: JSON.stringify(generalData.contract_length),
+                        contract_length: generalData.contract_length != "custom" ? JSON.stringify(generalData.contract_length) : generalData.contract_length,
                         expire_in_days: generalData?.expire_in_days ? parseInt(generalData?.expire_in_days) : 0,
                         contract_custom_length: generalData?.contract_custom_length ? parseInt(generalData?.contract_custom_length) : 0
                     }
@@ -480,7 +480,7 @@ export default function ProposalCreatePage() {
             } else {
                 let payload: any = {
                     ...generalData,
-                    contract_length: JSON.stringify(generalData.contract_length),
+                    contract_length: generalData.contract_length != "custom" ? JSON.stringify(generalData.contract_length) : generalData.contract_length,
                     expire_in_days: generalData?.expire_in_days ? parseInt(generalData?.expire_in_days) : 0,
                     contract_custom_length: generalData?.contract_custom_length ? parseInt(generalData?.contract_custom_length) : 0
                 }
@@ -588,6 +588,7 @@ export default function ProposalCreatePage() {
             let payload = {
                 proposal_id: proposalId,
                 current_step: currentStep,
+                service_grand_total: getContractTotal(),
                 service: allServices
             }
             let res = await apiPut<any>('/proposal', payload);
@@ -2101,6 +2102,7 @@ export default function ProposalCreatePage() {
                 }
             })
         }
+        console.log('modifiedServiceData', modifiedServiceData)
         setSelectedServiceData(modifiedServiceData);
     }
 
