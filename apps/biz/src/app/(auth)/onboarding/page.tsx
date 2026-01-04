@@ -13,13 +13,14 @@ import IntegrationStep from "./IntegrationStep";
 import PlanStep from "./PlanStep";
 import { DialogTitle } from "@radix-ui/react-dialog";
 import Cookies from 'js-cookie';
+import { useAuthStore } from "@/app/store";
 
-type Step = "account" | "industry" | "team-size" | "integrations" | "plan" | "invitemembers";
+type Step = "account" | "industry" | "teamsize" | "integrations" | "plan" | "invitemembers";
 
 const stepOrder: Step[] = [
   "account",
   "industry",
-  "team-size",
+  "teamsize",
   "integrations",
   "plan"
 ];
@@ -61,6 +62,7 @@ export default function OnboardingPage() {
 }
 
 function OnboardingContent() {
+  const setOrgId = useAuthStore((s: any) => s.setOrgId);
   const searchParams = useSearchParams();
   const router: any = useRouter();
   const { setActive } = useClerk();
@@ -289,7 +291,7 @@ function OnboardingContent() {
           setIndustryLoading(false);
           toast.push({ message: "Error in updating industryj", type: "error" });
         }
-      } else if (step === 'team-size') {
+      } else if (step === 'teamsize') {
         setTeamSizeLoading(true);
         let payload: any = {
           team_size: orgTeamSize,
@@ -600,6 +602,8 @@ function OnboardingContent() {
         return;
       }
       Cookies.set("__session", body.data.token);
+      Cookies.set("orgId", body.data.org_id);
+      setOrgId(body.data.org_id);
       router.push('proposal/list');
       setShowConfirmPayModal(false);
       setInviteMemberLoading(false);
@@ -905,9 +909,9 @@ function OnboardingContent() {
                 industryLoading={industryLoading}
             />
           )}
-          {currentStep === 'team-size' && (
+          {currentStep === 'teamsize' && (
             <TeamSizeStep 
-                onNext={() => handleNextStep('team-size')}
+                onNext={() => handleNextStep('teamsize')}
                 orgTeamSize={orgTeamSize}
                 handleTeamSizeChange={handleTeamSizeChange}
                 teamSizeOptions={teamSizeOptions}
