@@ -16,7 +16,7 @@ export default function TermsAndSign({
     termsData: any;
 }) {
     return (
-        <div className="bg-[#F2F3F9] max-w-[65rem] mx-auto h-[78vh] m-3 rounded-[24px] p-4">
+        <div className="bg-[#F2F3F9] max-w-[85rem] mx-auto h-[78vh] m-3 rounded-[24px] p-4">
             <div className="bg-white h-full overflow-auto rounded-[20px] p-6">
                 <div className="border-b border-[#E2E4E9] flex flex-col gap-1 pb-5">
                     <h1 className="font-[500] text-[15px]">Terms & Signature</h1>

@@ -54,7 +54,7 @@ export default function GeneralStep({
 }) {
 
     return (
-        <div className="bg-[#F2F3F9] max-w-[65rem] mx-auto h-[78vh] m-3 rounded-[24px] p-4">
+        <div className="bg-[#F2F3F9] max-w-[85rem] mx-auto h-[78vh] m-3 rounded-[24px] p-4">
             <div className="bg-white h-full overflow-auto rounded-[20px] p-6">
                 <div className="flex items-center gap-4 bg-[radial-gradient(86.07%_185.2%_at_8.64%_0%,#E5E0FF_0%,#F5F4FF_77.53%)] rounded-[16px] p-4">
                     <img

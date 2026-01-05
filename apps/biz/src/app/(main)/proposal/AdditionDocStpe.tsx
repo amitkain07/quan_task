@@ -589,7 +589,7 @@ const AdditionalDocStep = forwardRef<AdditionalDocStepRef, AdditionalDocStepProp
                 onDragMove={handleDragMove}
                 onDragEnd={handleDragEnd}
             >
-                <div className={`flex gap-4 bg-[#F2F3F9] mx-auto h-[78vh] m-3 rounded-[24px] p-4 ${uploadState === "uploaded" ? "w-[85rem]" : "w-[65rem]"}`}>
+                <div className={`flex gap-4 bg-[#F2F3F9] mx-auto h-[78vh] m-3 rounded-[24px] p-4 w-[85rem]`}>
 
                     {/* LEFT SIDEBAR */}
                     <LeftSidebar
