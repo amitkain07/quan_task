@@ -130,7 +130,7 @@ export default function ProposalListPage() {
                         <div className="flex justify-center items-center w-10 h-10 rounded-lg bg-[#FDEDF0]">
                             <Trash2 size={20} className="text-red-600" />
                         </div>
-                        <h3 className="text-base font-[600] text-center">Remove File?</h3>
+                        <h3 className="text-base font-[600] text-center">Remove Proposal?</h3>
                     </div>
                     <div className="flex flex-col items-center px-6 max-w-[25rem]">
                         <span className="text-[12px] text-[#525866] ">{`Are you sure you want to remove ${currentProposal?.proposal_name ? `"${currentProposal.proposal_name}"` : 'this proposal'}?`}</span>

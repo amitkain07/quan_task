@@ -28,6 +28,7 @@ import { v4 as uuidv4 } from 'uuid';
 
 type Step = "General" | "Introduction" | "Services" | "Add. Docs." | "Terms & Sign" | "Next Step" | "Theme" | "Notification";
 import AdditionalDocStep, { AdditionalDocStepRef } from "../AdditionDocStpe";
+import { initialIntroEditorValue, initialMailNotifiEditorValue, initialNextStepsEditorValue, initialTermsEditorValue } from "../../common/DefaultEditorValues";
 
 const stepOrder: Step[] = [
     "General",
@@ -215,6 +216,7 @@ export default function ProposalCreatePage() {
     const [nextStepLoading, setNextStepLoading] = useState(false);
     const [notificationLoading, setNotificationLoading] = useState(false);
     const [sendProposalLoading, setSendProposalLoading] = useState(false);
+    const [saveDraftLoading, setSaveDraftLoading] = useState(false);
     const [proposalDataLoading, setProposalDataLoading] = useState(false);
     const [calendarOpen, setCalendarOpen] = useState(false)
     const [billingCalendarOpen, setBillingCalendarOpen] = useState(false)
@@ -264,13 +266,13 @@ export default function ProposalCreatePage() {
     const [showDisconnectModal, setShowDisconnectModal] = useState({ show: false, id: null, name: '' });
     const [showDiscardDraft, setShowDiscardDraft] = useState(false);
     const [showPlatformModal, setShowPlatformModal] = useState(false);
-    const [introEditorValue, setIntroEditorValue] = useState<{ json: any; html: string }>({ json: '', html: '' });
+    const [introEditorValue, setIntroEditorValue] = useState<{ json: any; html: string }>(initialIntroEditorValue);
     const [introTempEditorValue, setIntroTempEditorValue] = useState<{ json: any; html: string }>({ json: '', html: '' });
-    const [termsEditorValue, setTermsEditorValue] = useState<{ json: any; html: string }>({ json: '', html: '' });
+    const [termsEditorValue, setTermsEditorValue] = useState<{ json: any; html: string }>(initialTermsEditorValue);
     const [termsTempEditorValue, setTermsTempEditorValue] = useState<{ json: any; html: string }>({ json: '', html: '' });
-    const [nxtStpEditorValue, setNxtStpEditorValue] = useState<{ json: any; html: string }>({ json: '', html: '' });
+    const [nxtStpEditorValue, setNxtStpEditorValue] = useState<{ json: any; html: string }>(initialNextStepsEditorValue);
     const [nxtStpTempEditorValue, setNxtStpTempEditorValue] = useState<{ json: any; html: string }>({ json: '', html: '' });
-    const [emailEditorValue, setEmailEditorValue] = useState<{ json: any; html: string }>({ json: '', html: '' });
+    const [emailEditorValue, setEmailEditorValue] = useState<{ json: any; html: string }>(initialMailNotifiEditorValue);
     const [emailTempEditorValue, setEmailTempEditorValue] = useState<{ json: any; html: string }>({ json: '', html: '' });
     const [wtsappContentValue, setWtsappContentValue] = useState('');
     const [wtsappTempEditorValue, setWtsappTempEditorValue] = useState<{ json: any; html: string }>({ json: '', html: '' });
@@ -461,11 +463,15 @@ export default function ProposalCreatePage() {
         setGeneralDataError(errors);
         return isValid;
     }
-    const handleCreateProposal = async () => {
+    const handleCreateProposal = async (saveDraft: boolean = false) => {
         try {
             let isValidData = validateProposalData();
             if (!isValidData) return;
-            setProposalCreateLoading(true);
+            if (saveDraft) {
+                setSaveDraftLoading(true);
+            } else {
+                setProposalCreateLoading(true);
+            }
             const params = new URLSearchParams(searchParams.toString());
             const currentProposalId: any = params.get("proposalId");
             if (currentProposalId) {
@@ -481,15 +487,19 @@ export default function ProposalCreatePage() {
                 }
                 let res = await apiPut<any>('/proposal', payload);
                 if (res.data.success) {
+                    setSaveDraftLoading(false);
                     setProposalCreateLoading(false);
                     toast.push({
                         message: 'Proposal updated successfully',
                         type: 'success'
                     })
-                    const nextStep = stepOrder[stepOrder.indexOf(currentStep) + 1];
-                    params.set("step", nextStep);
-                    router.replace(`?${params.toString()}`, { scroll: false });
-                    setCurrentStep(nextStep);
+                    if (saveDraft) router.push('/proposal/list');
+                    else {
+                        const nextStep = stepOrder[stepOrder.indexOf(currentStep) + 1];
+                        params.set("step", nextStep);
+                        router.replace(`?${params.toString()}`, { scroll: false });
+                        setCurrentStep(nextStep);
+                    }
                 }
             } else {
                 let payload: any = {
@@ -500,7 +510,9 @@ export default function ProposalCreatePage() {
                 }
                 let res = await apiPost<any>('/proposal', payload);
                 if (res.data.success) {
+                    setSaveDraftLoading(false);
                     setProposalCreateLoading(false);
+                    if (saveDraft) router.push('/proposal/list');
                     let proposalId = res.data.data;
                     setProposalId(proposalId);
                     const nextStep = stepOrder[stepOrder.indexOf(currentStep) + 1];
@@ -513,6 +525,7 @@ export default function ProposalCreatePage() {
                 }
             }
         } catch (error) {
+            setSaveDraftLoading(false);
             setProposalCreateLoading(false);
             console.log('===Error in creating proposal===', error);
         }
@@ -529,11 +542,15 @@ export default function ProposalCreatePage() {
         return isValid;
     }
 
-    const handleSaveIntroData = async () => {
+    const handleSaveIntroData = async (saveDraft: boolean = false) => {
         try {
             let isValidData = validateIntroData();
             if (!isValidData) return;
-            setIntroSaveLoading(true);
+            if (saveDraft) {
+                setSaveDraftLoading(true);
+            } else {
+                setIntroSaveLoading(true);
+            }
             let payload = {
                 proposal_id: proposalId,
                 current_step: currentStep,
@@ -548,7 +565,16 @@ export default function ProposalCreatePage() {
             }
             let res = await apiPut<any>('/proposal', payload);
             if (res.data.success) {
+                setSaveDraftLoading(false);
                 setIntroSaveLoading(false);
+                if (saveDraft) {
+                    toast.push({
+                        message: 'Proposal saved as draft.',
+                        type: 'success'
+                    })
+                    router.push('/proposal/list');
+                    return;
+                }
                 toast.push({
                     message: 'Introduction saved successfully',
                     type: 'success'
@@ -560,14 +586,19 @@ export default function ProposalCreatePage() {
                 setCurrentStep(nextStep);
             }
         } catch (error) {
+            setSaveDraftLoading(false);
             setIntroSaveLoading(false);
             console.log('===Error in saving intro data===', error);
         }
     }
 
-    const handleSaveServies = async () => {
+    const handleSaveServies = async (saveDraft: boolean = false) => {
         try {
-            setServiceDataLoading(true);
+            if (saveDraft) {
+                setSaveDraftLoading(true);
+            } else {
+                setServiceDataLoading(true);
+            }
             let allServices: any = []
             selectedServiceData.forEach((item: any) => {
                 item.services.forEach((service: any) => {
@@ -607,7 +638,16 @@ export default function ProposalCreatePage() {
             }
             let res = await apiPut<any>('/proposal', payload);
             if (res.data.success) {
+                setSaveDraftLoading(false);
                 setServiceDataLoading(false);
+                if (saveDraft) {
+                    toast.push({
+                        message: 'Proposal saved as draft.',
+                        type: 'success'
+                    })
+                    router.push('/proposal/list');
+                    return;
+                }
                 toast.push({
                     message: 'Services saved successfully',
                     type: 'success'
@@ -624,9 +664,13 @@ export default function ProposalCreatePage() {
         }
     }
 
-    const handleSaveTermsAndSign = async () => {
+    const handleSaveTermsAndSign = async (saveDraft: boolean = false) => {
         try {
-            setTermsDataLoading(true);
+            if (saveDraft) {
+                setSaveDraftLoading(true);
+            } else {
+                setTermsDataLoading(true);
+            }
             let payload = {
                 proposal_id: proposalId,
                 current_step: currentStep,
@@ -637,7 +681,16 @@ export default function ProposalCreatePage() {
             }
             let res = await apiPut<any>('/proposal', payload);
             if (res.data.success) {
+                setSaveDraftLoading(false);
                 setTermsDataLoading(false);
+                if (saveDraft) {
+                    toast.push({
+                        message: 'Proposal saved as draft.',
+                        type: 'success'
+                    })
+                    router.push('/proposal/list');
+                    return;
+                }
                 toast.push({
                     message: 'Terms & Sign saved successfully',
                     type: 'success'
@@ -654,9 +707,13 @@ export default function ProposalCreatePage() {
         }
     }
 
-    const handleSaveNxtStepData = async () => {
+    const handleSaveNxtStepData = async (saveDraft: boolean = false) => {
         try {
-            setNextStepLoading(true);
+            if (saveDraft) {
+                setSaveDraftLoading(true);
+            } else {
+                setNextStepLoading(true);
+            }
             let payload = {
                 proposal_id: proposalId,
                 current_step: currentStep,
@@ -667,7 +724,16 @@ export default function ProposalCreatePage() {
             }
             let res = await apiPut<any>('/proposal', payload);
             if (res.data.success) {
+                setSaveDraftLoading(false);
                 setNextStepLoading(false);
+                if (saveDraft) {
+                    toast.push({
+                        message: 'Proposal saved as draft.',
+                        type: 'success'
+                    })
+                    router.push('/proposal/list');
+                    return;
+                }
                 toast.push({
                     message: 'Next Step saved successfully',
                     type: 'success'
@@ -684,7 +750,7 @@ export default function ProposalCreatePage() {
         }
     }
 
-    const handleSaveNotificationData = async () => {
+    const handleSaveNotificationData = async (saveDraft: boolean = false) => {
         try {
             let errors = { ...notificationError };
             let recipientErrors = { ...recipientError };
@@ -730,7 +796,11 @@ export default function ProposalCreatePage() {
                     return;
                 }
             }
-            setNotificationLoading(true);
+            if (saveDraft) {
+                setSaveDraftLoading(true);
+            } else {
+                setNotificationLoading(true);
+            }
             let payload = {
                 proposal_id: proposalId,
                 current_step: currentStep,
@@ -766,7 +836,16 @@ export default function ProposalCreatePage() {
             }
             let res = await apiPut<any>('/proposal', payload);
             if (res.data.success) {
+                setSaveDraftLoading(false);
                 setNotificationLoading(false);
+                if (saveDraft) {
+                    toast.push({
+                        message: 'Proposal saved as draft.',
+                        type: 'success'
+                    })
+                    router.push('/proposal/list');
+                    return;
+                }
                 sendProposal(proposalId);
             }
         } catch (error) {
@@ -800,30 +879,36 @@ export default function ProposalCreatePage() {
         }
     }
 
-    const handleNextStep = () => {
+    const handleNextStep = (saveDraft: boolean = false) => {
         switch (currentStep) {
             case 'General':
-                handleCreateProposal();
+                handleCreateProposal(saveDraft);
                 break;
             case 'Introduction':
-                handleSaveIntroData();
+                handleSaveIntroData(saveDraft);
                 break;
             case 'Services':
-                handleSaveServies();
+                handleSaveServies(saveDraft);
                 break;
             case 'Add. Docs.':
                 additionalDocRef.current?.onNext();
+                if (saveDraft) router.push('/proposal/list');
                 break;
             case 'Terms & Sign':
-                handleSaveTermsAndSign();
+                handleSaveTermsAndSign(saveDraft);
                 break;
             case 'Next Step':
-                handleSaveNxtStepData();
+                handleSaveNxtStepData(saveDraft);
                 break;
             case 'Notification':
-                handleSaveNotificationData();
+                handleSaveNotificationData(saveDraft);
                 break;
             default:
+                if (saveDraft) {
+                    router.push('/proposal/list');
+                    return;
+                }
+
                 const nextStep = stepOrder[stepOrder.indexOf(currentStep) + 1];
                 const params = new URLSearchParams(searchParams.toString());
                 params.set("step", nextStep);
@@ -2059,8 +2144,25 @@ export default function ProposalCreatePage() {
 
     const handleDiscardProposal = async () => {
         try {
-            setDiscardLoading(true);
+            if (proposalId) {
+                setDiscardLoading(true);
+                await apiDelete<any>(`/proposal?proposal_id=${proposalId}`).then((res) => {
+                    if (res.data.success) {
+                        toast.push({
+                            message: "Proposal discarded successfully",
+                            type: "success",
+                        });
+                        setDiscardLoading(false);
+                        router.push('/proposal/list');
+                    }
+                }).catch((err) => {
+                    console.log('error in deleting proposal', err);
+                });
+            } else {
+                router.push('/proposal/list');
+            }
         } catch (error) {
+            setDiscardLoading(false);
             console.log('error in discarding proposal', error);
         }
     }
@@ -2503,7 +2605,7 @@ export default function ProposalCreatePage() {
 
                 <Dialog open={showDiscardDraft} onOpenChange={handleDiscardDraftClose}>
                     <DialogTitle></DialogTitle>
-                    <DialogContent isClosable={false} className="w-[300px] p-0">
+                    <DialogContent isClosable={false} className="w-[350px] p-0">
                         <div className="flex flex-col items-center gap-2 p-4">
                             <div className="bg-[#FDEDF0] p-2 rounded-[10px]">
                                 <Trash2 color="#F44336" size={16} />
@@ -2511,11 +2613,12 @@ export default function ProposalCreatePage() {
                             <Label className="text-[15px]">Discard Draft?</Label>
                             <span className="text-[#525866] text-[13px] text-center">Are you sure you want to discard this proposal draft?  This action cannot be undone.</span>
                         </div>
-                        <DialogFooter className="border-t border-[#E2E4E9] py-4 px-5 flex justify-end">
+                        <DialogFooter className="border-t border-[#E2E4E9] py-4 px-5 flex justify-between">
                             <Button
                                 disabled={discardLoading}
                                 onClick={handleDiscardDraftClose}
                                 variant="secondaryoutline"
+                                className="w-full"
                                 size='sm'
                             >
                                 Cancel
@@ -2524,6 +2627,7 @@ export default function ProposalCreatePage() {
                                 disabled={discardLoading}
                                 onClick={handleDiscardProposal}
                                 variant="danger"
+                                className="w-full"
                                 size='sm'
                             >
                                 {discardLoading ? 'Discarding...' : 'Discard Draft'}
@@ -2808,14 +2912,17 @@ export default function ProposalCreatePage() {
                         </Button>
                         <Button
                             variant='secondaryoutline'
+                            onClick={() => setShowDiscardDraft(true)}
                         >
                             <Trash2 size={14} />
                         </Button>
                         <Button
                             variant='outline'
+                            disabled={saveDraftLoading}
                             className="flex gap-2 items-center"
+                            onClick={() => handleNextStep(true) }
                         >
-                            <Save size={14} />
+                            {saveDraftLoading ? <Loader2 className="animate-spin" size={14} /> : <Save size={14} />}
                             Save as Draft
                         </Button>
                     </div>
@@ -2864,7 +2971,8 @@ export default function ProposalCreatePage() {
                                     termsDataLoading ||
                                     nextStepLoading ||
                                     notificationLoading ||
-                                    sendProposalLoading
+                                    sendProposalLoading ||
+                                    saveDraftLoading
                                 }
                             >
                                 <ChevronLeft size={14} />
@@ -2879,7 +2987,8 @@ export default function ProposalCreatePage() {
                                 termsDataLoading ||
                                 nextStepLoading ||
                                 notificationLoading ||
-                                sendProposalLoading
+                                sendProposalLoading ||
+                                saveDraftLoading
                             }
                             variant="primary"
                             className="flex items-center gap-2"
