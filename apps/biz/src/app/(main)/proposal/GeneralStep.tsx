@@ -143,29 +143,35 @@ export default function GeneralStep({
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-4 mt-4">
-                        <div className="flex items-center rounded-[10px] bg-[#F5F5F5] h-[40px] border border-[#E5E5E5] w-fit">
-                            <span
-                                className={`text-sm cursor-pointer border px-3 rounded-[10px] h-full flex items-center ${proposalTriggerType === 'ON_ACCEPTANCE' ? 'border-[#4D4DFF] bg-white text-[#4D4DFF]' : 'border-transparent hover:border-[#e4e5e7]'}`}
-                                onClick={() => proposalTrigger('ON_ACCEPTANCE')}
-                            >On Acceptance</span>
-                            <span
-                                className={`text-sm cursor-pointer border px-3 rounded-[10px] h-full flex items-center ${proposalTriggerType === 'ON_SPECIFIC_DATE' ? 'border-[#4D4DFF] bg-white text-[#4D4DFF]' : 'border-transparent hover:border-[#e4e5e7]'}`}
-                                onClick={() => proposalTrigger('ON_SPECIFIC_DATE')}
-                            >On Specific Date</span>
-
+                    <div className="flex flex-col gap-3 mt-4">
+                        <div className="flex flex-col">
+                            <Label className="text-[14px]">Start date</Label>
+                            <span className="text-sm text-[#525866] mb-1">When this contract comes into effect</span>
                         </div>
-                        {proposalTriggerType === 'ON_SPECIFIC_DATE' && <div className="relative ms-3 z-50">
-                            <CustomCalender
-                                shortcuts={shortcuts}
-                                date={proposalStartDate}
-                                handleDateChange={handleStartDateChange}
-                                handleApplySelectedDate={handleApplySelectedDate}
-                                handleCancelSelectedDate={handleCancelSelectedDate}
-                                calendarOpen={calendarOpen}
-                                setCalendarOpen={setCalendarOpen}
-                            />
-                        </div>}
+                        <div className="flex items-center">
+                            <div className="flex items-center rounded-[10px] bg-[#F5F5F5] h-[40px] border border-[#E5E5E5] w-fit">
+                                <span
+                                    className={`text-sm cursor-pointer border px-3 rounded-[10px] h-full flex items-center ${proposalTriggerType === 'ON_ACCEPTANCE' ? 'border-[#4D4DFF] bg-white text-[#4D4DFF]' : 'border-transparent hover:border-[#e4e5e7]'}`}
+                                    onClick={() => proposalTrigger('ON_ACCEPTANCE')}
+                                >On Acceptance</span>
+                                <span
+                                    className={`text-sm cursor-pointer border px-3 rounded-[10px] h-full flex items-center ${proposalTriggerType === 'ON_SPECIFIC_DATE' ? 'border-[#4D4DFF] bg-white text-[#4D4DFF]' : 'border-transparent hover:border-[#e4e5e7]'}`}
+                                    onClick={() => proposalTrigger('ON_SPECIFIC_DATE')}
+                                >On Specific Date</span>
+
+                            </div>
+                            {proposalTriggerType === 'ON_SPECIFIC_DATE' && <div className="relative ms-3 z-50">
+                                <CustomCalender
+                                    shortcuts={shortcuts}
+                                    date={proposalStartDate}
+                                    handleDateChange={handleStartDateChange}
+                                    handleApplySelectedDate={handleApplySelectedDate}
+                                    handleCancelSelectedDate={handleCancelSelectedDate}
+                                    calendarOpen={calendarOpen}
+                                    setCalendarOpen={setCalendarOpen}
+                                />
+                            </div>}
+                        </div>
                     </div>
 
                     <div className="mt-4 flex flex-col gap-1">
