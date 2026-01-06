@@ -468,53 +468,6 @@ const AdditionalDocStep = forwardRef<AdditionalDocStepRef, AdditionalDocStepProp
         setActiveId(null);
     };
 
-    async function downloadUpdatedPdf(pdfUrl: string, fields: PlacedField[]) {
-        const existingPdfBytes = await fetch(pdfUrl).then(res => res.arrayBuffer());
-        const pdfDoc = await PDFDocument.load(existingPdfBytes);
-
-        const form = pdfDoc.getForm();
-        const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
-
-        fields.forEach((field, index) => {
-            const page = pdfDoc.getPage(field.pageIndex);
-            const fieldName = `${field.type}_${index}`;
-
-            const { pdfX, pdfY, scale } = canvasToPdfCoords(field);
-
-            const placeholder = field.label;
-
-            const pdfField = form.createTextField(fieldName);
-            pdfField.enableMultiline();
-
-            pdfField.addToPage(page, {
-                x: pdfX,
-                y: pdfY,
-                width: 120 / scale,
-                height: 60 / scale,
-                textColor: rgb(0.55, 0.55, 0.55),
-                backgroundColor: rgb(1, 1, 1),
-                borderColor: rgb(0.2, 0.2, 0.2),
-                borderWidth: 1,
-                font: font,
-            });
-
-            pdfField.setText(placeholder);
-            pdfField.setFontSize(12);
-            pdfField.setAlignment(TextAlignment.Left);
-            pdfField.updateAppearances(font);
-        });
-
-        const updatedPdfBytes = await pdfDoc.save();
-        const url = URL.createObjectURL(new Blob([updatedPdfBytes as any], { type: "application/pdf" }));
-
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = "Updated-Document.pdf";
-        a.click();
-
-        URL.revokeObjectURL(url);
-    }
-
     const removeField = (id: string) => {
         setDocuments(prev =>
             prev.map(doc =>
@@ -598,7 +551,6 @@ const AdditionalDocStep = forwardRef<AdditionalDocStepRef, AdditionalDocStepProp
                         fileSize={fileSize}
                         pdfFileName={pdfFileName}
                         handleFileChange={handleFileChange}
-                        downloadUpdatedPdf={downloadUpdatedPdf}
                         FIELD_TYPES={FIELD_TYPES}
                         pdfFileURL={pdfFileURL}
                         fields={fields}
@@ -607,6 +559,7 @@ const AdditionalDocStep = forwardRef<AdditionalDocStepRef, AdditionalDocStepProp
                         documents={documents}
                         setOpenDeleteDialog={setOpenDeleteDialog}
                         setActiveDocId={setActiveDocId}
+                        activeDocId={activeDocId}
                     />
 
                     {/* PDF AREA */}
@@ -815,7 +768,6 @@ function LeftSidebar({
     pdfFileName,
     handleFileChange,
     FIELD_TYPES,
-    downloadUpdatedPdf,
     pdfFileURL,
     fields,
     fileInputRef,
@@ -823,7 +775,8 @@ function LeftSidebar({
     fileSize,
     documents,
     setActiveDocId,
-    setOpenDeleteDialog
+    setOpenDeleteDialog,
+    activeDocId
 }: any) {
     return (
         <div className={`bg-white h-full overflow-auto rounded-[20px] p-6 ${uploadState === "uploaded" ? 'w-[35%]' : 'w-full'}`}>
@@ -876,7 +829,18 @@ function LeftSidebar({
                 {uploadState === "uploaded" && (
                     <>
                         {documents.map((doc: any) => (
-                            <div key={doc.id} role="button" onClick={() => setActiveDocId(doc.id)} className="flex items-center justify-between mb-6 p-4 rounded-xl border border-[#E2E4E9]">
+                            <div key={doc.id} role="button" onClick={() => setActiveDocId(doc.id)} 
+                                className={`
+                                    flex items-center justify-between mb-3 p-4 rounded-xl border
+                                    transition-all duration-200 ease-out
+                                    cursor-pointer
+                                    ${
+                                    activeDocId === doc.id
+                                        ? "border-[#375DFB] bg-[#EBF1FF] shadow-md"
+                                        : "border-[#E2E4E9] bg-white hover:shadow-md hover:scale-[1.02] hover:bg-[#EBF1FF]"
+                                    }
+                                `}
+                            >
 
                                 <div className="flex items-center gap-4">
                                     <img
@@ -920,12 +884,6 @@ function LeftSidebar({
                                 <DraggableFieldType key={f.type} type={f.type} label={f.label} Icon={f.Icon} />
                             ))}
                         </div>
-                        <button
-                            onClick={() => downloadUpdatedPdf(pdfFileURL!, fields)}
-                            className="mt-4 px-5 py-2 rounded bg-blue-600 text-white"
-                        >
-                            Download Updated PDF
-                        </button>
                     </>
                 )}
             </div>
