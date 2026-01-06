@@ -11,6 +11,7 @@ import { ArrowLeft, CircleCheck, LockKeyhole } from 'lucide-react';
 import { CircleX } from 'lucide-react';
 import Cookies from 'js-cookie';
 import { useAuthStore } from "@/app/store";
+import { apiGet } from "@/app/helper/api";
 
 export default function LoginPage() {
   const setOrgId = useAuthStore((s: any) => s.setOrgId);
@@ -174,6 +175,7 @@ export default function LoginPage() {
         setOrgId(body.data.org_id);
         Cookies.set("orgId", body.data.org_id);
         Cookies.set("__session", body.data.token);
+        await getUserData();
         router.push('proposal/list');
       }
 
@@ -187,6 +189,19 @@ export default function LoginPage() {
       setSubmitting(false);
     }
   };
+
+  const getUserData = async () => {
+    try {
+      const res = await apiGet<any>(`/users/profile`)
+      if(res.status === 200 && res.data.data) {
+        console.log('res.data.data', res.data.data)
+        Cookies.set("currentUser", JSON.stringify(res.data.data));
+      }
+    } catch (error) {
+      console.error(error);
+      toast.push({ message: "Unexpected error. Please try again later.", type: "error" });
+    }
+  }
 
   const handleSSO = async (provider: "google" | "microsoft" | "xero") => {
     try {
