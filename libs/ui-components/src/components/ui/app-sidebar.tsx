@@ -24,6 +24,8 @@ import { ChevronUp, LogOut } from "lucide-react";
 import { DashboardIcon, ProposalIcon } from "./icons";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "./dropdown-menu";
 import Cookies from 'js-cookie';
+import { useEffect, useState } from "react";
+import { getFullName, getInitials } from "@/lib/utils";
 
 const items = [
     {
@@ -89,6 +91,14 @@ const items = [
 export function AppSidebar() {
     const { signOut } = useClerk();
     const router = useRouter();
+
+    const [userData, setUserData] = useState<any>(null);
+
+    useEffect(() => {
+        let currentUser: string = Cookies.get("currentUser") || "";
+        currentUser = currentUser ? JSON.parse(currentUser) : null;
+        setUserData(currentUser || null);
+    }, [])
 
     const handleSignOut = async () => {
         await signOut();
@@ -185,19 +195,32 @@ export function AppSidebar() {
     <DropdownMenuTrigger asChild>
       <div className="flex items-center gap-3 cursor-pointer group-data-[state=collapsed]:justify-center">
         {/* Avatar */}
-        <img
+        {/* <img
           src="/assets/components/avatar.svg"
           alt="User avatar"
           className="w-10 rounded-full object-cover shrink-0 
                      transition-all duration-200
                      group-data-[state=collapsed]:w-12"
-        />
+        /> */}
+
+        <div
+            className="
+            w-10 h-10 shrink-0 rounded-full
+            bg-[#d1d9ee] text-[#4d4dff]
+            flex items-center justify-center
+            font-semibold text-sm
+            transition-all duration-200
+            group-data-[state=collapsed]:w-12 group-data-[state=collapsed]:h-12
+            "
+        >
+            {userData && getInitials(userData)}
+        </div>
 
         {/* User Info - Hidden when collapsed */}
         <div className="flex flex-col overflow-hidden transition-all duration-200
                         group-data-[state=collapsed]:w-0 group-data-[state=collapsed]:opacity-0 group-data-[state=collapsed]:pointer-events-none">
-          <span className="text-[12px] font-semibold truncate">User Name</span>
-          <span className="text-[10px] text-muted-foreground truncate">useremail@domain.com</span>
+          <span className="text-[12px] font-semibold truncate">{userData && getFullName(userData)}</span>
+          <span className="text-[10px] text-muted-foreground truncate">{userData && userData?.email}</span>
         </div>
       </div>
     </DropdownMenuTrigger>

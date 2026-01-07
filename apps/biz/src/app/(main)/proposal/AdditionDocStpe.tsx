@@ -532,7 +532,7 @@ const AdditionalDocStep = forwardRef<AdditionalDocStepRef, AdditionalDocStepProp
                 onDragStart={handleDragStart}
                 onDragEnd={handleDragEnd}
             >
-                <div className={`flex gap-4 bg-[#F2F3F9] mx-auto h-[78vh] m-3 rounded-[24px] p-4 ${uploadState === "uploaded" ? "w-[85rem]" : "w-[65rem]"}`}>
+                <div className={`flex gap-4 bg-[#F2F3F9] mx-auto h-[78vh] m-3 rounded-[24px] p-4 w-[85rem]`}>
 
                     {/* LEFT SIDEBAR */}
                     <LeftSidebar
@@ -549,6 +549,7 @@ const AdditionalDocStep = forwardRef<AdditionalDocStepRef, AdditionalDocStepProp
                         documents={documents}
                         setOpenDeleteDialog={setOpenDeleteDialog}
                         setActiveDocId={setActiveDocId}
+                        activeDocId={activeDocId}
                     />
 
                     {/* PDF AREA */}
@@ -725,7 +726,8 @@ function LeftSidebar({
     fileSize,
     documents,
     setActiveDocId,
-    setOpenDeleteDialog
+    setOpenDeleteDialog,
+    activeDocId
 }: any) {
     return (
         <div className={`bg-white h-full overflow-auto rounded-[20px] p-6 ${uploadState === "uploaded" ? 'w-[35%]' : 'w-full'}`}>
@@ -778,7 +780,18 @@ function LeftSidebar({
                 {uploadState === "uploaded" && (
                     <>
                         {documents.map((doc: any) => (
-                            <div key={doc.id} role="button" onClick={() => setActiveDocId(doc.id)} className="flex items-center justify-between mb-6 p-4 rounded-xl border border-[#E2E4E9]">
+                            <div key={doc.id} role="button" onClick={() => setActiveDocId(doc.id)} 
+                                className={`
+                                    flex items-center justify-between mb-3 p-4 rounded-xl border
+                                    transition-all duration-200 ease-out
+                                    cursor-pointer
+                                    ${
+                                    activeDocId === doc.id
+                                        ? "border-[#375DFB] bg-[#EBF1FF] shadow-md"
+                                        : "border-[#E2E4E9] bg-white hover:shadow-md hover:scale-[1.02] hover:bg-[#EBF1FF]"
+                                    }
+                                `}
+                            >
 
                                 <div className="flex items-center gap-4">
                                     <img

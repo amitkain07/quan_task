@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Checkbox, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Input, Label, LabelInput, Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue, useToast } from "@spmfrontend/ui-components";
+import { Button, Checkbox, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, getFullName, Input, Label, LabelInput, Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue, useToast } from "@spmfrontend/ui-components";
 import { ChevronLeft, ChevronRight, Dot, Eye, Loader2, PenLine, Plus, Save, Search, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import countryList from 'country-list';
@@ -480,7 +480,7 @@ export default function ProposalCreatePage() {
                     current_step: currentStep,
                     general: {
                         ...generalData,
-                        contract_length: generalData.contract_length != "custom" ? JSON.stringify(generalData.contract_length) : generalData.contract_length,
+                        contract_length: generalData.contract_length != "custom" ? generalData.contract_length : generalData.contract_length,
                         expire_in_days: generalData?.expire_in_days ? parseInt(generalData?.expire_in_days) : 0,
                         contract_custom_length: generalData?.contract_custom_length ? parseInt(generalData?.contract_custom_length) : 0
                     }
@@ -551,11 +551,15 @@ export default function ProposalCreatePage() {
             } else {
                 setIntroSaveLoading(true);
             }
+            let messageFromName = bussinessUserList?.data?.data.find((user: any) => user.email === introData.message_from);
             let payload = {
                 proposal_id: proposalId,
                 current_step: currentStep,
                 introduction: {
-                    message_from: introData.message_from,
+                    message_from: {
+                        name: getFullName(messageFromName),
+                        email: messageFromName.email,
+                    },
                     template_id: introData.template_id ? introData.template_id : null,
                     template_lexical_content: introEditorValue?.json,
                     content_image_data: introData?.content_image_data,
@@ -908,7 +912,7 @@ export default function ProposalCreatePage() {
                     router.push('/proposal/list');
                     return;
                 }
-
+                setCurrentNotificationTab('EMAIL');
                 const nextStep = stepOrder[stepOrder.indexOf(currentStep) + 1];
                 const params = new URLSearchParams(searchParams.toString());
                 params.set("step", nextStep);
@@ -946,12 +950,12 @@ export default function ProposalCreatePage() {
         setClientCurrentTab(tab);
     }
 
-    const handleClintDataChange = (name: any, value: any) => {
+    const handleClintDataChange = useCallback((name: any, value: any) => {
         setClientData((prevData: any) => ({
             ...prevData,
             [name]: value
         }))
-    }
+    } , [])
 
     const handleAddNewContact = () => {
         const newContact = { salutation: '', name: '', email: '', phone: '', phone_code: '', addressee: '', is_expended: false, is_primary: false, order: clientContactList.length + 1 };
@@ -2332,7 +2336,7 @@ export default function ProposalCreatePage() {
                 }));
                 setIntroData((prevData: any) => ({
                     ...prevData,
-                    message_from: proposalData?.message_from,
+                    message_from: proposalData?.message_from?.email,
                     template_id: proposalData?.introduction_template_id ? proposalData?.introduction_template_id : null,
                     content_image_data: proposalData?.content_image_data,
                     content_video_data: proposalData?.content_video_data,
@@ -2524,6 +2528,7 @@ export default function ProposalCreatePage() {
                     handlePostalAddress={handlePostalAddress}
                     cancelAddClient={cancelAddClient}
                     saveClient={saveClient}
+                    // businessUserOptions={businessUserOptions}
                 />
                 <SaveTemplateDrawer
                     heading="Add Introduction Template"
@@ -2611,7 +2616,7 @@ export default function ProposalCreatePage() {
                                 <Trash2 color="#F44336" size={16} />
                             </div>
                             <Label className="text-[15px]">Discard Draft?</Label>
-                            <span className="text-[#525866] text-[13px] text-center">Are you sure you want to discard this proposal draft?  This action cannot be undone.</span>
+                            <span className="text-[#525866] text-[13px] text-center">Are you sure you want to discard this proposal draft? This action cannot be undone.</span>
                         </div>
                         <DialogFooter className="border-t border-[#E2E4E9] py-4 px-5 flex justify-between">
                             <Button

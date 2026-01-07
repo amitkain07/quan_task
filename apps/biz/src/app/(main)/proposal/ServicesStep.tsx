@@ -89,7 +89,7 @@ export default function ServicesStep({
     getTotalDiscount: any;
     getContractTotal: any;
 }) {
-
+    
     const columns = [
         {
             accessorKey: "service_name",
@@ -483,7 +483,7 @@ export default function ServicesStep({
                                             onClick={() => addNewService(index)}
                                         >
                                             <Plus size={14} />
-                                            Add Another Service
+                                            {item?.services?.length > 0 ? 'Add Another Service' : 'Add Service'}
                                         </Button>
                                     </div>
                                 </div>
@@ -703,7 +703,7 @@ export default function ServicesStep({
                                             onClick={() => addNewService(index)}
                                         >
                                             <Plus size={14} />
-                                            Add Another Service
+                                            {item?.services?.length > 0 ? 'Add Another Service' : 'Add Service'}
                                         </Button>
                                     </div>
                                 </div>
