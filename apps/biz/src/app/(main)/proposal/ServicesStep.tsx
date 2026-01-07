@@ -25,6 +25,7 @@ export default function ServicesStep({
     removePackage,
     handleMoveService,
     reCalculateServiceSubtotal,
+    calcIndividualServiceTotal,
     handleDragEnd,
     getServiceBillingLabel,
     handleServiceSetting,
@@ -68,6 +69,7 @@ export default function ServicesStep({
     removePackage: any;
     handleMoveService: any;
     reCalculateServiceSubtotal: any;
+    calcIndividualServiceTotal: any;
     handleDragEnd: any;
     getServiceBillingLabel: any;
     handleServiceSetting: any;
@@ -473,6 +475,7 @@ export default function ServicesStep({
                                         handleMoveService={handleMoveService}
                                         reCalculateServiceSubtotal={reCalculateServiceSubtotal}
                                         handleDragEnd={handleDragEnd}
+                                        calcIndividualServiceTotal={calcIndividualServiceTotal}
                                     />
 
                                     <div className="pt-4 px-8">
@@ -693,6 +696,7 @@ export default function ServicesStep({
                                         handleMoveService={handleMoveService}
                                         reCalculateServiceSubtotal={reCalculateServiceSubtotal}
                                         handleDragEnd={handleDragEnd}
+                                        calcIndividualServiceTotal={calcIndividualServiceTotal}
                                     />
 
                                     <div className="pt-4 px-8">

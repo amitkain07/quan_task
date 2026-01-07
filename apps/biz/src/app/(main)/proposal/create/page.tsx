@@ -17,7 +17,7 @@ import TermsAndSign from "../TermsAndSign";
 import NextStep from "../NextStep";
 import SaveTemplateDrawer from "../../common/CommonDrawer/SaveTemplateDrawer";
 import NotificationStep from "../NotificationStep";
-import { isLexicalEmpty, isValidMail } from "@/lib/utils";
+import { isLexicalEmpty, isValidMail, lightenHex } from "@/lib/utils";
 import ThemeStep from "../ThemeStep";
 import { apiDelete, apiGet, apiPost, apiPut } from "@/app/helper/api";
 import { useDataStore } from "@/app/store/data.store";
@@ -25,10 +25,19 @@ import { useAuthStore } from "@/app/store";
 import Cookies from 'js-cookie';
 import { useRouter, useSearchParams } from "next/navigation";
 import { v4 as uuidv4 } from 'uuid';
-
-type Step = "General" | "Introduction" | "Services" | "Add. Docs." | "Terms & Sign" | "Next Step" | "Theme" | "Notification";
 import AdditionalDocStep, { AdditionalDocStepRef } from "../AdditionDocStpe";
 import { initialIntroEditorValue, initialMailNotifiEditorValue, initialNextStepsEditorValue, initialTermsEditorValue } from "../../common/DefaultEditorValues";
+
+type Step = "General" | "Introduction" | "Services" | "Add. Docs." | "Terms & Sign" | "Next Step" | "Theme" | "Notification";
+
+const defaultThemeSteps = [
+    'Splash Screen',
+    'Introduction',
+    'Services',
+    'Pricing',
+    'Terms',
+    'Next Step'
+]
 
 const stepOrder: Step[] = [
     "General",
@@ -40,6 +49,17 @@ const stepOrder: Step[] = [
     "Theme",
     'Notification'
 ];
+
+const defaultColors = [
+    '#EB1E3D',
+    '#F47322',
+    '#F8D640',
+    '#19BC5A',
+    '#0EB5B8',
+    '#17ACE2',
+    '#8E25F7',
+    '#F725C9'
+]
 
 const durationTypes = [
     { label: 'Days', value: 'DAYS' },
@@ -160,7 +180,8 @@ const initialServiceSettingData = {
 
 const billing_modes = [
     { value: 'AUTOMATIC', label: 'Automatic' },
-    { value: 'MANUAL', label: 'Manual' }
+    { value: 'MANUAL', label: 'Manual' },
+    { value: 'NOT_BILLED', label: 'Not Billed' }
 ]
 
 const price_types = [
@@ -195,6 +216,8 @@ export default function ProposalCreatePage() {
     const serviceList = cache["serviceList"];
     let toast = useToast();
     const [proposalId, setProposalId] = useState('');
+    const [proposalData, setProposalData] = useState<any>();
+    const [proposalDetails, setProposalDetails] = useState<any>();
     const [externalClientList, setExternalClientList] = useState([]);
     const [internalClientOptions, setInternalClientOptions] = useState([]);
     const [xeroClientOptions, setXeroClientOptions] = useState([]);
@@ -214,6 +237,7 @@ export default function ProposalCreatePage() {
     const [additionalDocLoading, setAdditionalDocLoading] = useState(false);
     const [termsDataLoading, setTermsDataLoading] = useState(false);
     const [nextStepLoading, setNextStepLoading] = useState(false);
+    const [themeLoading, setThemeLoading] = useState(false);
     const [notificationLoading, setNotificationLoading] = useState(false);
     const [sendProposalLoading, setSendProposalLoading] = useState(false);
     const [saveDraftLoading, setSaveDraftLoading] = useState(false);
@@ -266,13 +290,13 @@ export default function ProposalCreatePage() {
     const [showDisconnectModal, setShowDisconnectModal] = useState({ show: false, id: null, name: '' });
     const [showDiscardDraft, setShowDiscardDraft] = useState(false);
     const [showPlatformModal, setShowPlatformModal] = useState(false);
-    const [introEditorValue, setIntroEditorValue] = useState<{ json: any; html: string }>(initialIntroEditorValue);
+    const [introEditorValue, setIntroEditorValue] = useState<{ json: any; html: string }>({ json: '', html: '' });
     const [introTempEditorValue, setIntroTempEditorValue] = useState<{ json: any; html: string }>({ json: '', html: '' });
-    const [termsEditorValue, setTermsEditorValue] = useState<{ json: any; html: string }>(initialTermsEditorValue);
+    const [termsEditorValue, setTermsEditorValue] = useState<{ json: any; html: string }>({ json: '', html: '' });
     const [termsTempEditorValue, setTermsTempEditorValue] = useState<{ json: any; html: string }>({ json: '', html: '' });
-    const [nxtStpEditorValue, setNxtStpEditorValue] = useState<{ json: any; html: string }>(initialNextStepsEditorValue);
+    const [nxtStpEditorValue, setNxtStpEditorValue] = useState<{ json: any; html: string }>({ json: '', html: '' });
     const [nxtStpTempEditorValue, setNxtStpTempEditorValue] = useState<{ json: any; html: string }>({ json: '', html: '' });
-    const [emailEditorValue, setEmailEditorValue] = useState<{ json: any; html: string }>(initialMailNotifiEditorValue);
+    const [emailEditorValue, setEmailEditorValue] = useState<{ json: any; html: string }>({ json: '', html: '' });
     const [emailTempEditorValue, setEmailTempEditorValue] = useState<{ json: any; html: string }>({ json: '', html: '' });
     const [wtsappContentValue, setWtsappContentValue] = useState('');
     const [wtsappTempEditorValue, setWtsappTempEditorValue] = useState<{ json: any; html: string }>({ json: '', html: '' });
@@ -342,9 +366,17 @@ export default function ProposalCreatePage() {
     const [servicesList, setServicesList] = useState<any>([]);
     const [packagesList, setPackagesList] = useState<any>([]);
     const [serviceSettingData, setServiceSettingData] = useState<any>(initialServiceSettingData);
-
-
     const additionalDocRef = useRef<AdditionalDocStepRef>(null);
+    const [themeSteps, setThemeSteps] = useState<any>(defaultThemeSteps);
+    const [addedColors, setAddedColors] = useState<string[]>([]);
+    const [selectedColor, setSelectedColor] = useState<string>('#375dfb');
+    const [appliedColor, setAppliedColor] = useState<string>('#375dfb');
+    const [showColorPicker, setShowColorPicker] = useState(false);
+    const [colorMode, setColorMode] = useState('hex');
+    const [currentThemeStep, setCurrentThemeStep] = useState('Splash Screen');
+    const [selectedTemplateType, setSelectedTemplateType] = useState('dotted_template');
+    const [thumbnailType, setThumbnailType] = useState('image');
+
     const getStatusClass = () => {
         switch (proposalStatus) {
             case 'Not Saved':
@@ -534,7 +566,7 @@ export default function ProposalCreatePage() {
     const validateIntroData = () => {
         let isValid = true;
         let errors = { ...introDataError };
-        if (introData?.message_from === '') {
+        if (!introData?.message_from) {
             errors.message_from = { error: true, message: 'Message from is required' };
             isValid = false;
         }
@@ -558,7 +590,7 @@ export default function ProposalCreatePage() {
                 introduction: {
                     message_from: {
                         name: getFullName(messageFromName),
-                        email: messageFromName.email,
+                        email: messageFromName?.email,
                     },
                     template_id: introData.template_id ? introData.template_id : null,
                     template_lexical_content: introEditorValue?.json,
@@ -754,6 +786,51 @@ export default function ProposalCreatePage() {
         }
     }
 
+    const handleSaveThemeData = async (saveDraft: boolean = false) => {
+        try {
+            if (saveDraft) {
+                setSaveDraftLoading(true);
+            } else {
+                setThemeLoading(true);
+            }
+            let payload = {
+                proposal_id: proposalId,
+                current_step: currentStep,
+                theme_data: {
+                    theme_color: appliedColor,
+                    theme_template_type: selectedTemplateType
+                }
+            }
+            await apiPut<any>('/proposal', payload).then((res) => {
+                if (res.data.success) {
+                    setSaveDraftLoading(false);
+                    setThemeLoading(false);
+                    if (saveDraft) {
+                        toast.push({
+                            message: 'Proposal saved as draft.',
+                            type: 'success'
+                        })
+                        router.push('/proposal/list');
+                        return;
+                    }
+                    const nextStep = stepOrder[stepOrder.indexOf(currentStep) + 1];
+                    const params = new URLSearchParams(searchParams.toString());
+                    params.set("step", nextStep);
+                    router.replace(`?${params.toString()}`, { scroll: false });
+                    setCurrentStep(nextStep);
+                }
+            }).catch((err) => {
+                setSaveDraftLoading(false);
+                setThemeLoading(false);
+                console.log('===Error in saving theme data===', err);
+            })
+        } catch (error) {
+            setThemeLoading(false);
+            setSaveDraftLoading(false);
+            console.log('===Error in saving theme data===', error);
+        }
+    }
+
     const handleSaveNotificationData = async (saveDraft: boolean = false) => {
         try {
             let errors = { ...notificationError };
@@ -904,6 +981,9 @@ export default function ProposalCreatePage() {
             case 'Next Step':
                 handleSaveNxtStepData(saveDraft);
                 break;
+            case 'Theme':
+                handleSaveThemeData(saveDraft);
+                break;
             case 'Notification':
                 handleSaveNotificationData(saveDraft);
                 break;
@@ -955,7 +1035,7 @@ export default function ProposalCreatePage() {
             ...prevData,
             [name]: value
         }))
-    } , [])
+    }, [])
 
     const handleAddNewContact = () => {
         const newContact = { salutation: '', name: '', email: '', phone: '', phone_code: '', addressee: '', is_expended: false, is_primary: false, order: clientContactList.length + 1 };
@@ -1065,7 +1145,7 @@ export default function ProposalCreatePage() {
 
     const handleTemplateDrawer = () => {
         setShowAddIntroTempDrawer(true);
-        setIntroTempEditorValue(introEditorValue);
+        setIntroTempEditorValue(introEditorValue?.json);
     }
 
     const handleTermsTemplateDrawer = () => {
@@ -1182,6 +1262,73 @@ export default function ProposalCreatePage() {
         }))
     }
 
+    const handleSelectThemeTemplate = (template_type: any) => {
+        setSelectedTemplateType(template_type);
+    }
+
+    const applyBgStyle = () => {
+        switch (selectedTemplateType) {
+            case "dotted_template":
+                return {
+                    backgroundImage: "url('/assets/components/dotted-template.svg')",
+                    backgroundRepeat: "no-repeat",
+                    backgroundSize: "cover",
+                };
+
+            case "dashed_template":
+                return {
+                    backgroundImage: "url('/assets/components/dashed-template.svg')",
+                    backgroundRepeat: "no-repeat",
+                    backgroundSize: "cover",
+                };
+
+            case "gradient_template":
+                return {
+                    background: `linear-gradient(200deg, ${appliedColor}15 0%, #ffffff 40%, ${lightenHex(appliedColor, 0.12)} 100%)`,
+                }
+
+            default:
+                return {};
+        }
+    };
+
+    const openColorPicker = () => {
+        setShowColorPicker(true);
+    };
+
+    const handleColorChange = (value: any) => {
+        setSelectedColor(value);
+    }
+
+    const handleAddNewColor = () => {
+        if (addedColors?.includes(selectedColor) || defaultColors?.includes(selectedColor)) {
+            toast.push({ message: "Color already added", type: 'error' });
+            return;
+        }
+        let colorList = [...addedColors];
+        colorList.push(selectedColor);
+        setAddedColors(colorList);
+        setAppliedColor(selectedColor);
+        setShowColorPicker(false);
+    }
+
+    const removeAddedColor = (event: any, color: any) => {
+        event.stopPropagation();
+        let colorList = [...addedColors];
+        colorList = colorList.filter((item: any) => item !== color);
+        setAddedColors(colorList);
+        setAppliedColor('#375dfb');
+        setSelectedColor('#375dfb');
+    }
+
+    const handleApplyColor = (color: any) => {
+        setAppliedColor(color);
+    }
+
+    const handleCurrentThemeStep = (step: any) => {
+        setCurrentThemeStep(step);
+    }
+
     const handleNotificationChangeEditor = (value: any) => {
         switch (currentNotificationTab) {
             case 'EMAIL':
@@ -1261,14 +1408,14 @@ export default function ProposalCreatePage() {
                 setVideoContentData('');
                 setIntroData((prevData: any) => ({
                     ...prevData,
-                    content_video_url: { name: '', type: 'video', url: null },
+                    content_video_data: { name: '', type: 'video', url: null },
                 }))
                 break;
             case 'brochure':
                 setBrochureContentData(null);
                 setIntroData((prevData: any) => ({
                     ...prevData,
-                    content_pdf_url: { name: '', type: 'pdf', url: null },
+                    content_pdf_data: { name: '', type: 'pdf', url: null },
                 }))
                 break;
             default:
@@ -1314,8 +1461,7 @@ export default function ProposalCreatePage() {
                         ...prevData.content_image_data,
                         name: imageContentData?.file?.name,
                         url: res.data.data
-                    },
-                    content_video_url: null
+                    }
                 }))
             }
         } catch (error) {
@@ -1335,7 +1481,6 @@ export default function ProposalCreatePage() {
                 name: videoContentData,
                 url: videoContentData
             },
-            content_image_data: { name: '', type: 'image', url: null },
         }))
         setImageContentData(null);
         setCurrentContentType((prevData: any) => ({
@@ -1468,7 +1613,7 @@ export default function ProposalCreatePage() {
 
                     if (key === "price_type") {
                         if (value === "INCLUDED") {
-                            updatedService.billing_mode = null;
+                            updatedService.billing_mode = 'NOT_BILLED';
                             updatedService.price = 0;
                         } else if (value !== "FIXED") {
                             updatedService.billing_mode = "MANUAL";
@@ -1801,14 +1946,12 @@ export default function ProposalCreatePage() {
     }
 
     const getServiceBillingLabel = (service: any) => {
-        switch (service?.service_billing_on) {
-            case 'ACCEPTANCE':
-            case 'PROPOSAL_START':
+        switch (service?.type) {
+            case 'RECURRING':
                 return `Billed every ${getDurationTypeLabel(service?.service_duration_type)} from ${generalData?.contract_start_type == "ON_SPECIFIC_DATE" ? (generalData?.contract_start_date ? format(generalData?.contract_start_date, 'dd MMMM yyyy') : '') : 'Acceptance'} until ${generalData?.contract_start_type == "ON_SPECIFIC_DATE" ? (generalData?.contract_end_date ? format(getServiceEndDate(generalData?.contract_end_date, service?.service_duration, service?.service_duration_type), 'dd MMMM yyyy') : '') : 'changed'} (${service?.service_duration} ${getDurationTypeLabel(service?.service_duration_type)})`;
-            case 'PROPOSAL_END':
-                return `Billed every ${getDurationTypeLabel(service?.service_duration_type)} from ${generalData?.contract_start_type == "ON_SPECIFIC_DATE" ? (generalData?.contract_end_date ? format(generalData?.contract_end_date, 'dd MMMM yyyy') : '') : 'the end of the proposal'} until ${generalData?.contract_start_type == "ON_SPECIFIC_DATE" ? (generalData?.contract_end_date ? format(getServiceEndDate(generalData?.contract_end_date, service?.service_duration, service?.service_duration_type), 'dd MMMM yyyy') : '') : 'changed'} (${service?.service_duration} ${getDurationTypeLabel(service?.service_duration_type)})`;
-            case 'SPECIFIC_DATE':
-                return `Billed every ${getDurationTypeLabel(service?.service_duration_type)} from ${service?.service_billing_start_date ? format(service?.service_billing_start_date, 'dd MMMM yyyy') : ''} until ${service?.service_billing_start_date ? format(getServiceEndDate(service?.service_billing_start_date, service?.service_duration, service?.service_duration_type), 'dd MMMM yyyy') : ''} (${service?.service_duration} ${getDurationTypeLabel(service?.service_duration_type)})`;
+            case 'ONE_OFF':
+            case 'DEPOSIT':
+                return `Billed on ${service?.service_billing_on == 'SPECIFIC_DATE' ? (service?.service_billing_start_date ? format(service?.service_billing_start_date, 'dd MMMM yyyy') : '') : 'acceptance'}`;
             default:
                 return '';
         }
@@ -2314,12 +2457,29 @@ export default function ProposalCreatePage() {
         setSelectedServiceData(modifiedServiceData);
     }
 
+    const getProposalDetails = async (proposalId: any) => {
+        try {
+            if (!proposalId) return;
+            await apiGet<any>(`/proposal/details?proposal_id=${proposalId}`).then((res) => {
+                if (res.data.success) {
+                    setProposalDetails(res.data.data);
+                }
+            }).catch((err) => {
+                console.log('error in getting proposal details', err);
+            });
+        } catch (error) {
+            console.log('error in getting proposal details', error);
+        }
+
+    }
+
     const getProposalData = async (proposalId: any) => {
         if (!proposalId) return;
         setProposalDataLoading(true);
         await apiGet<any>(`/proposal?proposal_id=${proposalId}`).then((res) => {
             if (res.data.success) {
                 let proposalData = res.data.data;
+                setProposalData(proposalData);
                 setProposalTriggerType(proposalData?.contract_start_type);
                 setProposalStartDate(proposalData?.contract_start_date ? new Date(proposalData?.contract_start_date) : new Date());
                 setGeneralData((prevData) => ({
@@ -2342,9 +2502,12 @@ export default function ProposalCreatePage() {
                     content_video_data: proposalData?.content_video_data,
                     content_pdf_data: proposalData?.content_pdf_data,
                 }));
+                if (proposalData?.content_pdf_data?.url) {
+                    setThemeSteps(['Splash Screen', 'Introduction', 'Brochure', 'Services', 'Pricing', 'Terms', 'Next Step'])
+                }
                 setIntroEditorValue((prevData: any) => ({
                     ...prevData,
-                    json: proposalData?.introduction_lexical_content
+                    json: !isLexicalEmpty(proposalData?.introduction_lexical_content) ? proposalData?.introduction_lexical_content : initialIntroEditorValue.json
                 }));
                 if (proposalData?.proposal_services?.length > 0) {
                     modifyServiceData(proposalData?.proposal_services);
@@ -2355,7 +2518,7 @@ export default function ProposalCreatePage() {
                 }))
                 setTermsEditorValue((prevData: any) => ({
                     ...prevData,
-                    json: proposalData?.terms_lexical_content
+                    json: !isLexicalEmpty(proposalData?.terms_lexical_content) ? proposalData?.terms_lexical_content : initialTermsEditorValue.json
                 }));
                 setNxtStpData((prevData: any) => ({
                     ...prevData,
@@ -2363,14 +2526,106 @@ export default function ProposalCreatePage() {
                 }));
                 setNxtStpEditorValue((prevData: any) => ({
                     ...prevData,
-                    json: proposalData?.next_lexical_content
+                    json: !isLexicalEmpty(proposalData?.next_lexical_content) ? proposalData?.next_lexical_content : initialNextStepsEditorValue.json
                 }));
+                setAppliedColor(proposalData?.proposal_theme_data ? proposalData?.proposal_theme_data?.theme_color : '#375dfb');
+                setSelectedTemplateType(proposalData?.proposal_theme_data ? proposalData?.proposal_theme_data?.theme_template_type : 'dotted_template');
+                let notifiMailData = proposalData?.notification_data?.find((item: any) => item?.type === 'email');
+                let notifiWtsappData = proposalData?.notification_data?.find((item: any) => item?.type === 'wtsapp');
+                let notifiSmsData = proposalData?.notification_data?.find((item: any) => item?.type === 'sms');
+                setEmailEditorValue((prevData: any) => ({
+                    ...prevData,
+                    json: !isLexicalEmpty(notifiMailData?.content) ? notifiMailData?.content : initialMailNotifiEditorValue.json
+                }))
+                setSendNotification({
+                    email: notifiMailData?.send_notification,
+                    wtsapp: notifiWtsappData?.send_notification,
+                    sms: notifiSmsData?.send_notification
+                })
                 setProposalDataLoading(false);
             };
         }).catch((err) => {
             setProposalDataLoading(false);
             console.log('error in getting proposal data', err)
         });
+    }
+
+    const getEmbedUrl = (videoUrl: any) => {
+        if (!videoUrl) return null;
+
+        // YouTube
+        if (videoUrl.includes("youtube.com") || videoUrl.includes("youtu.be")) {
+            let videoId = "";
+            if (videoUrl.includes("v=")) {
+                videoId = videoUrl.split("v=")[1]?.split("&")[0];
+            } else if (videoUrl.includes("youtu.be/")) {
+                videoId = videoUrl.split("youtu.be/")[1]?.split("?")[0];
+            } else if (videoUrl.includes("/shorts/")) {
+                videoId = videoUrl.split("/shorts/")[1]?.split("?")[0];
+            }
+            return videoId ? `https://www.youtube.com/embed/${videoId}` : null;
+        }
+
+        // Vimeo
+        if (videoUrl.includes("vimeo.com")) {
+            const id = videoUrl.split("vimeo.com/")[1];
+            return id ? `https://player.vimeo.com/video/${id}` : null;
+        }
+
+        // Loom
+        if (videoUrl.includes("loom.com")) {
+            const id = videoUrl.split("/share/")[1];
+            return id ? `https://www.loom.com/embed/${id}` : null;
+        }
+
+        return null;
+    };
+
+    const handleThumbnailType = (type: string) => {
+        setThumbnailType(type);
+    }
+
+    const getServicePriceLabel = (service: any) => {
+        switch (service?.service_billing_type) {
+            case 'RECURRING':
+                return `Billed ${`every ${getDurationTypeLabel(service?.service_duration_type)}`}`
+            case 'ONE_OFF':
+            case 'DEPOSIT':
+                return `Billed on ${service?.service_billing_on == 'ACCEPTANCE' ? 'acceptance' : service?.service_billing_on == 'SPECIFIC_DATE' ? (service?.service_billing_start_date ? format(service?.service_billing_start_date, 'dd MMMM yyyy') : '') : 'completion'}`
+            default:
+                return '';
+        }
+    }
+
+    const getServicePriceValue = (services: any) => {
+        let total = 0;
+        if (services?.filter((item: any) => item.price_type != 'INCLUDED')?.every((item: any) => item.price_type == 'FIXED')) {
+            services?.map((item: any) => {
+                total += item.price * item.quantity;
+            })
+            return `$${total.toFixed(2)}`;
+        } else {
+            return 'Prices to be confirmed';
+        }
+    }
+
+    const getIndivisualServicePriceValue = (service: any) => {
+        let total = 0;
+        switch (service?.price_type) {
+            case 'FIXED':
+                total = service.price * service.quantity;
+                return `$${total.toFixed(2)}`;
+            case 'UNIT_PRICE':
+                return `$${service.price} ${getPriceChargeTypeLabel(service?.price_charge_type)}`;
+            case 'MINIMUM_PRICE':
+                return `From $${service.price}`;
+            case 'PRICE_RANGE':
+                return `From $${service.price_range_start} to $${service.price_range_end}`;
+            case 'INCLUDED':
+                return 'Included';
+            default:
+                return '';
+        }
     }
 
     useEffect(() => {
@@ -2383,6 +2638,7 @@ export default function ProposalCreatePage() {
             setProposalStatus('Draft');
         }
         getProposalData(newProposalId);
+        getProposalDetails(newProposalId);
     }, [router])
 
     useEffect(() => {
@@ -2925,7 +3181,7 @@ export default function ProposalCreatePage() {
                             variant='outline'
                             disabled={saveDraftLoading}
                             className="flex gap-2 items-center"
-                            onClick={() => handleNextStep(true) }
+                            onClick={() => handleNextStep(true)}
                         >
                             {saveDraftLoading ? <Loader2 className="animate-spin" size={14} /> : <Save size={14} />}
                             Save as Draft
@@ -2975,6 +3231,7 @@ export default function ProposalCreatePage() {
                                     additionalDocLoading ||
                                     termsDataLoading ||
                                     nextStepLoading ||
+                                    themeLoading ||
                                     notificationLoading ||
                                     sendProposalLoading ||
                                     saveDraftLoading
@@ -2991,6 +3248,7 @@ export default function ProposalCreatePage() {
                                 additionalDocLoading ||
                                 termsDataLoading ||
                                 nextStepLoading ||
+                                themeLoading ||
                                 notificationLoading ||
                                 sendProposalLoading ||
                                 saveDraftLoading
@@ -3006,6 +3264,7 @@ export default function ProposalCreatePage() {
                                 additionalDocLoading ||
                                 termsDataLoading ||
                                 nextStepLoading ||
+                                themeLoading ||
                                 notificationLoading ||
                                 sendProposalLoading
                             ) && <Loader2 className="animate-spin" size={14} />}
@@ -3090,6 +3349,7 @@ export default function ProposalCreatePage() {
                             removePackage={removePackage}
                             handleMoveService={handleMoveService}
                             reCalculateServiceSubtotal={reCalculateServiceSubtotal}
+                            calcIndividualServiceTotal={calcIndividualServiceTotal}
                             handleDragEnd={handleDragEnd}
                             getServiceBillingLabel={getServiceBillingLabel}
                             handleServiceSetting={handleServiceSetting}
@@ -3132,7 +3392,35 @@ export default function ProposalCreatePage() {
                     />
                 }
                 {currentStep == 'Theme' &&
-                    <ThemeStep />
+                    <ThemeStep
+                        selectedTemplateType={selectedTemplateType}
+                        handleSelectThemeTemplate={handleSelectThemeTemplate}
+                        defaultColors={defaultColors}
+                        addedColors={addedColors}
+                        selectedColor={selectedColor}
+                        appliedColor={appliedColor}
+                        showColorPicker={showColorPicker}
+                        openColorPicker={openColorPicker}
+                        handleColorChange={handleColorChange}
+                        colorMode={colorMode}
+                        setColorMode={setColorMode}
+                        handleAddNewColor={handleAddNewColor}
+                        removeAddedColor={removeAddedColor}
+                        handleApplyColor={handleApplyColor}
+                        themeSteps={themeSteps}
+                        handleCurrentThemeStep={handleCurrentThemeStep}
+                        currentThemeStep={currentThemeStep}
+                        applyBgStyle={applyBgStyle}
+                        proposalData={proposalData}
+                        proposalDetails={proposalDetails}
+                        getEmbedUrl={getEmbedUrl}
+                        handleThumbnailType={handleThumbnailType}
+                        thumbnailType={thumbnailType}
+                        getServicePriceValue={getServicePriceValue}
+                        getIndivisualServicePriceValue={getIndivisualServicePriceValue}
+                        getServicePriceLabel={getServicePriceLabel}
+                        getServiceEndDate={getServiceEndDate}
+                    />
                 }
                 {currentStep == 'Notification' &&
                     <NotificationStep
