@@ -2427,7 +2427,7 @@ export default function ProposalCreatePage() {
                     handlePostalAddress={handlePostalAddress}
                     cancelAddClient={cancelAddClient}
                     saveClient={saveClient}
-                    businessUserOptions={businessUserOptions}
+                    // businessUserOptions={businessUserOptions}
                 />
                 <SaveTemplateDrawer
                     heading="Add Introduction Template"
