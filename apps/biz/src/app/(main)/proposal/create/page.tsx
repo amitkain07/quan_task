@@ -94,7 +94,7 @@ const contactSchema = [
 
 const ClientDataSchema = {
     client_name: '',
-    parter_id: '',
+    partner_id: '',
     manager_id: '',
     fy_end_day: '',
     fy_end_month: '',
@@ -223,6 +223,7 @@ export default function ProposalCreatePage() {
     const [xeroClientOptions, setXeroClientOptions] = useState([]);
     const [hubspotClientOptions, setHubspotClientOptions] = useState([]);
     const [businessUserOptions, setBusinessUserOptions] = useState([]);
+    const [clientUserOptions, setClientUserOptions] = useState([]);
     const [disconnectLoading, setDisconnectLoading] = useState(false);
     const [discardLoading, setDiscardLoading] = useState(false);
     const [countryOptions, setCountryOptions] = useState<{ value: string; label: string, flagCode: string }[]>([]);
@@ -366,6 +367,7 @@ export default function ProposalCreatePage() {
     const [servicesList, setServicesList] = useState<any>([]);
     const [packagesList, setPackagesList] = useState<any>([]);
     const [serviceSettingData, setServiceSettingData] = useState<any>(initialServiceSettingData);
+    const [showClientCreateError, setShowClientCreateError] = useState<any>(false);
     const additionalDocRef = useRef<AdditionalDocStepRef>(null);
     const [themeSteps, setThemeSteps] = useState<any>(defaultThemeSteps);
     const [addedColors, setAddedColors] = useState<string[]>([]);
@@ -1030,15 +1032,63 @@ export default function ProposalCreatePage() {
         setClientCurrentTab(tab);
     }
 
-    const handleClintDataChange = useCallback((name: any, value: any) => {
-        setClientData((prevData: any) => ({
-            ...prevData,
-            [name]: value
-        }))
-    }, [])
+    const handleClintDataChange = useCallback((name: any, value: any, type: any) => {
+        switch(type) {
+            case 'details':
+                setClientData((prevData: any) => ({
+                    ...prevData,
+                    [name]: value
+                }))
+                break;
+            case 'company': 
+                if(name == 'same_as_client' && value == true) {
+                    setClientData((prevData: any) => ({
+                        ...prevData,
+                        company_info: {
+                            ...prevData.company_info,
+                            same_as_client: true,
+                            secondary_address: prevData.company_info.primary_address
+                        }
+                    }))
+                    return
+                }
+                setClientData((prevData: any) => ({
+                    ...prevData,
+                    company_info: {
+                        ...prevData.company_info,
+                        [name]: value
+                    }
+                }))
+                break;
+            case 'primary_address':
+                setClientData((prevData: any) => ({
+                    ...prevData,
+                    company_info: {
+                        ...prevData.company_info,
+                        primary_address: {
+                            ...prevData.company_info.primary_address,
+                            [name]: value
+                        }
+                    }
+                }))
+                break;
+            case 'postal_address':
+                setClientData((prevData: any) => ({
+                    ...prevData,
+                    company_info: {
+                        ...prevData.company_info,
+                        secondary_address: {
+                            ...prevData.company_info.secondary_address,
+                            [name]: value
+                        }
+                    }
+                }))
+                break;
+        }
+    } , [])
 
     const handleAddNewContact = () => {
-        const newContact = { salutation: '', name: '', email: '', phone: '', phone_code: '', addressee: '', is_expended: false, is_primary: false, order: clientContactList.length + 1 };
+        const newContact = { salutation: '', contact_name: '', contact_email: '', phone: '', phone_code: '+61', addressee: '', is_expended: false, is_primary: false, order: clientContactList.length + 1 };
         setClientContactList([...clientContactList, newContact]);
     }
 
@@ -1070,12 +1120,6 @@ export default function ProposalCreatePage() {
         setClientContactList(contactList);
     }
 
-    const handlePhoneChange = useCallback((value: string) => {
-        let contactList = [...clientContactList];
-        contactList[0].phone = value;
-        setClientContactList(contactList);
-    }, []);
-
     const handleRecipientPhoneChange = useCallback((value: string, key: any) => {
         setRecipientError((prevData: any) => ({
             ...prevData,
@@ -1090,19 +1134,15 @@ export default function ProposalCreatePage() {
         }))
     }, []);
 
-    const handleComPhoneChange = useCallback((value: string) => {
-        let clientContData = { ...clientData };
-        clientContData.company_info.phone = value;
-        setClientData(clientContData);
-    }, []);
-
-    const handleCodeChange = useCallback((nextCode?: any) => {
-        if (nextCode) {
+    const handleCodeChange = useCallback((nextCode?: any, index?: any) => {
+        if (nextCode && index != undefined) {
             let contactList = [...clientContactList];
-            contactList[0].phone_code = nextCode?.code;
-            setClientContactList(contactList);
+            if(contactList[index].phone_code !== undefined) {
+                contactList[index].phone_code = nextCode;
+                setClientContactList(contactList);
+            }
         }
-    }, []);
+    }, [clientContactList]);
 
     const handleRecipentCodeChange = useCallback((nextCode: any, key: any) => {
         if (nextCode) {
@@ -1126,7 +1166,7 @@ export default function ProposalCreatePage() {
     const handleComCodeChange = useCallback((nextCode?: any) => {
         if (nextCode) {
             let clientContData = { ...clientData };
-            clientContData.company_info.phone_code = nextCode?.code;
+            clientContData.company_info.phone_code = nextCode;
             setClientData(clientContData);
         }
     }, []);
@@ -1137,10 +1177,31 @@ export default function ProposalCreatePage() {
         setClientCurrentTab('details');
         setClientData(ClientDataSchema);
         setClientContactList(contactSchema);
+        setShowClientCreateError(false);
     }
 
     const saveClient = () => {
-        setShowAddClientDrawer(false);
+        setShowClientCreateError(false);
+        if(!clientData?.client_name || clientContactList.length == 0 || clientContactList.some((item: any) => (!item.contact_name || !item.contact_email))) {
+            setShowClientCreateError(true);
+            return
+        }
+        apiPost<any>('/clients', clientData).then(async (res) => {
+            if(res.data.success) {
+                toast.push({
+                    message: 'Client saved successfully',
+                    type: 'success'
+                })
+                setShowAddClientDrawer(false);
+                setClientData(ClientDataSchema);
+            }
+        }).catch((err) => {
+            console.log('===Error in saving client===', err);
+            toast.push({
+                message: 'Failed to save client',
+                type: 'error'
+            })
+        })
     }
 
     const handleTemplateDrawer = () => {
@@ -2052,6 +2113,7 @@ export default function ProposalCreatePage() {
                         totalDiscount += (serviceTotal * parseFloat(service?.discount)) / 100;
                     }
                 }
+                totalDiscount = totalDiscount ? totalDiscount * parseInt(serviceGroup?.service_duration) : 0;
             })
         })
         return totalDiscount;
@@ -2380,6 +2442,7 @@ export default function ProposalCreatePage() {
 
     const getBusinessUserList = async () => {
         let selected_keys = {
+            id: true,
             email: true,
             first_name: true,
             last_name: true
@@ -2705,6 +2768,13 @@ export default function ProposalCreatePage() {
                 }
             })
             setBusinessUserOptions(users);
+            let clientUsers = bussinessUserList?.data?.data?.map((item: any) => {
+                return {
+                    label: `${item?.first_name} ${item?.last_name} <${item?.email}>`,
+                    value: item?.id,
+                }
+            })
+            setClientUserOptions(clientUsers);
         }
     }, [bussinessUserList?.data?.data]);
 
@@ -2772,8 +2842,6 @@ export default function ProposalCreatePage() {
                     handleClientTabChange={handleClientTabChange}
                     handleClintDataChange={handleClintDataChange}
                     clientContactList={clientContactList}
-                    handlePhoneChange={handlePhoneChange}
-                    handleComPhoneChange={handleComPhoneChange}
                     handleCodeChange={handleCodeChange}
                     handleComCodeChange={handleComCodeChange}
                     handleContactChange={handleContactChange}
@@ -2784,7 +2852,8 @@ export default function ProposalCreatePage() {
                     handlePostalAddress={handlePostalAddress}
                     cancelAddClient={cancelAddClient}
                     saveClient={saveClient}
-                    // businessUserOptions={businessUserOptions}
+                    clientUserOptions={clientUserOptions}
+                    showClientCreateError={showClientCreateError}
                 />
                 <SaveTemplateDrawer
                     heading="Add Introduction Template"

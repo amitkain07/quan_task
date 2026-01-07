@@ -42,6 +42,7 @@ export * from './components/ui/tabs';
 export * from './components/data-table/DataTable';
 export * from './components/data-table/DataTablePagination';
 export * from './components/data-table/RowActionMenu';
+export * from './components/ui/tagInput';
 
 // Export hooks
 export * from './hooks/use-mobile';
