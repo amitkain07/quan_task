@@ -16,6 +16,7 @@ const LabelInput = ({
     inputDescription = "",
     isOptional = false,
     type = "text",
+    isRequired = false,
     ...props
 }: {
     onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void;
@@ -32,11 +33,15 @@ const LabelInput = ({
     inputDescription?: string;
     isOptional?: boolean;
     type?: string;
+    isRequired?: boolean;
     props?: React.InputHTMLAttributes<HTMLInputElement>;
 }) => (
   <div className="w-full">
     <Field className={`${fieldClassName} flex flex-col gap-1`}>
-      <FieldLabel className={labelClassName} htmlFor={id}>{inputLabel}{isOptional && <span className="text-gray-500 font-normal text-sm"> (Optional)</span>}</FieldLabel>
+      <FieldLabel className={labelClassName} htmlFor={id}>{inputLabel}
+        {isOptional && <span className="text-gray-500 font-normal text-sm"> (Optional)</span>}
+        {isRequired && <span className="text-red-500 font-normal text-sm">*</span>}
+        </FieldLabel>
       {showDescription && <span className="text-gray-500 font-normal text-sm mb-1">{inputDescription}</span>}
       <Input
         id={id}

@@ -65,13 +65,27 @@ const ProposalServiceTable = ({
     reCalculateServiceSubtotal: any;
     handleDragEnd: any;
 }) => {
-
+    
     const sensors = useSensors(
         useSensor(PointerSensor),
         useSensor(KeyboardSensor, {
             coordinateGetter: sortableKeyboardCoordinates,
         })
     );
+
+    const getSubTotalAfterDiscount = (serviceData: any) => {
+        let currentSubTotal = serviceData?.service_subtotal;
+        let totalDiscount = 0;
+        let percentDiscountServices = serviceData?.services?.filter((service: any) => service?.discount_type === 'PERCENTAGE' && parseFloat(service?.discount) > 0);
+        let fixedDiscountServices = serviceData?.services?.filter((service: any) => service?.discount_type === 'FIXED' && parseFloat(service?.discount) > 0);
+        percentDiscountServices?.forEach((service: any) => {
+            totalDiscount += (currentSubTotal * parseFloat(service?.discount)) / 100;
+        })
+        fixedDiscountServices?.forEach((service: any) => {
+            totalDiscount += parseFloat(service?.discount);
+        })
+        return currentSubTotal - totalDiscount;
+    }
 
     const renderTableData = (columnKey: any, item: any, index: any) => {
         switch (columnKey) {
@@ -458,12 +472,20 @@ const ProposalServiceTable = ({
                         </SortableContext>
                 </table>
                     </DndContext>
-                {data?.length > 0 && <div className="flex items-center justify-end bg-[#F6F8FA] p-4">
-                    <div className="flex items-center gap-5 px-5">
-                        <span className="text-[#525866] text-[12px]">Total:</span>
-                        <span>{data?.every((item: any) => item?.price_type == "FIXED") ? '' : 'From'} ${serviceData?.service_subtotal} AUD</span>
+                {data?.length > 0 && 
+                    <div className="flex items-center justify-end bg-[#F6F8FA] p-4">
+                        <div className="flex flex-col items-end">
+                            <div className="me-5 mb-2">
+                                {serviceData?.services?.some((service: any) => parseFloat(service?.discount) > 0) && 
+                                <span><s className="text-[#525866] text-[11px]">{data?.every((item: any) => ["FIXED", "UNIT_PRICE", "INCLUDED"].includes(item?.price_type)) ? '' : 'From'} ${serviceData?.service_subtotal} AUD</s></span>}
+                            </div>
+                            <div className="flex items-center gap-5 px-5">
+                                <span className="text-[#525866] text-[12px]">Total:</span>
+                                <span>{data?.every((item: any) => ["FIXED", "UNIT_PRICE", "INCLUDED"].includes(item?.price_type)) ? '' : 'From'} ${getSubTotalAfterDiscount(serviceData)} AUD</span>
+                            </div>
+                        </div>
                     </div>
-                </div>}
+                }
             </div>
         </div>
     );

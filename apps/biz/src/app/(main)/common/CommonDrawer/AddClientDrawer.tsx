@@ -11,10 +11,12 @@ import {
     Label,
     LabelInput,
     SearchableSelect,
+    TagInput,
     Textarea
 } from "@spmfrontend/ui-components";
 import { ChevronDown, Minus, Plus } from "lucide-react";
 import { PhoneNumberCodeInput } from "../PhoneInputComponent";
+import { memo } from "react";
 
 const monthNames = [
     { label: "January", value: "1" },
@@ -43,8 +45,6 @@ const AddClientDrawer = ({
     clientContactList,
     handleCodeChange,
     handleComCodeChange,
-    handlePhoneChange,
-    handleComPhoneChange,
     handleContactChange,
     handleAddNewContact,
     handleConMoreDetToggle,
@@ -52,7 +52,9 @@ const AddClientDrawer = ({
     countryOptions,
     handlePostalAddress,
     cancelAddClient,
-    saveClient
+    saveClient,
+    clientUserOptions,
+    showClientCreateError
 }: {
     clientData: any;
     open: boolean;
@@ -65,8 +67,6 @@ const AddClientDrawer = ({
     clientContactList: any;
     handleCodeChange: any;
     handleComCodeChange: any;
-    handlePhoneChange: any;
-    handleComPhoneChange: any;
     handleContactChange: any;
     handleAddNewContact: any;
     handleConMoreDetToggle: any;
@@ -75,8 +75,10 @@ const AddClientDrawer = ({
     handlePostalAddress: any;
     cancelAddClient: any;
     saveClient: any;
+    clientUserOptions: any,
+    showClientCreateError: any
 }) => {
-
+    
     const monthDays = Array.from({ length: 31 }, (_, index) => {
         return {
             label: (index + 1).toString(),
@@ -120,27 +122,31 @@ const AddClientDrawer = ({
                                 <div className="mt-4 p-4 bg-white border border-[#E2E4E9] rounded-[10px]">
                                     <h1 className="font-semibold border-b border-[#E2E4E9] pb-4 pt-1 text-[15px] mb-3">Client Details</h1>
                                     <LabelInput
-                                        onChange={(e) => handleClintDataChange('client_name', e.target.value)}
+                                        isRequired={true}
+                                        onChange={(e) => handleClintDataChange('client_name', e.target.value, 'details')}
                                         value={clientData?.client_name}
                                         id="client_name"
                                         placeholder="Enter client name"
                                         inputLabel="Client Name"
                                         inputClassName="w-full"
                                         fieldClassName=""
-                                        labelClassName="text-[13px]"
+                                        labelClassName="text-[13px] gap-1"
                                     />
+                                    {showClientCreateError && !clientData?.client_name && <span className="text-[#FF3B30] text-[12px]">Client name is required</span>}
+
                                     <div className="flex w-full justify-end mt-5 cursor-pointer">
                                         <span onClick={() => setShowClientMoreDetails(!showClientMoreDetails)} className="flex gap-2 items-center text-[#375DFB]">More Details <ChevronDown className={`transition-all duration-200 ${showClientMoreDetails ? 'rotate-180' : ''}`} size={16} /></span>
                                     </div>
-                                    <div className={`transition-all px-2 duration-200 ease-in-out overflow-hidden ${showClientMoreDetails ? 'h-[62vh]' : 'h-0'}`}>
+                                    <div className={`transition-all px-2 duration-200 ease-in-out overflow-hidden ${showClientMoreDetails ? 'min-h-[60vh]' : 'h-0'}`}>
                                         <hr className="w-full my-3 border-[#EBEEF4]" />
                                         <div className="flex items-center gap-2 w-full justify-between">
                                             <div className="flex flex-col gap-1 w-full">
                                                 <Label className="text-[14px]">Partner</Label>
                                                 <SearchableSelect
-                                                    options={[]}
-                                                    value={''}
-                                                    onValueChange={() => { }}
+                                                    showSearch={true}
+                                                    options={clientUserOptions}
+                                                    value={clientData?.partner_id}
+                                                    onValueChange={(value: any) => handleClintDataChange('partner_id', value, 'details')}
                                                     placeholder="Select user"
                                                     selectClassName={`w-full`}
                                                     showAsDropdown={true}
@@ -150,9 +156,10 @@ const AddClientDrawer = ({
                                             <div className="flex flex-col gap-1 w-full">
                                                 <Label className="text-[14px]">Manager</Label>
                                                 <SearchableSelect
-                                                    options={[]}
-                                                    value={''}
-                                                    onValueChange={() => { }}
+                                                    showSearch={true}
+                                                    options={clientUserOptions}
+                                                    value={clientData?.manager_id}
+                                                    onValueChange={(value: any) => handleClintDataChange('manager_id', value, 'details')}
                                                     placeholder="Select user"
                                                     selectClassName={`w-full`}
                                                     showAsDropdown={true}
@@ -168,7 +175,7 @@ const AddClientDrawer = ({
                                                 <SearchableSelect
                                                     options={monthDays}
                                                     value={clientData?.fy_end_day}
-                                                    onValueChange={(e) => handleClintDataChange('fy_end_day', e)}
+                                                    onValueChange={(e) => handleClintDataChange('fy_end_day', e, 'details')}
                                                     placeholder="Select Day"
                                                     selectClassName={`w-25`}
                                                     showAsDropdown={true}
@@ -177,7 +184,7 @@ const AddClientDrawer = ({
                                                 <SearchableSelect
                                                     options={monthNames}
                                                     value={clientData?.fy_end_month}
-                                                    onValueChange={(e) => handleClintDataChange('fy_end_month', e)}
+                                                    onValueChange={(e) => handleClintDataChange('fy_end_month', e, 'details')}
                                                     placeholder="Select Month"
                                                     selectClassName={`w-[50%]`}
                                                     showAsDropdown={true}
@@ -201,14 +208,9 @@ const AddClientDrawer = ({
 
                                         <div className="mt-4 flex flex-col gap-1">
                                             <Label className="text-[14px]">Tags</Label>
-                                            <SearchableSelect
-                                                options={[]}
-                                                value={''}
-                                                onValueChange={() => { }}
-                                                placeholder="Select tags"
-                                                selectClassName={`w-full`}
-                                                showAsDropdown={true}
-                                                emptyOptionsMessage="No Tags Found"
+                                            <TagInput
+                                                value={clientData?.tags || []}
+                                                onChange={(updatedTags) => handleClintDataChange("tags", updatedTags, 'details')}
                                             />
                                         </div>
 
@@ -217,7 +219,9 @@ const AddClientDrawer = ({
                                             <Textarea
                                                 placeholder="Enter notes"
                                                 className="mt-1"
-                                                rows={3}
+                                                rows={4}
+                                                value={clientData?.notes}
+                                                onChange={(e) => handleClintDataChange('notes', e.target.value, 'details')}
                                             />
                                         </div>
                                     </div>
@@ -236,41 +240,45 @@ const AddClientDrawer = ({
 
                                             <div className="mt-4">
                                                 <LabelInput
+                                                    isRequired={true}
                                                     onChange={(e) => handleContactChange(e.target.value, 'contact_name', index)}
-                                                    value={contact.contact_name}
+                                                    value={contact?.contact_name}
                                                     id="contact_name"
                                                     placeholder="Enter contact name"
                                                     inputLabel="Contact Name"
                                                     inputClassName="w-full"
                                                     fieldClassName=""
-                                                    labelClassName="text-[13px]"
+                                                    labelClassName="text-[13px] gap-1"
                                                 />
+                                                {showClientCreateError && !contact?.contact_name && <span className="text-[#DF1C41] text-[12px]">Contact name is required</span>}
                                             </div>
 
                                             <div className="mt-4">
                                                 <LabelInput
+                                                    isRequired={true}
                                                     onChange={(e) => handleContactChange(e.target.value, 'contact_email', index)}
-                                                    value={contact.contact_email}
+                                                    value={contact?.contact_email}
                                                     id="contact_email"
                                                     placeholder="eg., john.doe@example.com"
                                                     inputLabel="Contact Email"
                                                     inputClassName="w-full"
                                                     fieldClassName=""
-                                                    labelClassName="text-[13px]"
+                                                    labelClassName="text-[13px] gap-1"
                                                 />
+                                                {showClientCreateError && !contact?.contact_email && <span className="text-[#DF1C41] text-[12px]">Contact email is required</span>}
                                             </div>
 
                                             <div className="flex w-full justify-end mt-5 cursor-pointer">
                                                 <span onClick={() => handleConMoreDetToggle(index)} className="flex gap-2 items-center text-[#375DFB]">More Details <ChevronDown className={`transition-all duration-200 ${contact?.is_expended ? 'rotate-180' : ''}`} size={16} /></span>
                                             </div>
-                                            <div className={`transition-all px-2 duration-200 overflow-hidden ${contact?.is_expended ? 'h-[26vh]' : 'h-0'}`}>
+                                            <div className={`transition-all px-2 duration-200 overflow-hidden ${contact?.is_expended ? 'min-h-[26vh]' : 'h-0'}`}>
                                                 <hr className="w-full my-3 border-[#EBEEF4]" />
 
                                                 <div className="w-full flex items-center gap-2">
                                                     <div className="w-full">
                                                         <LabelInput
                                                             onChange={(e) => handleContactChange(e.target.value, 'salutation', index)}
-                                                            value={contact.salutation}
+                                                            value={contact?.salutation}
                                                             id="salutation"
                                                             placeholder="Enter salutation"
                                                             inputLabel="Salutation"
@@ -281,21 +289,26 @@ const AddClientDrawer = ({
                                                     </div>
                                                     <div className="w-full">
                                                         <PhoneNumberCodeInput
-                                                            id="contact_phone"
+                                                            id="phone"
                                                             label="Phone Number"
-                                                            countryCode={contact.phone_code}
-                                                            handleCodeChange={handleCodeChange}
-                                                            phoneNumber={contact.phone}
-                                                            handlePhoneChange={handlePhoneChange}
+                                                            countryCode={contact?.phone_code}
+                                                            handleCodeChange={(value: any) => handleCodeChange(value?.code ? value.code : value, index)}
+                                                            phoneNumber={contact?.phone}
+                                                            handlePhoneChange={(value: any) => handleContactChange(value, 'phone', index)}
                                                         />
                                                     </div>
                                                 </div>
 
                                                 <div className="mt-4">
-                                                    <Label className="text-[14px]">Addressee</Label>
-                                                    <Textarea
+                                                    <LabelInput
+                                                        onChange={(e) => handleContactChange(e.target.value, 'addressee', index)}
+                                                        value={contact?.addressee}
+                                                        id="addressee"
                                                         placeholder="Enter addressee"
-                                                        className="mt-1"
+                                                        inputLabel="Addressee"
+                                                        inputClassName="w-full"
+                                                        fieldClassName=""
+                                                        labelClassName="text-[13px]"
                                                     />
                                                 </div>
                                             </div>
@@ -323,8 +336,8 @@ const AddClientDrawer = ({
                                     <div className="flex items-center gap-2 w-full">
                                         <div className="w-full">
                                             <LabelInput
-                                                onChange={(e) => handleClintDataChange('business_structure', e.target.value)}
-                                                value={''}
+                                                onChange={(e) => handleClintDataChange('business_structure', e.target.value, 'company')}
+                                                value={clientData?.company_info?.business_structure}
                                                 id="business_structure"
                                                 placeholder="eg., Sole Trader"
                                                 inputLabel="Business Structure"
@@ -335,8 +348,8 @@ const AddClientDrawer = ({
                                         </div>
                                         <div className="w-full">
                                             <LabelInput
-                                                onChange={(e) => handleClintDataChange('gst_registered', e.target.value)}
-                                                value={''}
+                                                onChange={(e) => handleClintDataChange('gst_registered', e.target.value, 'company')}
+                                                value={clientData?.company_info?.gst_registered}
                                                 id="gst_registered"
                                                 placeholder="Enter GST"
                                                 inputLabel="GST Registered"
@@ -350,8 +363,8 @@ const AddClientDrawer = ({
                                     <div className="flex items-center gap-2 w-full mt-3">
                                         <div className="w-full">
                                             <LabelInput
-                                                onChange={(e) => handleClintDataChange('tax_number', e.target.value)}
-                                                value={''}
+                                                onChange={(e) => handleClintDataChange('tax_number', e.target.value, 'company')}
+                                                value={clientData?.company_info?.tax_number}
                                                 id="tax_number"
                                                 placeholder="eg., 123 456 789"
                                                 inputLabel="Tax number"
@@ -362,8 +375,8 @@ const AddClientDrawer = ({
                                         </div>
                                         <div className="w-full">
                                             <LabelInput
-                                                onChange={(e) => handleClintDataChange('company_number', e.target.value)}
-                                                value={''}
+                                                onChange={(e) => handleClintDataChange('company_number', e.target.value, 'company')}
+                                                value={clientData?.company_info?.company_number}
                                                 id="company_number"
                                                 placeholder="Enter company number"
                                                 inputLabel="Company  number"
@@ -377,18 +390,18 @@ const AddClientDrawer = ({
                                     <div className="w-full flex items-center gap-2 mt-3">
                                         <div className="w-full">
                                             <PhoneNumberCodeInput
-                                                id="contact_company_phone"
+                                                id="phone"
                                                 label={'Phone Number'}
                                                 countryCode={clientData?.company_info?.phone_code}
-                                                handleCodeChange={handleComCodeChange}
+                                                handleCodeChange={(value: any) => handleComCodeChange(value?.code ? value?.code : value)}
                                                 phoneNumber={clientData?.company_info?.phone}
-                                                handlePhoneChange={handleComPhoneChange}
+                                                handlePhoneChange={(value: any) => handleClintDataChange('phone', value, 'company')}
                                             />
                                         </div>
                                         <div className="w-full">
                                             <LabelInput
-                                                onChange={() => { }}
-                                                value={''}
+                                                onChange={(e) => handleClintDataChange('fax', e.target.value, 'company')}
+                                                value={clientData?.company_info?.fax}
                                                 id="fax"
                                                 placeholder="Enter fax"
                                                 inputLabel="Fax"
@@ -408,8 +421,8 @@ const AddClientDrawer = ({
                                                 className="w-[15%] rounded-e-[0px] focus-visible:border-[#E2E4E9] focus-visible:shadow-none"
                                             />
                                             <Input
-                                                onChange={() => { }}
-                                                value={''}
+                                                onChange={(e) => handleClintDataChange('website', e.target.value, 'company')}
+                                                value={clientData?.company_info?.website}
                                                 placeholder="www.example.com"
                                                 className="w-full rounded-s-[0px]"
                                             />
@@ -424,8 +437,8 @@ const AddClientDrawer = ({
                                         <label className="text-[13px] font-medium mb-2">Select an option</label>
                                         <SearchableSelect
                                             options={countryOptions}
-                                            value={clientData.country}
-                                            onValueChange={(value) => handleClintDataChange('country', value)}
+                                            value={clientData?.company_info?.primary_address?.country}
+                                            onValueChange={(value) => handleClintDataChange('country', value, 'primary_address')}
                                             placeholder="Select country"
                                             selectClassName={`w-full`}
                                             emptyOptionsMessage="No countries found."
@@ -437,8 +450,8 @@ const AddClientDrawer = ({
                                     <div className="mt-3 flex gap-2 w-full">
                                         <div className="w-full">
                                             <LabelInput
-                                                onChange={(e) => handleClintDataChange('city', e.target.value)}
-                                                value={''}
+                                                onChange={(e) => handleClintDataChange('city', e.target.value, 'primary_address')}
+                                                value={clientData?.company_info?.primary_address?.city}
                                                 id="city"
                                                 placeholder="Enter city"
                                                 inputLabel="City"
@@ -449,8 +462,8 @@ const AddClientDrawer = ({
                                         </div>
                                         <div className="w-full">
                                             <LabelInput
-                                                onChange={(e) => handleClintDataChange('state', e.target.value)}
-                                                value={''}
+                                                onChange={(e) => handleClintDataChange('state', e.target.value, 'primary_address')}
+                                                value={clientData?.company_info?.primary_address?.state}
                                                 id="state"
                                                 placeholder="Enter state"
                                                 inputLabel="State"
@@ -461,8 +474,8 @@ const AddClientDrawer = ({
                                         </div>
                                         <div className="w-full">
                                             <LabelInput
-                                                onChange={(e) => handleClintDataChange('zip', e.target.value)}
-                                                value={''}
+                                                onChange={(e) => handleClintDataChange('zip', e.target.value, 'primary_address')}
+                                                value={clientData?.company_info?.primary_address?.zip}
                                                 id="zip"
                                                 placeholder="Enter postal code"
                                                 inputLabel="ZIP / Post Code"
@@ -476,8 +489,8 @@ const AddClientDrawer = ({
                                     <div className="my-3">
                                         <Label className="text-[13px]">Address</Label>
                                         <Textarea
-                                            onChange={(e) => handleClintDataChange('address', e.target.value)}
-                                            value={clientData.address}
+                                            onChange={(e) => handleClintDataChange('address', e.target.value, 'primary_address')}
+                                            value={clientData?.company_info?.primary_address?.address}
                                             placeholder="Enter address"
                                             rows={4}
                                             className="mt-1"
@@ -496,7 +509,7 @@ const AddClientDrawer = ({
 
                                     <div className="flex items-center gap-2 my-4">
                                         <Checkbox
-                                            onCheckedChange={(e) => handleClintDataChange('same_as_client', e)}
+                                            onCheckedChange={(e) => handleClintDataChange('same_as_client', e, 'company')}
                                             id="same_as_client"
                                             checked={clientData.same_as_client}
                                         />
@@ -507,8 +520,8 @@ const AddClientDrawer = ({
                                         <label className="text-[13px] font-medium mb-2">Select an option</label>
                                         <SearchableSelect
                                             options={countryOptions}
-                                            value={clientData.country}
-                                            onValueChange={(value) => handleClintDataChange('postal_country', value)}
+                                            value={clientData?.company_info?.secondary_address?.country}
+                                            onValueChange={(value) => handleClintDataChange('country', value, 'secondary_address')}
                                             placeholder="Select country"
                                             selectClassName={`w-full`}
                                             emptyOptionsMessage="No countries found."
@@ -520,8 +533,8 @@ const AddClientDrawer = ({
                                     <div className="mt-3 flex gap-2 w-full">
                                         <div className="w-full">
                                             <LabelInput
-                                                onChange={(e) => handleClintDataChange('postal_city', e.target.value)}
-                                                value={''}
+                                                onChange={(e) => handleClintDataChange('city', e.target.value, 'secondary_address')}
+                                                value={clientData?.company_info?.secondary_address?.city}
                                                 id="city"
                                                 placeholder="Enter city"
                                                 inputLabel="City"
@@ -532,8 +545,8 @@ const AddClientDrawer = ({
                                         </div>
                                         <div className="w-full">
                                             <LabelInput
-                                                onChange={(e) => handleClintDataChange('postal_state', e.target.value)}
-                                                value={''}
+                                                onChange={(e) => handleClintDataChange('state', e.target.value, 'secondary_address')}
+                                                value={clientData?.company_info?.secondary_address?.state}
                                                 id="state"
                                                 placeholder="Enter state"
                                                 inputLabel="State"
@@ -544,8 +557,8 @@ const AddClientDrawer = ({
                                         </div>
                                         <div className="w-full">
                                             <LabelInput
-                                                onChange={(e) => handleClintDataChange('postal_zip', e.target.value)}
-                                                value={''}
+                                                onChange={(e) => handleClintDataChange('zip', e.target.value, 'secondary_address')}
+                                                value={clientData?.company_info?.secondary_address?.zip}
                                                 id="zip"
                                                 placeholder="Enter postal code"
                                                 inputLabel="ZIP / Post Code"
@@ -559,8 +572,8 @@ const AddClientDrawer = ({
                                     <div className="my-3">
                                         <Label className="text-[13px]">Address</Label>
                                         <Textarea
-                                            onChange={(e) => handleClintDataChange('postal_address', e.target.value)}
-                                            value={clientData.address}
+                                            onChange={(e) => handleClintDataChange('address', e.target.value, 'secondary_address')}
+                                            value={clientData?.company_info?.secondary_address?.address}
                                             placeholder="Enter address"
                                             rows={4}
                                             className="mt-1"
@@ -588,4 +601,4 @@ const AddClientDrawer = ({
     );
 }
 
-export default AddClientDrawer;
+export default memo(AddClientDrawer);
