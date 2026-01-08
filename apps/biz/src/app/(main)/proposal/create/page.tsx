@@ -129,47 +129,6 @@ const ClientDataSchema = {
     },
 }
 
-const dummyPackageList = [
-    {
-        id: '1', name: 'Essential Compliance', services: [
-            {
-                "id": "1",
-                "service_name": "Monthly Bookkeeping & Reconciliation",
-                billing_mode: "AUTOMATIC",
-                price_type: "FIXED",
-                quantity: 1,
-                price_charge_type: "PER_DAY",
-                price: 100,
-                price_range_start: 100,
-                price_range_end: 400,
-                discount: 0,
-                discount_type: "PERCENTAGE",
-                tax: 0,
-                total: 100
-            }
-        ]
-    },
-    {
-        id: '2', name: 'Premium Compliance', services: [
-            {
-                "id": "1",
-                "service_name": "Annual Bookkeeping & Reconciliation",
-                billing_mode: "AUTOMATIC",
-                price_type: "FIXED",
-                quantity: 1,
-                price_charge_type: "PER_DAY",
-                price: 100,
-                price_range_start: 100,
-                price_range_end: 400,
-                discount: 0,
-                discount_type: "PERCENTAGE",
-                tax: 0,
-                total: 100
-            }
-        ]
-    }
-]
-
 const initialServiceSettingData = {
     type: 'RECURRING',
     duration_type: 'MONTHS',
@@ -2734,7 +2693,7 @@ export default function ProposalCreatePage() {
             flagCode: country.code.toLowerCase(),
         }));
         setCountryOptions(countries);
-        setPackagesList(dummyPackageList);
+        setPackagesList([]); // update with package list api data
         getCredList();
         getInternalClientList();
         getBusinessUserList();
@@ -3047,6 +3006,11 @@ export default function ProposalCreatePage() {
                             </div>
                         </DialogHeader>
                         <div className="flex flex-col gap-3 px-3 mb-4 max-h-[35vh] overflow-y-auto">
+                            {packagesList?.length === 0 && 
+                                <div className="flex justify-center items-center my-5">
+                                    <span className="text-[#868C98] font-[350] text-[12px]">No packages found</span>
+                                </div>
+                            }
                             {packagesList.map((pack: any, index: any) => (
                                 <span
                                     key={`${index}_${pack.name}`}
