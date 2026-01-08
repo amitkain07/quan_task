@@ -64,3 +64,36 @@ export const getInitials = (user: any) => {
   const last = user.last_name?.[0] || "";
   return (first + last).toUpperCase() || user.email?.[0]?.toUpperCase() || "?";
 };
+export const hexToRgb = (hex: string) => {
+  const h = hex.replace("#", "");
+  const bigint = parseInt(h, 16);
+  return {
+    r: (bigint >> 16) & 255,
+    g: (bigint >> 8) & 255,
+    b: bigint & 255,
+  };
+};
+
+export const rgbToHex = (r: number, g: number, b: number) =>
+  "#" +
+  [r, g, b]
+    .map((x) => x.toString(16).padStart(2, "0"))
+    .join("");
+
+export const withAlpha = (hex: string, alphaHex: string) => `${hex}${alphaHex}`;
+
+export const lightenHex = (hex: string, amount = 0.9) => {
+  let c = hex.replace("#", "");
+  let num = parseInt(c, 16);
+  let r = Math.min(255, Math.floor(((num >> 16) & 255) * amount + 255 * (1 - amount)));
+  let g = Math.min(255, Math.floor(((num >> 8) & 255) * amount + 255 * (1 - amount)));
+  let b = Math.min(255, Math.floor((num & 255) * amount + 255 * (1 - amount)));
+  return `rgb(${r}, ${g}, ${b})`;
+};
+
+export const getFirstNameInitials = (name: string) => {
+  const names = name.split(" ");
+  let initials = "";
+  initials += names[0][0];
+  return initials;
+}

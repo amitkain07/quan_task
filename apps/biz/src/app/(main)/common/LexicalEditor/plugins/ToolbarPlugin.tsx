@@ -51,6 +51,12 @@ const CLIENT_ATTRIBUTES = [
     { label: 'Client XPM group', value: '{{client_xpm_group}}' },
 ];
 
+const FIRM_ATTRIBUTES = [
+    { label: 'Firm Name', value: '{{firm_name}}' },
+    { label: 'Firm Email', value: '{{firm_email}}' },
+    { label: 'Firm Phone', value: '{{firm_phone}}' }
+]
+
 
 export default function ToolbarPlugin() {
     const [editor] = useLexicalComposerContext();
@@ -413,6 +419,20 @@ export default function ToolbarPlugin() {
                     ))}
                     <hr className='w-full border-[#E4E5E7]'/>
                     {CLIENT_ATTRIBUTES.map((attr) => (
+                        <button
+                            key={attr.value}
+                            type="button"
+                            onClick={() => {
+                                editor.dispatchCommand(INSERT_ATTRIBUTE_COMMAND, attr);
+                                setOpen(false);
+                            }}
+                            className="flex w-full items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 focus:bg-gray-100"
+                        >
+                            {attr.label}
+                        </button>
+                    ))}
+                    <hr className='w-full border-[#E4E5E7]'/>
+                    {FIRM_ATTRIBUTES.map((attr) => (
                         <button
                             key={attr.value}
                             type="button"

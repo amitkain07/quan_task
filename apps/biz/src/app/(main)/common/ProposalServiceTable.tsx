@@ -40,7 +40,8 @@ const ProposalServiceTable = ({
     addedPackageList,
     handleMoveService,
     reCalculateServiceSubtotal,
-    handleDragEnd
+    handleDragEnd,
+    calcIndividualServiceTotal
 }: {
     className?: string
     columns: any;
@@ -64,6 +65,7 @@ const ProposalServiceTable = ({
     handleMoveService: any;
     reCalculateServiceSubtotal: any;
     handleDragEnd: any;
+    calcIndividualServiceTotal: any;
 }) => {
     
     const sensors = useSensors(
@@ -411,7 +413,7 @@ const ProposalServiceTable = ({
             case 'tax':
                 return `(${item?.tax ? item?.tax : item.tax_rate == 'custom' ? item.tax_custom_rate : item.tax_rate})`
             case 'total':
-                return `$${item?.total ? item?.total : item?.total_amount}`
+                return `$${calcIndividualServiceTotal(item)}`
             default:
                 return item[columnKey]
         }

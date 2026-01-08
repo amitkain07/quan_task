@@ -10,12 +10,10 @@ import {
     useSensors,
     useSensor,
     DragEndEvent,
-    DragMoveEvent,
     DragStartEvent,
     DragOverlay,
-    closestCenter,
+    pointerWithin
 } from "@dnd-kit/core";
-import { restrictToWindowEdges, snapCenterToCursor } from "@dnd-kit/modifiers";
 import { PDFDocument, rgb, StandardFonts, TextAlignment } from "pdf-lib";
 import { RiUploadCloud2Line, RiDeleteBinFill, RiLoader2Fill, RiDeleteBinLine } from "react-icons/ri";
 import { IoIosCheckmarkCircle } from "react-icons/io";
@@ -66,7 +64,7 @@ interface DocumentItem {
 }
 
 export type AdditionalDocStepRef = {
-  onNext: () => void;
+    onNext: () => void;
 };
 
 type Step = "General" | "Introduction" | "Services" | "Add. Docs." | "Terms & Sign" | "Next Step" | "Theme" | "Notification";
@@ -133,7 +131,7 @@ const AdditionalDocStep = forwardRef<AdditionalDocStepRef, AdditionalDocStepProp
             if (renderTasksRef.current[index]) {
                 try {
                     renderTasksRef.current[index].cancel();
-                } catch {}
+                } catch { }
             }
             const renderTask = page.render({
                 canvasContext: context,
@@ -149,15 +147,15 @@ const AdditionalDocStep = forwardRef<AdditionalDocStepRef, AdditionalDocStepProp
         });
         return () => {
             renderTasksRef.current.forEach(task => {
-            try {
-                task?.cancel();
-            } catch {}
+                try {
+                    task?.cancel();
+                } catch { }
             });
         };
     }, [pdfPages]);
 
     useEffect(() => {
-      fetchProposalData();
+        fetchProposalData();
     }, [router])
 
     const fetchProposalData = async () => {
@@ -169,7 +167,7 @@ const AdditionalDocStep = forwardRef<AdditionalDocStepRef, AdditionalDocStepProp
                 setDocuments([]);
                 return;
             }
-    
+
             const additionDocs = res.data.data.addition_doc_urls || [];
             const hydratedDocs: DocumentItem[] = [];
 
@@ -208,23 +206,23 @@ const AdditionalDocStep = forwardRef<AdditionalDocStepRef, AdditionalDocStepProp
         const originalFiles: File[] = [];
         const compiledFiles: File[] = [];
         const token = Cookies.get("__session");
-        if(documents.length) {
+        if (documents.length) {
             for (const doc of documents) {
                 const originalBytes = await fetch(doc.url).then(res => res.arrayBuffer());
                 originalFiles.push(
                     new File(
-                    [new Uint8Array(originalBytes)],
-                    doc.name,
-                    { type: "application/pdf" }
+                        [new Uint8Array(originalBytes)],
+                        doc.name,
+                        { type: "application/pdf" }
                     )
                 );
-    
-                const compiledBytes = await generateUpdatedPdfBytes(doc); 
+
+                const compiledBytes = await generateUpdatedPdfBytes(doc);
                 compiledFiles.push(
                     new File(
-                    [new Uint8Array(compiledBytes)],
-                    doc.name.replace(".pdf", "-updated.pdf"),
-                    { type: "application/pdf" }
+                        [new Uint8Array(compiledBytes)],
+                        doc.name.replace(".pdf", "-updated.pdf"),
+                        { type: "application/pdf" }
                     )
                 );
             }
@@ -288,7 +286,7 @@ const AdditionalDocStep = forwardRef<AdditionalDocStepRef, AdditionalDocStepProp
             headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
             body: JSON.stringify(payload)
         }).then(res => res.json());
-        if(res.success) {
+        if (res.success) {
             setAdditionalDocLoading(false);
             setCurrentStep("Terms & Sign");
             const params = new URLSearchParams(searchParams.toString());
@@ -380,18 +378,6 @@ const AdditionalDocStep = forwardRef<AdditionalDocStepRef, AdditionalDocStepProp
         }
     };
 
-    const getPdfDropPosition = (x: number, y: number) => {
-        for (let i = 0; i < canvasRefs.current.length; i++) {
-            const canvas = canvasRefs.current[i];
-            if (!canvas) continue;
-            const r = canvas.getBoundingClientRect();
-            if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) {
-                return { pageIndex: i, x: x - r.left, y: y - r.top };
-            }
-        }
-        return null;
-    };
-
     function canvasToPdfCoords(field: any) {
         const viewport = pageViewports.current[field.pageIndex];
         const scale = viewport.scale;
@@ -407,65 +393,74 @@ const AdditionalDocStep = forwardRef<AdditionalDocStepRef, AdditionalDocStepProp
         setActiveId(event.active.id as string);
     };
 
-    const handleDragMove = (event: DragMoveEvent) => {
-        if (event.active.data.current?.isNew) return;
-
-        const initial: any = event.active.rect.current.initial;
-        const pointerX = initial.left + event.delta.x;
-        const pointerY = initial.top + event.delta.y;
-
-        const coords = getPdfDropPosition(pointerX, pointerY);
-        if (!coords) return;
-
-        setDocuments(prev =>
-            prev.map(doc =>
-                doc.id === activeDocId
-                    ? {
-                        ...doc,
-                        fields: doc.fields.map(f =>
-                            f.id === event.active.id ? { ...f, ...coords } : f
-                        ),
-                    }
-                    : doc
-            )
-        );
-    };
-
     const handleDragEnd = (event: DragEndEvent) => {
-        const { active }: any = event;
+        const { active, over }: any = event;
+        setActiveId(null);
+
+        if (!over) return;
+
+        const pageIndex = over.data.current?.pageIndex;
+        if (pageIndex === undefined) return;
+
+        const canvas = canvasRefs.current[pageIndex];
+        if (!canvas) return;
+
+        const pageCard = canvas.closest(".relative");
+        if (!pageCard) return;
+
+        const header = pageCard.querySelector(".border-b");
+        const headerHeight = header
+            ? (header as HTMLElement).getBoundingClientRect().height
+            : 0;
+
+        const canvasRect = canvas.getBoundingClientRect();
+        const dragRect = active.rect.current.translated;
+        if (!dragRect) return;
+
+        const centerX = dragRect.left + dragRect.width / 2;
+        const centerY = dragRect.top + dragRect.height / 2;
+
+        const x = centerX - canvasRect.left;
+        const y = centerY - canvasRect.top + headerHeight;
+
         const isNew = active.data.current?.isNew;
-
-        const initial: any = event.active.rect.current.initial;
-        const pointerX = initial.left + event.delta.x;
-        const pointerY = initial.top + event.delta.y;
-
-        const coords = getPdfDropPosition(pointerX, pointerY);
-        if (!coords) {
-            setActiveId(null);
-            return;
-        }
 
         if (isNew) {
             const newField: PlacedField = {
-                id: `fld_${Date.now()}`,
-                type: active.data.current.type,
-                label: active.data.current.label,
-                pageIndex: coords.pageIndex,
-                x: coords.x - 60,
-                y: coords.y - 31,
-                width: 120,
-                height: 62
+            id: `fld_${crypto.randomUUID()}`,
+            type: active.data.current.type,
+            label: active.data.current.label,
+            pageIndex,
+            x: x - 60,
+            y: y - 31,
+            width: 120,
+            height: 62,
             };
+
             setDocuments(prev =>
-                prev.map(doc =>
-                    doc.id === activeDocId
-                        ? { ...doc, fields: [...doc.fields, newField] }
-                        : doc
-                )
+            prev.map(doc =>
+                doc.id === activeDocId
+                ? { ...doc, fields: [...doc.fields, newField] }
+                : doc
             )
+            );
+            return;
         }
 
-        setActiveId(null);
+        setDocuments(prev =>
+            prev.map(doc =>
+            doc.id !== activeDocId
+                ? doc
+                : {
+                    ...doc,
+                    fields: doc.fields.map(f =>
+                    f.id === active.id
+                        ? { ...f, pageIndex, x: x - 60, y: y - 31 }
+                        : f
+                    ),
+                }
+            )
+        );
     };
 
     const removeField = (id: string) => {
@@ -533,13 +528,8 @@ const AdditionalDocStep = forwardRef<AdditionalDocStepRef, AdditionalDocStepProp
             </Dialog>
             <DndContext
                 sensors={sensors}
-                collisionDetection={closestCenter}
-                modifiers={[
-                    snapCenterToCursor,
-                    restrictToWindowEdges,
-                ]}
+                collisionDetection={pointerWithin}
                 onDragStart={handleDragStart}
-                onDragMove={handleDragMove}
                 onDragEnd={handleDragEnd}
             >
                 <div className={`flex gap-4 bg-[#F2F3F9] mx-auto h-[78vh] m-3 rounded-[24px] p-4 w-[85rem]`}>
@@ -593,28 +583,26 @@ const AdditionalDocStep = forwardRef<AdditionalDocStepRef, AdditionalDocStepProp
                                                 <RiDeleteBinLine size={20} />
                                             </button>
                                         </div>
-                                        <div className="p-4">
+                                        <div className="p-4 relative">
                                             <canvas
                                                 ref={(el) => { canvasRefs.current[idx] = el; }}
                                                 className="block pointer-events-none border border-[#E2E4E9]"
                                             />
+                                            <PageDropZone pageIndex={idx} />
+                                            {fields
+                                                .filter(f => f.pageIndex === idx)
+                                                .map(field => (
+                                                <PlacedField
+                                                    key={field.id}
+                                                    field={field}
+                                                    removeField={removeField}
+                                                    openDeleteDialog={openDeleteDialog}
+                                                />
+                                            ))}
                                         </div>
                                     </div>
                                 ))}
-
-                                <DropArea />
-
-                                {fields.map((field) => (
-                                    <PlacedField
-                                        key={field.id}
-                                        field={field}
-                                        removeField={removeField}
-                                        pdfContainerRef={pdfContainerRef}
-                                        canvasRefs={canvasRefs}
-                                        openDeleteDialog={openDeleteDialog}
-                                    />
-                                ))}
-                                <DragOverlay dropAnimation={null}>
+                                <DragOverlay key={activeId} dropAnimation={null}>
                                     {activeField ? (() => {
                                         const ActiveIcon = FIELD_TYPES.find(f => f.type === activeField.type)?.Icon;
 
@@ -663,101 +651,64 @@ function DraggableFieldType({ type, label, Icon }: { type: string; label: string
 }
 
 function PlacedField({
-    field,
-    removeField,
-    pdfContainerRef,
-    canvasRefs,
-    openDeleteDialog
+  field,
+  removeField,
+  openDeleteDialog
 }: {
-    field: PlacedField;
-    removeField: (id: string) => void;
-    pdfContainerRef: any;
-    canvasRefs: any;
-    openDeleteDialog: boolean
+  field: PlacedField;
+  removeField: (id: string) => void;
+  openDeleteDialog: boolean;
 }) {
-    const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
-        id: field.id,
-        data: { ...field, isNew: false },
-    });
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+    id: field.id,
+    data: { ...field, isNew: false },
+  });
 
-    const canvas = canvasRefs.current[field.pageIndex];
-    const containerRect = pdfContainerRef.current?.getBoundingClientRect();
-    const canvasRect = canvas?.getBoundingClientRect();
+  const ActiveIcon = FIELD_TYPES.find(f => f.type === field.type)?.Icon;
 
-    let top = 0;
-    let left = 0;
+  return (
+    <div
+      ref={setNodeRef}
+      {...attributes}
+      {...listeners}
+      style={{
+        position: "absolute",
+        top: field.y,
+        left: field.x,
+        opacity: isDragging ? 0 : 1,
+        zIndex: openDeleteDialog ? 9 : 100,
+      }}
+      className="group bg-[#EBF1FF] border border-[#4646E6] shadow-md rounded-xl p-4 w-[120px] flex flex-col items-center cursor-grab"
+    >
+      <button
+        onClick={(e) => {
+          e.stopPropagation();
+          removeField(field.id);
+        }}
+        className="absolute -top-10 bg-white shadow rounded p-2 opacity-0 group-hover:opacity-100"
+      >
+        <RiDeleteBinLine size={16} className="text-red-500" />
+      </button>
 
-    const container = pdfContainerRef.current;
-
-    if (canvasRect && containerRect && container) {
-        const scrollY = container.scrollTop;
-        const scrollX = container.scrollLeft;
-
-        top = (canvasRect.top - containerRect.top) + scrollY + field.y;
-        left = (canvasRect.left - containerRect.left) + scrollX + field.x;
-    }
-
-    const ActiveIcon = FIELD_TYPES.find(f => f.type === field.type)?.Icon;
-
-    return (
-        <div
-            ref={setNodeRef}
-            {...attributes}
-            {...listeners}
-            style={{
-                opacity: isDragging ? 0 : 1,
-                position: "absolute",
-                top,
-                left,
-                zIndex: openDeleteDialog ? 9 : isDragging ? 999999 : 9999,
-                transform: "none",
-            }}
-            className="group relative h-22 bg-[#EBF1FF] border border-[#4646E6] shadow-md rounded-xl p-4 w-[120px] flex flex-col gap-2 items-center justify-center cursor-grab select-none pointer-events-auto"
-        >
-            <button
-                onClick={(e) => {
-                    e.stopPropagation();
-                    removeField(field.id);
-                }}
-                className="
-                    absolute -top-14 left-1/2 -translate-x-1/2
-                    bg-white shadow-xl rounded-xl p-3
-                    opacity-0 scale-90
-                    group-hover:opacity-100 group-hover:scale-100
-                    transition-all duration-150 ease-out
-                    z-[999]
-                "
-            >
-                <RiDeleteBinLine size={22} className="text-red-500" />
-            </button>
-            <div
-                className="
-                    absolute -top-[22px] left-1/2 -translate-x-1/2
-                    w-0 h-0 
-                    border-l-6 border-r-6 border-t-6
-                    border-l-transparent border-r-transparent border-t-white
-                    opacity-0 group-hover:opacity-100
-                    transition-all duration-150 ease-out
-                    z-[998]
-                "
-            ></div>
-
-
-            <div className="w-10 h-10 rounded-full bg-[#C2D6FF] flex items-center justify-center">
-                {ActiveIcon && <ActiveIcon size={18} fill="#375DFB" />}
-            </div>
-            <p className="text-sm">{field.label}</p>
-        </div>
-    );
+      <div className="w-10 h-10 rounded-full bg-[#C2D6FF] flex items-center justify-center">
+        {ActiveIcon && <ActiveIcon size={18} fill="#375DFB" />}
+      </div>
+      <p className="text-sm">{field.label}</p>
+    </div>
+  );
 }
 
-function DropArea() {
-    const { setNodeRef } = useDroppable({ id: "pdf-zone" });
+function PageDropZone({ pageIndex }: { pageIndex: number }) {
+    const { setNodeRef } = useDroppable({
+        id: `pdf-page-${pageIndex}`,
+        data: { pageIndex },
+    });
+
     return (
         <div
             ref={setNodeRef}
             className="absolute inset-0"
-            style={{ pointerEvents: "none" }}
+            style={{ pointerEvents: "auto" }}
         />
     );
 }

@@ -962,3 +962,57 @@ pre::-webkit-scrollbar-thumb {
 .editor-input .editor-heading-h1 span {
   font-size: 24px !important;
 }
+
+.react-colorful {
+  width: 100% !important;
+  height: 220px !important;
+  gap: 10px;
+}
+
+.react-colorful__saturation {
+  border-radius: 8px !important;
+}
+
+.react-colorful__interactive .react-colorful__pointer {
+  width: 20px !important;
+  height: 20px !important;
+}
+
+.react-colorful__interactive .react-colorful__pointer .react-colorful__pointer-fill {
+  width: 10px !important;
+  height: 10px !important;
+  top: 18%;
+  left: 18%;
+}
+
+.react-colorful__hue {
+  height: 15px !important;
+  border-radius: 8px !important;
+}
+
+.editor-html-data h2 span {
+  font-size: 1.5em;
+  font-weight: 550;
+}
+
+.editor-html-data h3 span {
+  font-size: large;
+  font-weight: 550;
+}
+
+.editor-html-data p {
+  margin: 14px 0;
+}
+
+.editor-html-data ul {
+  display: block;
+  list-style-type: disc;
+  margin-block-start: 1em;
+  margin-block-end: 1em;
+  padding-inline-start: 40px;
+  unicode-bidi: isolate;
+}
+
+.editor-html-data ol {
+  list-style: decimal;
+}

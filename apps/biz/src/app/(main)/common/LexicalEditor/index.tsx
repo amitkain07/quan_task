@@ -192,7 +192,7 @@ export default function Editor({
       <LoadInitialStatePlugin initialValue={initialValue} />
       <div className="editor-container h-full flex flex-col">
         <ToolbarPlugin />
-        <div className="editor-inner h-full">
+        <div className="editor-inner h-full overflow-y-auto">
           <RichTextPlugin
             contentEditable={
               <ContentEditable
