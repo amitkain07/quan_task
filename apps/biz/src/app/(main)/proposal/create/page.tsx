@@ -2785,7 +2785,7 @@ export default function ProposalCreatePage() {
 
     return (
         <div className="">
-            {proposalDataLoading && (
+            {(proposalDataLoading || additionalDocLoading) && (
                 <div className="absolute left-[58%] top-[55%] flex items-center justify-center">
                     <Loader2 className="animate-spin mr-2" size={40} color="#4D4DFF" />
                 </div>
