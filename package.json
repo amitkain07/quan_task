@@ -5,8 +5,10 @@
   "scripts": {
     "dev": "npm run dev:biz",
     "dev:biz": "nx dev @spmfrontend/biz",
+    "dev:biz-client": "nx dev @spmfrontend/biz-client",
     "build:biz": "nx build @spmfrontend/biz",
-    "build:all": "nx run-many --target=build --projects=@spmfrontend/ui-components,@spmfrontend/biz",
+    "build:biz-client": "nx build @spmfrontend/biz-client",
+    "build:all": "nx run-many --target=build --projects=@spmfrontend/ui-components,@spmfrontend/biz,@spmfrontend/biz-client",
     "start:biz": "nx start @spmfrontend/biz",
     "lint:biz": "nx lint @spmfrontend/biz"
   },
@@ -84,7 +86,10 @@
     "country-list": "^2.4.1",
     "date-fns": "^4.1.0",
     "dnd-kit": "^0.0.2",
+    "file-saver": "^2.0.5",
+    "html2canvas": "^1.4.1",
     "js-cookie": "^3.0.5",
+    "jspdf": "^4.0.0",
     "lexical": "^0.39.0",
     "lodash": "^4.17.21",
     "lucide-react": "^0.554.0",
