@@ -39,7 +39,7 @@ export default function TermsAndSign({
                     <Editor
                         placeholder="Start typing..."
                         onChange={handleTermsChangeEditor}
-                        initialValue={termsEditorValue}
+                        initialValue={termsEditorValue?.json}
                     />
                 </div>
 

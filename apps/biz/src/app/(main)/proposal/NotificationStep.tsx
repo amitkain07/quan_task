@@ -133,7 +133,7 @@ export default function NotificationStep({
                             <Editor
                                 placeholder="Start typing..."
                                 onChange={handleNotificationChangeEditor}
-                                initialValue={emailEditorValue}
+                                initialValue={emailEditorValue?.json}
                             />
                             {notificationError.emailEditor?.showError && <span className="text-[12px] text-[#DF1C41]">{notificationError.emailEditor?.message}</span>}
                         </div>
