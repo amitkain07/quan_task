@@ -18,13 +18,19 @@ import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
 import { saveAs } from "file-saver";
 import { Button, Checkbox, Dialog, DialogContent, DialogFooter, DialogTitle, Input, Label, useToast } from "@spmfrontend/ui-components";
+import { NextStep } from "./ProposalSteps/NextStep";
+import { PackageCards } from "./ProposalSteps/PackageCards";
 
-const defaultProposalSteps = [
+const ALL_STEPS = [
     'Introduction',
+    'Brochure',
+    'Packages',
     'Services',
+    'Add-ons',
     'Pricing',
     'Payments',
     'Review agreement',
+    'Next Step'
 ]
 
 const durationTypes = [
@@ -49,7 +55,7 @@ export default function ClientPortalContent() {
     const { isLoaded } = useUser();
     const searchParams = useSearchParams();
     const [isPageLoading, setIsPageLoading] = useState(false);
-    const [proposalSteps, setProposalSteps] = useState(defaultProposalSteps);
+    const [proposalSteps, setProposalSteps] = useState(ALL_STEPS);
     const [currentProposalStep, setCurrentProposalStep] = useState('Splash Screen');
     const [proposalDetails, setProposalDetails] = useState<any>(null);
     const [thumbnailType, setThumbnailType] = useState('image');
@@ -70,7 +76,6 @@ export default function ClientPortalContent() {
             ip_address: '',
         }
     });
-    console.log('finalSignData', finalSignData)
     console.log('proposalDetails', proposalDetails)
 
     const handleCurrentThemeStep = (step: any) => {
@@ -208,26 +213,27 @@ export default function ClientPortalContent() {
             setIsPageLoading(showLoading);
             await apiGet<any>(`/proposal/details?proposal_id=${proposalId}`).then((res) => {
                 if (res.data.success) {
+                    let newData = res.data.data;
                     setProposalDetails(res.data.data);
                     setIsPageLoading(false);
-                    if (res?.data?.data?.content_pdf_data?.url) {
-                            setProposalSteps([
-                                'Introduction',
-                                'Brochure',
-                                'Services',
-                                'Pricing',
-                                'Payments',
-                                'Review agreement',
-                            ]);
-                        } else {
-                            setProposalSteps([
-                                'Introduction',
-                                'Services',
-                                'Pricing',
-                                'Payments',
-                                'Review agreement',
-                            ]);
-                        }
+                    const hasBrochure = Boolean(newData?.content_pdf_data?.url);
+
+                    const hasPackages = newData?.proposal_services?.some(
+                        (item: any) => item.package_name
+                    );
+
+                    const hasAddOns = newData?.proposal_services?.some(
+                        (item: any) => item.is_optional
+                    );
+
+                    const visibleSteps = ALL_STEPS.filter((step) => {
+                        if (step === "Brochure") return hasBrochure;
+                        if (step === "Packages") return hasPackages;
+                        if (step === "Add-ons") return hasAddOns;
+                        return true;
+                    });
+
+                    setProposalSteps(visibleSteps);
                 }
             }).catch((err) => {
                 setIsPageLoading(false);
@@ -283,7 +289,7 @@ export default function ClientPortalContent() {
         setShowDeclineModal(false);
     }
 
-    const handleDeclineSigning = async() => {
+    const handleDeclineSigning = async () => {
         try {
             handleFinishSigning(false, false);
         } catch (error) {
@@ -343,7 +349,7 @@ export default function ClientPortalContent() {
         try {
             if (finalSignData?.signature === '' && !is_download) return;
             if (!pdfRef.current) return;
-            
+
             if (!is_acepted) {
                 setDeclineLoading(true);
             } else {
@@ -379,16 +385,16 @@ export default function ClientPortalContent() {
         try {
             const formData = new FormData();
             formData.append("file", blob, "engagement-letter.pdf");
-    
-           await apiPost<any>("/common/upload/files", formData).then((res) => {
+
+            await apiPost<any>("/common/upload/files", formData).then((res) => {
                 if (res.data.success) {
                     handleSaveEngagementLetter(res.data.files?.[0], is_acepted);
                 }
-           }).catch((err) => {
+            }).catch((err) => {
                 setFinishLoading(false);
                 setDeclineLoading(false);
-               console.log('error in uploading pdf', err);
-           });
+                console.log('error in uploading pdf', err);
+            });
         } catch (error) {
             setFinishLoading(false);
             setDeclineLoading(false);
@@ -510,30 +516,58 @@ export default function ClientPortalContent() {
                                     }
                                 </div>
                                 <div className="flex items-center">
-                                    {proposalSteps?.map((step: any, stepIndex: any) => (
-                                        <div
-                                            key={stepIndex}
-                                            className={`cursor-pointer text-[13px] h-full`}
-                                            onClick={() => handleCurrentThemeStep(step)}
-                                        >
+                                    {proposalSteps?.map((step: any, stepIndex: any) => {
+
+                                        if (step === "Brochure" && !proposalDetails?.content_pdf_data?.url) {
+                                            return null;
+                                        }
+
+                                        if (step === 'Packages' && !proposalDetails?.proposal_services?.some((item: any) => item.package_name)) {
+                                            return null;
+                                        }
+
+                                        if (step === 'Add-ons' && !proposalDetails?.proposal_services?.some((item: any) => item.is_optional)) {
+                                            return null;
+                                        }
+
+                                        return (
                                             <div
-                                                className={`flex items-center gap-2 text-[13px] ${currentProposalStep === step ? 'text-[#1E1E1E]' : 'text-[#868C98]'}`}
+                                                key={stepIndex}
+                                                className="cursor-pointer text-[13px] h-full"
+                                                onClick={() => handleCurrentThemeStep(step)}
                                             >
                                                 <div
-                                                    className={`rounded-full w-5 h-5 p-[4px] text-[10px] flex items-center justify-center border ${currentProposalStep === step ? 'text-white' : ''}`}
-                                                    style={{
-                                                        backgroundColor: currentProposalStep === step ? proposalDetails?.proposal_theme_data?.theme_color : '#ffff',
-                                                        borderColor: currentProposalStep === step ? proposalDetails?.proposal_theme_data?.theme_color : '#E2E4E9'
-                                                    }}
+                                                    className={`flex items-center gap-2 text-[13px] ${currentProposalStep === step ? "text-[#1E1E1E]" : "text-[#868C98]"
+                                                        }`}
                                                 >
-                                                    {stepIndex + 1}
+                                                    <div
+                                                        className={`rounded-full w-5 h-5 p-[4px] text-[10px] flex items-center justify-center border ${currentProposalStep === step ? "text-white" : ""
+                                                            }`}
+                                                        style={{
+                                                            backgroundColor:
+                                                                currentProposalStep === step
+                                                                    ? proposalDetails?.proposal_theme_data?.theme_color
+                                                                    : "#fff",
+                                                            borderColor:
+                                                                currentProposalStep === step
+                                                                    ? proposalDetails?.proposal_theme_data?.theme_color
+                                                                    : "#E2E4E9",
+                                                        }}
+                                                    >
+                                                        {stepIndex + 1}
+                                                    </div>
+
+                                                    {step}
+
+                                                    {stepIndex !== proposalSteps.length - 1 && (
+                                                        <ChevronRight size={14} className="text-[#868C98] mx-4" />
+                                                    )}
                                                 </div>
-                                                {step}
-                                                {stepIndex !== proposalSteps.length - 1 && <ChevronRight size={14} className="text-[#868C98] mx-4" />}
                                             </div>
-                                        </div>
-                                    ))}
+                                        );
+                                    })}
                                 </div>
+
                                 <div></div>
                             </div>
                             <div
@@ -542,6 +576,13 @@ export default function ClientPortalContent() {
                             >
                                 <div className="py-10 px-[10rem] flex gap-6">
                                     <div className="w-[70%]">
+                                        {currentProposalStep === 'Packages' && 
+                                            <div>
+                                                <PackageCards
+                                                    proposalDetails={proposalDetails}
+                                                />
+                                            </div>
+                                        }
                                         <div className="bg-white border border-[#E2E4E9] rounded-[10px] border-t-[10px] shadow-[0px_16px_32px_-12px_#585C5F1A]" style={{ borderTopColor: proposalDetails?.proposal_theme_data?.theme_color }}>
                                             <div className="flex items-center justify-between px-4 py-6 border-b border-[#E2E4E9]">
                                                 <span className="text-[13px] font-[450]">{proposalDetails?.message_from?.name}</span>
@@ -581,6 +622,11 @@ export default function ClientPortalContent() {
                                                     proposalDetails={proposalDetails}
                                                 />
                                             }
+                                            {currentProposalStep === 'Next Step' &&
+                                                <NextStep
+                                                    proposalDetails={proposalDetails}
+                                                />
+                                            }
                                         </div>
                                         <div className={`flex mt-3 ${currentProposalStep === 'Introduction' ? 'justify-end' : 'justify-between'}`}>
                                             {currentProposalStep !== 'Introduction' &&
@@ -593,15 +639,16 @@ export default function ClientPortalContent() {
                                                     <ChevronLeft size={14} />
                                                     Back
                                                 </Button>}
-                                            <Button
-                                                style={{ backgroundColor: proposalDetails?.proposal_theme_data?.theme_color }}
-                                                variant="default"
-                                                className="flex items-center gap-2"
-                                                onClick={() => handleNextStep()}
-                                            >
-                                                {currentProposalStep === 'Review agreement' ? 'Review Agreement' : 'Next'}
-                                                <ChevronRight size={14} />
-                                            </Button>
+                                            {currentProposalStep !== 'Next Step' &&
+                                                <Button
+                                                    style={{ backgroundColor: proposalDetails?.proposal_theme_data?.theme_color }}
+                                                    variant="default"
+                                                    className="flex items-center gap-2"
+                                                    onClick={() => handleNextStep()}
+                                                >
+                                                    {currentProposalStep === 'Review agreement' ? 'Review Agreement' : 'Next'}
+                                                    <ChevronRight size={14} />
+                                                </Button>}
                                         </div>
                                     </div>
                                     <div className="w-[30%]">
@@ -734,7 +781,7 @@ export default function ClientPortalContent() {
                                     Exit Signing
                                 </Button>
                                 <Button
-                                    style={{backgroundColor: proposalDetails?.proposal_theme_data?.theme_color}}
+                                    style={{ backgroundColor: proposalDetails?.proposal_theme_data?.theme_color }}
                                     onClick={handleStayAndContinue}
                                     variant="default"
                                     className={`w-full`}

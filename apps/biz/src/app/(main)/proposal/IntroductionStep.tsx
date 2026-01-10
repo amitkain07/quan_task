@@ -68,7 +68,7 @@ export default function IntroductionStep({
                     <Editor
                         placeholder="Start typing..."
                         onChange={handleChangeEditor}
-                        initialValue={introEditorValue?.json}
+                        initialValue={introEditorValue}
                     />
                 </div>
 

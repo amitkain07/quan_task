@@ -39,7 +39,7 @@ export default function NextStep({
                     <Editor
                         placeholder="Start typing..."
                         onChange={handleNxtStpChangeEditor}
-                        initialValue={nxtStpEditorValue?.json}
+                        initialValue={nxtStpEditorValue}
                     />
                 </div>
 
