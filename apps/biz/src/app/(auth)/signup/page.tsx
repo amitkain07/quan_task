@@ -168,9 +168,9 @@ export default function LoginPage() {
       if (body.data?.is_email_verified === false) {
         setCurrentStep("verify-email");
       } else if (!body?.data?.org_id) {
-        router.push(`/onboarding?verifyQuery=${encodeURIComponent(JSON.stringify({ is_verified: true }))}`);
+        router.push(`/onboarding?verifyQuery=${encodeURIComponent(JSON.stringify({ is_verified: true, email }))}`);
       } else if (body?.data?.org_id && !body?.data?.is_org_onboarded) {
-        router.push(`/onboarding?verifyQuery=${encodeURIComponent(JSON.stringify({ is_verified: true }))}&organizationId=${encodeURIComponent(body.data.org_id)}`);
+        router.push(`/onboarding?verifyQuery=${encodeURIComponent(JSON.stringify({ is_verified: true, email }))}&organizationId=${encodeURIComponent(body.data.org_id)}`);
       } else {
         setOrgId(body.data.org_id);
         Cookies.set("orgId", body.data.org_id);
@@ -194,7 +194,6 @@ export default function LoginPage() {
     try {
       const res = await apiGet<any>(`/users/profile`)
       if(res.status === 200 && res.data.data) {
-        console.log('res.data.data', res.data.data)
         Cookies.set("currentUser", JSON.stringify(res.data.data));
       }
     } catch (error) {

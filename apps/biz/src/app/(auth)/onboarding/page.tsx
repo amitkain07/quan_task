@@ -261,6 +261,9 @@ function OnboardingContent() {
           if (currentIndex < stepOrder.length - 1) {
             setCurrentStep(stepOrder[currentIndex + 1]);
           }
+        } else {
+          setAccountDataLoading(false);
+          toast.push({ message: "Error in creating organization", type: "error" });
         }
       } else if (step === 'industry') {
         if (!orgIndustryType) {
@@ -444,7 +447,7 @@ function OnboardingContent() {
       setPlanPurchaseLoading(true);
       let payload = {
         plan_id: planData.id,
-        org_id: currentOrgId,
+        org_id: currentOrgId || searchParams.get("organizationId"),
         is_yearly: isYearlyPlan,
         is_trial: false,
         final_amount: isYearlyPlan ? parseFloat(planData.amount_yearly) : parseFloat(planData.amount_monthly)
@@ -603,12 +606,30 @@ function OnboardingContent() {
       }
       Cookies.set("__session", body.data.token);
       Cookies.set("orgId", body.data.org_id);
+      await getUserData(body.data.token);
       setOrgId(body.data.org_id);
       router.push('proposal/list');
       setShowConfirmPayModal(false);
       setInviteMemberLoading(false);
     } catch (error) {
       console.error('error in get user authenticated', error);
+    }
+  }
+
+  const getUserData = async (token: any) => {
+    try {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_SPMCORE_BASE_URL}/users/profile`,
+        {
+          method: "GET",
+          headers: { "Authorization": `Bearer ${token}` }
+        }
+      ).then((res) => res.json());
+      if(res.success && res.data) {
+        Cookies.set("currentUser", JSON.stringify(res.data));
+      }
+    } catch (error) {
+      console.error(error);
+      toast.push({ message: "Unexpected error. Please try again later.", type: "error" });
     }
   }
 
@@ -721,6 +742,11 @@ function OnboardingContent() {
     if (integrationDone?.success && currentStep == 'integrations') {
       setShowIntConfirmModal(true);
       setCurrentIntType(integrationDone.type);
+    }
+    let orgId = searchParams.get("organizationId");
+    if (orgId) {
+      orgId = decodeURIComponent(orgId);
+      setCurrentOrgId(orgId);
     }
   }, [router, currentStep]);
 

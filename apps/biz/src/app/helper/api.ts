@@ -35,6 +35,7 @@ const getSessionToken = () => getCookie("__session");
 export const logout = async () => {
     deleteCookie("__session");
     deleteCookie("orgId");
+    deleteCookie("currentUser");
     useAuthStore.getState().logout();
 
     await callClerkSignOut();
