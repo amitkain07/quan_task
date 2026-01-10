@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import Cookies from 'js-cookie';
 import { ChevronLeft, ChevronRight, Download, Loader2, Mail, MessageCircleQuestionMark, Phone, X } from "lucide-react";
-import { apiGet, apiPost } from "@/app/helper/api";
+import { apiGet, apiPost, apiPut } from "@/app/helper/api";
 import { SplashScreenStep } from "./ProposalSteps/SplashScreenStep";
 import { getFirstNameInitials, lightenHex } from "@/lib/utils";
 import { IntroStep } from "./ProposalSteps/IntroStep";
@@ -20,6 +20,9 @@ import { saveAs } from "file-saver";
 import { Button, Checkbox, Dialog, DialogContent, DialogFooter, DialogTitle, Input, Label, useToast } from "@spmfrontend/ui-components";
 import { NextStep } from "./ProposalSteps/NextStep";
 import { PackageCards } from "./ProposalSteps/PackageCards";
+import { isEmpty } from "lodash";
+import { PDFDocument, rgb } from "pdf-lib";
+import fontkit from "@pdf-lib/fontkit";
 
 const ALL_STEPS = [
     'Introduction',
@@ -46,6 +49,21 @@ const price_charge_types = [
     { value: 'PER_MONTH', label: 'Per Month' },
     { value: 'PER_YEAR', label: 'Per Year' }
 ]
+
+type Field = {
+    id: string;
+    type: "signature" | "name" | "email" | "date";
+    label: string;
+    pageIndex: number;
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+};
+
+type FieldValue = {
+    value: string;
+};
 
 export default function ClientPortalContent() {
     const toast = useToast();
@@ -76,7 +94,12 @@ export default function ClientPortalContent() {
             ip_address: '',
         }
     });
-    console.log('proposalDetails', proposalDetails)
+    const [selectedDoc, setSelectedDoc] = useState<any>(null);
+    const [selectedDocIndex, setSelectedDocIndex] = useState(0);
+    const [showAddDocView, setShowAddDocView] = useState(false);
+    const [expendTerms, setExpendTerms] = useState(true);
+    const [expendAddDocs, setExpendAddDocs] = useState(false);
+    const [addDocSignedValue, setAddDocSignedValue] = useState<Record<string, FieldValue>>({});
 
     const handleCurrentThemeStep = (step: any) => {
         setCurrentProposalStep(step);
@@ -446,6 +469,130 @@ export default function ClientPortalContent() {
         }
     }
 
+    const handleViewAddDoc = (doc: any, index: number) => {
+        setSelectedDoc(doc);
+        setSelectedDocIndex(index);
+        setShowAddDocView(true);
+    }
+
+    const handleFinishSignAddDoc = async () => {
+        try {
+            const doc = selectedDoc;
+            const fields: Field[] = doc?.fields;
+            if (!addDocSignedValue || isEmpty(addDocSignedValue)) {
+                toast.push({
+                    message: "Please fill in all fields",
+                    type: "error",
+                })
+                return;
+            }
+            if (addDocSignedValue && (Object.keys(addDocSignedValue)?.length !== fields?.length || Object.values(addDocSignedValue).some((val: any) => !val.value))) {
+                toast.push({
+                    message: "Please fill in all fields",
+                    type: "error",
+                })
+                return;
+            }
+            const bytes = await fetch(doc?.original_pdf_url).then(r => r.arrayBuffer());
+            const pdfDoc = await PDFDocument.load(bytes);
+
+            pdfDoc.registerFontkit(fontkit);
+
+            const fontBytes = await fetch("/fonts/MoonDance-Regular.ttf").then(r =>
+                r.arrayBuffer()
+            );
+            const signatureFont = await pdfDoc.embedFont(fontBytes);
+            const helvetica = await pdfDoc.embedFont("Helvetica");
+
+            fields?.forEach((field: any) => {
+                const page = pdfDoc.getPage(field?.pageIndex);
+                const value = addDocSignedValue[field?.id]?.value;
+                if (!value) return;
+
+                const y = page.getHeight() - field.y - field.height;
+
+                if (field.type === "signature") {
+                    page.drawText(value, {
+                        x: field.x,
+                        y: y + field.height / 3,
+                        size: 28,
+                        font: signatureFont,
+                        color: rgb(0, 0, 0),
+                    });
+                } else {
+                    page.drawText(value, {
+                        x: field.x + 4,
+                        y: y + field.height / 2,
+                        size: 12,
+                        font: helvetica,
+                    });
+                }
+            });
+
+            const finalBytes = await pdfDoc.save();
+            const signedPdfFile = new File(
+                [new Uint8Array(finalBytes)],
+                `${selectedDoc?.originalName.split(".")[0]}_signed.pdf`,
+                { type: "application/pdf" }
+            );
+            const formData = new FormData();
+            formData.append("files", signedPdfFile);
+            await apiPost<any>("/common/upload/files", formData)
+                .then(async (res) => {
+                    if (res.data.success) {
+                        const proposal_id = searchParams.get("proposal_id");
+                        const additionDocsPayload = [...proposalDetails?.addition_doc_urls]
+                        additionDocsPayload[selectedDocIndex] = { ...selectedDoc, signed_pdf_url: res.data.files[0].url }
+                        const payload = {
+                            proposal_id,
+                            addition_doc_urls: additionDocsPayload ?? [],
+                            current_step: "Add. Docs."
+                        }
+                        await apiPut<any>("/proposal", payload).then(async (res) => {
+                            if (res.data.success) {
+                                toast.push({
+                                    message: "Document signed successfully",
+                                    type: "success",
+                                })
+                                await getProposalData(proposal_id);
+                                setShowAddDocView(false)
+                                setExpendAddDocs(true);
+                                setExpendTerms(false);
+                            } else {
+                                toast.push({
+                                    message: "Failed to sign document",
+                                    type: "error",
+                                })
+                            }
+                        }).catch(error => {
+                            console.log(error);
+                            toast.push({
+                                message: "Failed to sign document",
+                                type: "error",
+                            })
+                        })
+                    } else {
+                        toast.push({
+                            message: "Failed to sign document",
+                            type: "error",
+                        })
+                    }
+                }).catch(error => {
+                    console.log(error);
+                    toast.push({
+                        message: "Failed to sign document",
+                        type: "error",
+                    })
+                })
+        } catch (error) {
+            console.log(error);
+            toast.push({
+                message: "Failed to sign document",
+                type: "error",
+            })
+        }
+    }
+
     useEffect(() => {
         if (!isLoaded) return;
         const params = new URLSearchParams(searchParams.toString());
@@ -620,6 +767,14 @@ export default function ClientPortalContent() {
                                             {currentProposalStep === 'Review agreement' &&
                                                 <TermsStep
                                                     proposalDetails={proposalDetails}
+                                                    handleViewAddDoc={handleViewAddDoc}
+                                                    selectedDoc={selectedDoc}
+                                                    showAddDocView={showAddDocView}
+                                                    setAddDocSignedValue={setAddDocSignedValue}
+                                                    setExpendTerms={setExpendTerms}
+                                                    expendTerms={expendTerms}
+                                                    setExpendAddDocs={setExpendAddDocs}
+                                                    expendAddDocs={expendAddDocs}
                                                 />
                                             }
                                             {currentProposalStep === 'Next Step' &&
@@ -628,28 +783,52 @@ export default function ClientPortalContent() {
                                                 />
                                             }
                                         </div>
-                                        <div className={`flex mt-3 ${currentProposalStep === 'Introduction' ? 'justify-end' : 'justify-between'}`}>
-                                            {currentProposalStep !== 'Introduction' &&
+                                        {showAddDocView ?
+                                            <div className={`flex mt-3 mb-3 justify-between`}>
                                                 <Button
                                                     style={{ borderColor: proposalDetails?.proposal_theme_data?.theme_color }}
                                                     variant="default"
                                                     className="flex items-center gap-2 bg-white text-black border hover:bg-white"
-                                                    onClick={() => handlePrevStep()}
+                                                    onClick={() => setShowAddDocView(false)}
                                                 >
                                                     <ChevronLeft size={14} />
-                                                    Back
-                                                </Button>}
-                                            {currentProposalStep !== 'Next Step' &&
-                                                <Button
-                                                    style={{ backgroundColor: proposalDetails?.proposal_theme_data?.theme_color }}
-                                                    variant="default"
-                                                    className="flex items-center gap-2"
-                                                    onClick={() => handleNextStep()}
-                                                >
-                                                    {currentProposalStep === 'Review agreement' ? 'Review Agreement' : 'Next'}
-                                                    <ChevronRight size={14} />
-                                                </Button>}
-                                        </div>
+                                                    {selectedDoc?.signed_pdf_url ? 'Back' : 'Cancel'}
+                                                </Button>
+                                                {!selectedDoc?.signed_pdf_url &&
+                                                    <Button
+                                                        style={{ backgroundColor: proposalDetails?.proposal_theme_data?.theme_color }}
+                                                        variant="default"
+                                                        className="flex items-center gap-2"
+                                                        onClick={() => handleFinishSignAddDoc()}
+                                                    >
+                                                        {'Finish Signing'}
+                                                    </Button>
+                                                }
+                                            </div>
+                                            :
+                                            <div className={`flex mt-3 ${currentProposalStep === 'Introduction' ? 'justify-end' : 'justify-between'}`}>
+                                                {currentProposalStep !== 'Introduction' &&
+                                                    <Button
+                                                        style={{ borderColor: proposalDetails?.proposal_theme_data?.theme_color }}
+                                                        variant="default"
+                                                        className="flex items-center gap-2 bg-white text-black border hover:bg-white"
+                                                        onClick={() => handlePrevStep()}
+                                                    >
+                                                        <ChevronLeft size={14} />
+                                                        Back
+                                                    </Button>}
+                                                {currentProposalStep !== 'Next Step' &&
+                                                    <Button
+                                                        style={{ backgroundColor: proposalDetails?.proposal_theme_data?.theme_color }}
+                                                        variant="default"
+                                                        className="flex items-center gap-2"
+                                                        onClick={() => handleNextStep()}
+                                                    >
+                                                        {currentProposalStep === 'Review agreement' ? 'Review Agreement' : 'Next'}
+                                                        <ChevronRight size={14} />
+                                                    </Button>}
+                                            </div>
+                                        }
                                     </div>
                                     <div className="w-[30%]">
                                         <div className="flex items-center gap-2">

@@ -2,16 +2,30 @@
 
 import { Button } from "@spmfrontend/ui-components";
 import { ChevronRight, Dot } from "lucide-react";
-import { useState } from "react";
+import AdditionalDocSignView from "./AdditionalDocSignView";
 
 export const TermsStep = ({
     proposalDetails,
+    handleViewAddDoc,
+    selectedDoc,
+    showAddDocView,
+    setAddDocSignedValue,
+    setExpendTerms,
+    expendTerms,
+    setExpendAddDocs,
+    expendAddDocs
 }: {
     proposalDetails: any;
-}) => {
+    handleViewAddDoc: any;
+    selectedDoc: any;
+    showAddDocView: any;
+    setAddDocSignedValue: any;
+    setExpendTerms: any;
+    expendTerms: any;
+    setExpendAddDocs: any;
+    expendAddDocs: any;
 
-    const [expendTerms, setExpendTerms] = useState(false);
-    const [expendAddDocs, setExpendAddDocs] = useState(false);
+}) => {
 
     const handleToggleCard = (type: string) => {
         if (type === 'terms') {
@@ -29,54 +43,66 @@ export const TermsStep = ({
 
     return (
         <>
-            <div className="p-4 h-[62vh] overflow-y-scroll">
-                <div className={`p-4 border border-[#E2E4E9] rounded-[8px] transform duration-200 ease-in-out ${expendTerms ? 'h-[20rem] overflow-auto' : 'h-[3.8rem] overflow-hidden'}`}>
-                    <div onClick={() => handleToggleCard('terms')} className="flex justify-between items-center cursor-pointer">
-                        <span className="text-[14px] font-[500]">Terms</span>
-                        <ChevronRight size={15} className={`transform duration-200 ease-in-out ${expendTerms ? 'rotate-90' : ''}`} />
-                    </div>
-                    <hr className="border border-[#E2E4E9] mt-5" />
-                    {expendTerms && <span className="editor-html-data" dangerouslySetInnerHTML={{__html: proposalDetails?.terms_html_content}}></span>}
+            {showAddDocView ? 
+                <div className="max-h-[62vh] overflow-y-scroll">
+                    <AdditionalDocSignView
+                        signaturePdfUrl={selectedDoc?.signed_pdf_url}
+                        originalPdfUrl={selectedDoc?.original_pdf_url}
+                        fields={selectedDoc?.fields}
+                        setAddDocSignedValue={setAddDocSignedValue}
+                    />
                 </div>
-                {proposalDetails?.addition_doc_urls?.length > 0 && <div className={`mt-3 p-4 border border-[#E2E4E9] rounded-[8px] transform duration-200 ease-in-out ${expendAddDocs ? 'h-[20rem] overflow-auto' : 'h-[3.8rem] overflow-hidden'}`}>
-                    <div onClick={() => handleToggleCard('addDocs')} className="flex justify-between items-center cursor-pointer">
-                        <span className="text-[14px] font-[500]">Additional Documents</span>
-                        <ChevronRight size={15} className={`transform duration-200 ease-in-out ${expendAddDocs ? 'rotate-90' : ''}`} />
+            :
+                <div className="p-4 h-[62vh] overflow-y-scroll">
+                    <div className={`p-4 border border-[#E2E4E9] rounded-[8px] transform duration-200 ease-in-out ${expendTerms ? 'h-[20rem] overflow-auto' : 'h-[3.8rem] overflow-hidden'}`}>
+                        <div onClick={() => handleToggleCard('terms')} className="flex justify-between items-center cursor-pointer">
+                            <span className="text-[14px] font-[500]">Terms</span>
+                            <ChevronRight size={15} className={`transform duration-200 ease-in-out ${expendTerms ? 'rotate-90' : ''}`} />
+                        </div>
+                        <hr className="border border-[#E2E4E9] mt-5" />
+                        {expendTerms && <span className="editor-html-data" dangerouslySetInnerHTML={{__html: proposalDetails?.terms_html_content}}></span>}
                     </div>
-                    <hr className="border border-[#E2E4E9] mt-5" />
-                    {expendAddDocs &&
-                        <div className="flex flex-col gap-2 mt-3">
-                            {proposalDetails?.addition_doc_urls?.map((doc: any, idx: number) => (
-                                <div key={idx} className="border border-[#E2E4E9] rounded-[12px] flex items-center justify-between p-4">
-                                    <div className="flex items-center gap-3">
-                                        <img
-                                            src="/assets/components/pdf_format.svg"
-                                            alt="PDF Icon"
-                                            className="w-10 h-10"
-                                        />
-                                        <div className="flex flex-col gap-1">
-                                            <span className="text-[13px] font-[500]">{doc?.originalName}</span>
-                                            <div className={`flex items-center rounded-full w-fit pe-3 ${doc?.signed_pdf_url ? 'text-[#176448] bg-[#CBF5E5]' : 'text-[#525866] bg-[#F6F8FA]'}`}>
-                                                <Dot size={20} className={`text-[14px] ${doc?.signed_pdf_url ? 'text-[#176448]' : 'text-[#525866]'}`} />
-                                                <span className="text-[10px]">{doc?.signed_pdf_url ? 'Signed' : 'Not Signed'}</span>
+                    {proposalDetails?.addition_doc_urls?.length > 0 && <div className={`mt-3 p-4 border border-[#E2E4E9] rounded-[8px] transform duration-200 ease-in-out ${expendAddDocs ? 'h-[20rem] overflow-auto' : 'h-[3.8rem] overflow-hidden'}`}>
+                        <div onClick={() => handleToggleCard('addDocs')} className="flex justify-between items-center cursor-pointer">
+                            <span className="text-[14px] font-[500]">Additional Documents</span>
+                            <ChevronRight size={15} className={`transform duration-200 ease-in-out ${expendAddDocs ? 'rotate-90' : ''}`} />
+                        </div>
+                        <hr className="border border-[#E2E4E9] mt-5" />
+                        {expendAddDocs &&
+                            <div className="flex flex-col gap-2 mt-3">
+                                {proposalDetails?.addition_doc_urls?.map((doc: any, idx: number) => (
+                                    <div key={idx} className="border border-[#E2E4E9] rounded-[12px] flex items-center justify-between p-4">
+                                        <div className="flex items-center gap-3">
+                                            <img
+                                                src="/assets/components/pdf_format.svg"
+                                                alt="PDF Icon"
+                                                className="w-10 h-10"
+                                            />
+                                            <div className="flex flex-col gap-1">
+                                                <span className="text-[13px] font-[500]">{doc?.originalName}</span>
+                                                <div className={`flex items-center rounded-full w-fit pe-3 ${doc?.signed_pdf_url ? 'text-[#176448] bg-[#CBF5E5]' : 'text-[#525866] bg-[#F6F8FA]'}`}>
+                                                    <Dot size={20} className={`text-[14px] ${doc?.signed_pdf_url ? 'text-[#176448]' : 'text-[#525866]'}`} />
+                                                    <span className="text-[10px]">{doc?.signed_pdf_url ? 'Signed' : 'Not Signed'}</span>
+                                                </div>
                                             </div>
                                         </div>
+                                        <div>
+                                            <Button
+                                                variant="default"
+                                                size="sm"
+                                                style={{ backgroundColor: proposalDetails?.proposal_theme_data?.theme_color }}
+                                                onClick={() => handleViewAddDoc(doc, idx)}
+                                            >
+                                                {(doc?.fields?.length == 0 || doc?.signed_pdf_url) ? 'View' : 'Review & Sign'}
+                                            </Button>
+                                        </div>
                                     </div>
-                                    <div>
-                                        <Button
-                                            variant="default"
-                                            size="sm"
-                                            style={{ backgroundColor: proposalDetails?.proposal_theme_data?.theme_color }}
-                                        >
-                                            {doc?.fields?.length == 0 ? 'View' : 'Review & Sign'}
-                                        </Button>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    }
-                </div>}
-            </div>
+                                ))}
+                            </div>
+                        }
+                    </div>}
+                </div> 
+            }
         </>
     );
 };
