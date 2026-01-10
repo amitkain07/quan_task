@@ -36,6 +36,7 @@ type EditorProps = {
   placeholder?: string;
   onChange: (data: { json: any; html: string }) => void;
   initialValue?: string;
+  showAttrButton?: boolean;
 };
 
 const removeStylesExportDOM = (
@@ -152,6 +153,7 @@ export default function Editor({
   onChange,
   initialValue,
   placeholder = 'Enter some text...',
+  showAttrButton = true
 }: EditorProps) {
   const editorConfig = {
     html: {
@@ -191,7 +193,7 @@ export default function Editor({
     <LexicalComposer initialConfig={editorConfig}>
       <LoadInitialStatePlugin initialValue={initialValue} />
       <div className="editor-container h-full flex flex-col">
-        <ToolbarPlugin />
+        <ToolbarPlugin showAttrButton={showAttrButton} />
         <div className="editor-inner h-full overflow-y-auto">
           <RichTextPlugin
             contentEditable={
