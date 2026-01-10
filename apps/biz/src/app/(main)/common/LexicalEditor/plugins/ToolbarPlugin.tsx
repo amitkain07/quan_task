@@ -58,7 +58,11 @@ const FIRM_ATTRIBUTES = [
 ]
 
 
-export default function ToolbarPlugin() {
+export default function ToolbarPlugin({
+    showAttrButton = true,
+}: {
+    showAttrButton?: boolean;
+}) {
     const [editor] = useLexicalComposerContext();
     const toolbarRef = useRef(null);
     const [canUndo, setCanUndo] = useState(false);
@@ -394,14 +398,14 @@ export default function ToolbarPlugin() {
                 </button>
             </div>
             <div className="relative mr-3">
-                <Button
+                {showAttrButton && <Button
                     variant="secondaryoutline"
                     size="sm"
                     className=""
                     onClick={() => setOpen((v) => !v)}
                 >
                     + Add Attribute
-                </Button>
+                </Button>}
 
                 {open && <div className="absolute right-0 top-full z-50 mt-2 w-64 rounded-xl border border-gray-200 bg-white shadow-lg">
                     {CONTACT_ATTRIBUTES.map((attr) => (
