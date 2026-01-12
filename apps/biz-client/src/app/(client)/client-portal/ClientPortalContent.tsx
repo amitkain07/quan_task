@@ -20,6 +20,7 @@ import { saveAs } from "file-saver";
 import { Button, Checkbox, Dialog, DialogContent, DialogFooter, DialogTitle, Input, Label, useToast } from "@spmfrontend/ui-components";
 import { NextStep } from "./ProposalSteps/NextStep";
 import { PackageCards } from "./ProposalSteps/PackageCards";
+import { groupBy } from 'lodash';
 
 const ALL_STEPS = [
     'Introduction',
@@ -446,6 +447,18 @@ export default function ClientPortalContent() {
         }
     }
 
+    const gePackageCardList = () => {
+        let groupByPackageName = groupBy(proposalDetails?.proposal_services, 'package_name');
+        let packageCardList = [];
+        for (const key in groupByPackageName) {
+            packageCardList.push({
+                package_name: key,
+                services: groupByPackageName[key]
+            });
+        }
+        return packageCardList;
+    }
+
     useEffect(() => {
         if (!isLoaded) return;
         const params = new URLSearchParams(searchParams.toString());
@@ -575,59 +588,65 @@ export default function ClientPortalContent() {
                                 className="h-[92vh] relative"
                             >
                                 <div className="py-10 px-[10rem] flex gap-6">
-                                    <div className="w-[70%]">
-                                        {currentProposalStep === 'Packages' && 
-                                            <div>
+                                    <div className={`${currentProposalStep === 'Packages' ? 'w-[100%]' : 'w-[70%]'}`}>
+                                        {currentProposalStep === 'Packages' ? 
+                                            <div className="h-[75vh] overflow-auto pt-10">
                                                 <PackageCards
                                                     proposalDetails={proposalDetails}
-                                                />
-                                            </div>
-                                        }
-                                        <div className="bg-white border border-[#E2E4E9] rounded-[10px] border-t-[10px] shadow-[0px_16px_32px_-12px_#585C5F1A]" style={{ borderTopColor: proposalDetails?.proposal_theme_data?.theme_color }}>
-                                            <div className="flex items-center justify-between px-4 py-6 border-b border-[#E2E4E9]">
-                                                <span className="text-[13px] font-[450]">{proposalDetails?.message_from?.name}</span>
-                                                <span className="text-[#525866] text-[11px]">Starting on {proposalDetails?.contract_start_type == "ON_SPECIFIC_DATE" ? proposalDetails?.contract_start_date ? format(proposalDetails?.contract_start_date, 'dd/MM/yyyy') : '--' : 'acceptance'}</span>
-                                            </div>
-                                            {currentProposalStep === 'Introduction' &&
-                                                <IntroStep
-                                                    proposalDetails={proposalDetails}
-                                                    appliedColor={proposalDetails?.proposal_theme_data?.theme_color}
-                                                    getEmbedUrl={getEmbedUrl}
-                                                    handleThumbnailType={handleThumbnailType}
-                                                    thumbnailType={thumbnailType}
-                                                />
-                                            }
-                                            {currentProposalStep === 'Brochure' &&
-                                                <BrochureStep
-                                                    proposalDetails={proposalDetails}
-                                                />
-                                            }
-                                            {currentProposalStep === 'Services' &&
-                                                <ServicesStep
-                                                    proposalDetails={proposalDetails}
-                                                />
-                                            }
-                                            {currentProposalStep === 'Pricing' &&
-                                                <PricingStep
-                                                    proposalDetails={proposalDetails}
+                                                    packageCardList={gePackageCardList()}
+                                                    getServicePriceLabel={getServicePriceLabel}
+                                                    getServiceEndDate={getServiceEndDate}
                                                     getServicePriceValue={getServicePriceValue}
                                                     getIndivisualServicePriceValue={getIndivisualServicePriceValue}
-                                                    getServicePriceLabel={getServicePriceLabel}
-                                                    appliedColor={proposalDetails?.proposal_theme_data?.theme_color}
-                                                    getServiceEndDate={getServiceEndDate}
                                                 />
-                                            }
-                                            {currentProposalStep === 'Review agreement' &&
-                                                <TermsStep
-                                                    proposalDetails={proposalDetails}
-                                                />
-                                            }
-                                            {currentProposalStep === 'Next Step' &&
-                                                <NextStep
-                                                    proposalDetails={proposalDetails}
-                                                />
-                                            }
-                                        </div>
+                                            </div>
+                                        :
+                                            <div className="bg-white border border-[#E2E4E9] rounded-[10px] border-t-[10px] shadow-[0px_16px_32px_-12px_#585C5F1A]" style={{ borderTopColor: proposalDetails?.proposal_theme_data?.theme_color }}>
+                                                <div className="flex items-center justify-between px-4 py-6 border-b border-[#E2E4E9]">
+                                                    <span className="text-[13px] font-[450]">{proposalDetails?.message_from?.name}</span>
+                                                    <span className="text-[#525866] text-[11px]">Starting on {proposalDetails?.contract_start_type == "ON_SPECIFIC_DATE" ? proposalDetails?.contract_start_date ? format(proposalDetails?.contract_start_date, 'dd/MM/yyyy') : '--' : 'acceptance'}</span>
+                                                </div>
+                                                {currentProposalStep === 'Introduction' &&
+                                                    <IntroStep
+                                                        proposalDetails={proposalDetails}
+                                                        appliedColor={proposalDetails?.proposal_theme_data?.theme_color}
+                                                        getEmbedUrl={getEmbedUrl}
+                                                        handleThumbnailType={handleThumbnailType}
+                                                        thumbnailType={thumbnailType}
+                                                    />
+                                                }
+                                                {currentProposalStep === 'Brochure' &&
+                                                    <BrochureStep
+                                                        proposalDetails={proposalDetails}
+                                                    />
+                                                }
+                                                {currentProposalStep === 'Services' &&
+                                                    <ServicesStep
+                                                        proposalDetails={proposalDetails}
+                                                    />
+                                                }
+                                                {currentProposalStep === 'Pricing' &&
+                                                    <PricingStep
+                                                        proposalDetails={proposalDetails}
+                                                        getServicePriceValue={getServicePriceValue}
+                                                        getIndivisualServicePriceValue={getIndivisualServicePriceValue}
+                                                        getServicePriceLabel={getServicePriceLabel}
+                                                        appliedColor={proposalDetails?.proposal_theme_data?.theme_color}
+                                                        getServiceEndDate={getServiceEndDate}
+                                                    />
+                                                }
+                                                {currentProposalStep === 'Review agreement' &&
+                                                    <TermsStep
+                                                        proposalDetails={proposalDetails}
+                                                    />
+                                                }
+                                                {currentProposalStep === 'Next Step' &&
+                                                    <NextStep
+                                                        proposalDetails={proposalDetails}
+                                                    />
+                                                }
+                                            </div>
+                                        }
                                         <div className={`flex mt-3 ${currentProposalStep === 'Introduction' ? 'justify-end' : 'justify-between'}`}>
                                             {currentProposalStep !== 'Introduction' &&
                                                 <Button
@@ -651,7 +670,8 @@ export default function ClientPortalContent() {
                                                 </Button>}
                                         </div>
                                     </div>
-                                    <div className="w-[30%]">
+                                    {currentProposalStep !== 'Packages' &&
+                                        <div className="w-[30%]">
                                         <div className="flex items-center gap-2">
                                             {proposalDetails?.organization?.logo_url &&
                                                 <img
@@ -692,7 +712,7 @@ export default function ClientPortalContent() {
                                                 </div>
                                             </div>
                                         </div>
-                                    </div>
+                                    </div>}
                                 </div>
                                 <div className="absolute bottom-6 left-[44%] flex items-center gap-1 mt-3 ms-12">
                                     <span className="text-[#525866] text-[13px]">Powered by</span>

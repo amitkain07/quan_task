@@ -10,6 +10,7 @@
     "build:biz-client": "nx build @spmfrontend/biz-client",
     "build:all": "nx run-many --target=build --projects=@spmfrontend/ui-components,@spmfrontend/biz,@spmfrontend/biz-client",
     "start:biz": "nx start @spmfrontend/biz",
+    "start:biz-client": "nx start @spmfrontend/biz-client",
     "lint:biz": "nx lint @spmfrontend/biz"
   },
   "private": true,

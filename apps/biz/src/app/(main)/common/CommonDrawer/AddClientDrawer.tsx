@@ -14,7 +14,7 @@ import {
     TagInput,
     Textarea
 } from "@spmfrontend/ui-components";
-import { ChevronDown, Minus, Plus } from "lucide-react";
+import { ChevronDown, Loader2, Minus, Plus } from "lucide-react";
 import { PhoneNumberCodeInput } from "../PhoneInputComponent";
 import { memo } from "react";
 
@@ -35,6 +35,7 @@ const monthNames = [
 
 const AddClientDrawer = ({
     clientData,
+    clientCreateLoading,
     open,
     setOpen,
     clientCurrentTab,
@@ -57,6 +58,7 @@ const AddClientDrawer = ({
     showClientCreateError
 }: {
     clientData: any;
+    clientCreateLoading: any;
     open: boolean;
     setOpen: any;
     clientCurrentTab: 'details' | 'company';
@@ -96,15 +98,18 @@ const AddClientDrawer = ({
                                 <span>Add Client</span>
                                 <div className="flex gap-2 items-center">
                                     <Button
+                                        disabled={clientCreateLoading}
                                         variant="secondaryoutline"
                                         onClick={cancelAddClient}
                                     >
                                         Cancel
                                     </Button>
                                     <Button
+                                        disabled={clientCreateLoading}
                                         variant="primary"
                                         onClick={saveClient}
                                     >
+                                        {clientCreateLoading && <Loader2 className="animate-spin" />}
                                         Save
                                     </Button>
                                 </div>

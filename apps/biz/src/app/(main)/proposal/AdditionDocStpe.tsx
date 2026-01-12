@@ -209,77 +209,82 @@ const AdditionalDocStep = forwardRef<AdditionalDocStepRef, AdditionalDocStepProp
     }
 
     const handleNextFromParent = async () => {
-        setAdditionalDocLoading(true);
-        const originalFiles: File[] = [];
-        const token = Cookies.get("__session");
-        if (documents.length) {
-            for (const doc of documents) {
-                const originalBytes = await fetch(doc.url).then(res => res.arrayBuffer());
-                originalFiles.push(
-                    new File(
-                        [new Uint8Array(originalBytes)],
-                        doc.name,
-                        { type: "application/pdf" }
-                    )
-                );
+        try {
+            setAdditionalDocLoading(true);
+            const originalFiles: File[] = [];
+            const token = Cookies.get("__session");
+            if (documents.length) {
+                for (const doc of documents) {
+                    const originalBytes = await fetch(doc.url).then(res => res.arrayBuffer());
+                    originalFiles.push(
+                        new File(
+                            [new Uint8Array(originalBytes)],
+                            doc.name,
+                            { type: "application/pdf" }
+                        )
+                    );
+                }
             }
-        }
 
-        const originalFormData = new FormData();
-        originalFiles.forEach(f => originalFormData.append("files", f));
-        const originalUploadRes = documents?.length ? await fetch(`${process.env.NEXT_PUBLIC_SPMCORE_BASE_URL}/common/upload/files`, {
-            method: "POST",
-            body: originalFormData,
-            headers: { Authorization: `Bearer ${token}` }
-        }).then(res => res.json()) : { success: true };
+            const originalFormData = new FormData();
+            originalFiles.forEach(f => originalFormData.append("files", f));
+            const originalUploadRes = documents?.length ? await fetch(`${process.env.NEXT_PUBLIC_SPMCORE_BASE_URL}/common/upload/files`, {
+                method: "POST",
+                body: originalFormData,
+                headers: { Authorization: `Bearer ${token}` }
+            }).then(res => res.json()) : { success: true };
 
-        if (!originalUploadRes.success) {
-            throw new Error(originalUploadRes.message);
-        }
+            if (!originalUploadRes.success) {
+                throw new Error(originalUploadRes.message);
+            }
 
-        const documentsMeta = documents?.length ? documents.map(doc => ({
-            originalName: doc.name,
-            size: doc.size,
-            pages: doc.pages.length,
-            fields: doc.fields.map(f => ({
-                id: f.id,
-                type: f.type,
-                label: f.label,
-                pageIndex: f.pageIndex,
-                x: f.x,
-                y: f.y,
-                width: f.width,
-                height: f.height,
-            })),
-        })) : [];
-        const additionDocsPayload = documentsMeta?.length ? documentsMeta.map((meta: any, index: any) => ({
-            original_pdf_url: originalUploadRes.files[index].url,
-            size: meta.size,
-            pages: meta.pages,
-            fields: meta.fields,
-            originalName: meta.originalName
-        })) : [];
-        const proposal_id = searchParams.get("proposalId");
-        const payload = {
-            proposal_id,
-            addition_doc_urls: additionDocsPayload ?? [],
-            current_step: "Add. Docs."
-        }
-        const res = await fetch(`${process.env.NEXT_PUBLIC_SPMCORE_BASE_URL}/proposal`, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-            body: JSON.stringify(payload)
-        }).then(res => res.json());
-        if (res.success) {
+            const documentsMeta = documents?.length ? documents.map(doc => ({
+                originalName: doc.name,
+                size: doc.size,
+                pages: doc.pages.length,
+                fields: doc.fields.map(f => ({
+                    id: f.id,
+                    type: f.type,
+                    label: f.label,
+                    pageIndex: f.pageIndex,
+                    x: f.x,
+                    y: f.y,
+                    width: f.width,
+                    height: f.height,
+                })),
+            })) : [];
+            const additionDocsPayload = documentsMeta?.length ? documentsMeta.map((meta: any, index: any) => ({
+                original_pdf_url: originalUploadRes.files[index].url,
+                size: meta.size,
+                pages: meta.pages,
+                fields: meta.fields,
+                originalName: meta.originalName
+            })) : [];
+            const proposal_id = searchParams.get("proposalId");
+            const payload = {
+                proposal_id,
+                addition_doc_urls: additionDocsPayload ?? [],
+                current_step: "Add. Docs."
+            }
+            const res = await fetch(`${process.env.NEXT_PUBLIC_SPMCORE_BASE_URL}/proposal`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+                body: JSON.stringify(payload)
+            }).then(res => res.json());
+            if (res.success) {
+                setAdditionalDocLoading(false);
+                setCurrentStep("Terms & Sign");
+                const params = new URLSearchParams(searchParams.toString());
+                params.set("step", 'Terms & Sign');
+                router.replace(`?${params.toString()}`, { scroll: false });
+                toast.push({ message: res.message, type: "success" });
+            } else {
+                setAdditionalDocLoading(false);
+                toast.push({ message: Array.isArray(res.message) ? res.message[0] : res.message, type: "error" });
+            }
+        } catch (error) {
+            console.log('error saving additional docs', error);
             setAdditionalDocLoading(false);
-            setCurrentStep("Terms & Sign");
-            const params = new URLSearchParams(searchParams.toString());
-            params.set("step", 'Terms & Sign');
-            router.replace(`?${params.toString()}`, { scroll: false });
-            toast.push({ message: res.message, type: "success" });
-        } else {
-            setAdditionalDocLoading(false);
-            toast.push({ message: Array.isArray(res.message) ? res.message[0] : res.message, type: "error" });
         }
     };
 
