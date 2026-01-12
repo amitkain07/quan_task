@@ -26,7 +26,6 @@ import { Button, Dialog, DialogContent, DialogFooter, DialogTitle, DialogTrigger
 import Cookies from "js-cookie";
 import { useRouter, useSearchParams } from "next/navigation";
 import { apiGet } from "@/app/helper/api";
-import SignerView from "./SignerView";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = "/pdf.worker.mjs";
 
@@ -85,7 +84,6 @@ const AdditionalDocStep = forwardRef<AdditionalDocStepRef, AdditionalDocStepProp
     const [fileSize, setFileSize] = useState<number>(0);
     const [visualProgress, setVisualProgress] = useState(0);
     const [openDeleteDialog, setOpenDeleteDialog] = useState(false);
-    const [preview, setPreview] = useState<boolean>(false);
 
     const [documents, setDocuments] = useState<DocumentItem[]>([]);
     const [activeDocId, setActiveDocId] = useState<string | null>(null);
@@ -462,34 +460,6 @@ const AdditionalDocStep = forwardRef<AdditionalDocStepRef, AdditionalDocStepProp
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
-            {preview ? 
-            <SignerView
-                preparedPdfUrl={'https://solespm.s3.ap-southeast-2.amazonaws.com/e151e23e-a068-4e06-a7ca-a6e0f2b34a06/commonFiles/Invoice-GX5YQNYH-0001.pdf_1767964384713'}
-                originalPdfUrl={'https://solespm.s3.ap-southeast-2.amazonaws.com/e151e23e-a068-4e06-a7ca-a6e0f2b34a06/commonFiles/Invoice-GX5YQNYH-0001.pdf_1767964384713'}
-                fields={[
-      {
-        "x": 54.3984375,
-        "y": 342.48046875,
-        "id": "fld_a0f3e066-5c4c-4523-8101-a9390941c802",
-        "type": "signature",
-        "label": "Signature",
-        "width": 120,
-        "height": 50,
-        "pageIndex": 0
-      },
-      {
-        "x": 199.80078125,
-        "y": 344.75390625,
-        "id": "fld_7d668495-6c69-43f4-a17b-29adfa45f65f",
-        "type": "date",
-        "label": "Date Signed",
-        "width": 120,
-        "height": 50,
-        "pageIndex": 0
-      }
-    ]}
-             />
-            :
             <DndContext
                 sensors={sensors}
                 collisionDetection={pointerWithin}
@@ -514,7 +484,6 @@ const AdditionalDocStep = forwardRef<AdditionalDocStepRef, AdditionalDocStepProp
                         setOpenDeleteDialog={setOpenDeleteDialog}
                         setActiveDocId={setActiveDocId}
                         activeDocId={activeDocId}
-                        setPreview={setPreview}
                     />
 
                     {/* PDF AREA */}
@@ -590,7 +559,7 @@ const AdditionalDocStep = forwardRef<AdditionalDocStepRef, AdditionalDocStepProp
                         )}
                     </div>
                 </div>
-            </DndContext>}
+            </DndContext>
         </>
     );
 });
@@ -702,7 +671,6 @@ function LeftSidebar({
     setActiveDocId,
     setOpenDeleteDialog,
     activeDocId,
-    setPreview
 }: any) {
     return (
         <div className={`bg-white h-full overflow-auto rounded-[20px] p-6 ${uploadState === "uploaded" ? 'w-[35%]' : 'w-full'}`}>
@@ -810,9 +778,6 @@ function LeftSidebar({
                                 <DraggableFieldType key={f.type} type={f.type} label={f.label} Icon={f.Icon} />
                             ))}
                         </div>
-                        {/* <Button onClick={() => setPreview(true)}>
-                            View Preview
-                        </Button> */}
                     </>
                 )}
             </div>
