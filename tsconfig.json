@@ -8,6 +8,9 @@
     },
     {
       "path": "./apps/biz"
+    },
+    {
+      "path": "./apps/biz-client"
     }
   ]
 }

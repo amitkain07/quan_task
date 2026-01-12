@@ -26,6 +26,7 @@ import Cookies from 'js-cookie';
 import { useRouter, useSearchParams } from "next/navigation";
 import { v4 as uuidv4 } from 'uuid';
 import AdditionalDocStep, { AdditionalDocStepRef } from "../AdditionDocStpe";
+import { groupBy } from 'lodash';
 import { initialIntroEditorValue, initialMailNotifiEditorValue, initialNextStepsEditorValue, initialTermsEditorValue } from "../../common/DefaultEditorValues";
 
 type Step = "General" | "Introduction" | "Services" | "Add. Docs." | "Terms & Sign" | "Next Step" | "Theme" | "Notification";
@@ -94,8 +95,8 @@ const contactSchema = [
 
 const ClientDataSchema = {
     client_name: '',
-    partner_id: '',
-    manager_id: '',
+    partner_id: null,
+    manager_id: null,
     fy_end_day: '',
     fy_end_month: '',
     groups: '',
@@ -312,6 +313,7 @@ export default function ProposalCreatePage() {
     const [showPackageListModal, setShowPackageListModal] = useState(false);
     const [showPackageCreateModal, setShowPackageCreateModal] = useState(false);
     const [showServiceTypeModal, setShowServiceTypeModal] = useState(false);
+    const [showAddPackageMenu, setShowAddPackageMenu] = useState(false);
     const [packCurrentTab, setPackCurrentTab] = useState<any>(null);
     const [addedPackageList, setAddedPackageList] = useState<any>([]);
     const [currentPackageName, setCurrentPackageName] = useState('');
@@ -327,6 +329,7 @@ export default function ProposalCreatePage() {
     const [packagesList, setPackagesList] = useState<any>([]);
     const [serviceSettingData, setServiceSettingData] = useState<any>(initialServiceSettingData);
     const [showClientCreateError, setShowClientCreateError] = useState<any>(false);
+    const [clientCreateLoading, setClientCreateLoading] = useState<any>(false);
     const additionalDocRef = useRef<AdditionalDocStepRef>(null);
     const [themeSteps, setThemeSteps] = useState<any>(defaultThemeSteps);
     const [addedColors, setAddedColors] = useState<string[]>([]);
@@ -1140,27 +1143,36 @@ export default function ProposalCreatePage() {
     }
 
     const saveClient = () => {
-        setShowClientCreateError(false);
+        try {
+            setShowClientCreateError(false);
         if(!clientData?.client_name || clientContactList.length == 0 || clientContactList.some((item: any) => (!item.contact_name || !item.contact_email))) {
             setShowClientCreateError(true);
             return
         }
+        setClientCreateLoading(true);
         apiPost<any>('/clients', clientData).then(async (res) => {
             if(res.data.success) {
+                setClientCreateLoading(false);
                 toast.push({
                     message: 'Client saved successfully',
                     type: 'success'
                 })
                 setShowAddClientDrawer(false);
                 setClientData(ClientDataSchema);
+                getInternalClientList(true);
             }
         }).catch((err) => {
+            setClientCreateLoading(false);
             console.log('===Error in saving client===', err);
             toast.push({
                 message: 'Failed to save client',
                 type: 'error'
             })
         })
+        } catch (error) {
+            setClientCreateLoading(false);
+            console.log('===Error in saving client===', error);
+        }
     }
 
     const handleTemplateDrawer = () => {
@@ -1556,10 +1568,12 @@ export default function ProposalCreatePage() {
 
     const handlePackageModal = () => {
         setShowPackageListModal(true);
+        setShowAddPackageMenu(false);
     }
 
     const handleAddPackage = () => {
         setShowPackageCreateModal(true);
+        setShowAddPackageMenu(false);
     }
 
     const handleServiceClose = () => {
@@ -1752,7 +1766,7 @@ export default function ProposalCreatePage() {
                 currentServiceData[0] = {
                     package: currentPackageName,
                     package_id: null,
-                    type: 'recurring',
+                    type: 'RECURRING',
                     service_subtotal: 0,
                     service_duration_type: 'MONTHS',
                     service_duration: generalData?.contract_length == 'custom' ? generalData?.contract_custom_length : generalData?.contract_length ? generalData?.contract_length : 1,
@@ -1776,7 +1790,7 @@ export default function ProposalCreatePage() {
                     let newData = {
                         package: currentPackageName,
                         package_id: null,
-                        type: 'recurring',
+                        type: 'RECURRING',
                         service_subtotal: 0,
                         service_duration_type: 'MONTHS',
                         service_duration: generalData?.contract_length == 'custom' ? generalData?.contract_custom_length : generalData?.contract_length ? generalData?.contract_length : 1,
@@ -1828,7 +1842,7 @@ export default function ProposalCreatePage() {
             let newData = {
                 package: pack?.name,
                 package_id: pack?.id,
-                type: 'recurring',
+                type: 'RECURRING',
                 service_subtotal: calculateServiceSubtotal(pack?.services),
                 service_duration_type: 'MONTHS',
                 service_duration: generalData?.contract_length == 'custom' ? generalData?.contract_custom_length : generalData?.contract_length ? generalData?.contract_length : 1,
@@ -2086,6 +2100,17 @@ export default function ProposalCreatePage() {
         }
         return totalBill;
     }
+
+    const handleDropdownTrigger = (e: React.MouseEvent) => {
+        if (addedPackageList.length >= 3) {
+            e.preventDefault();
+            e.stopPropagation();
+            toast.push({ message: 'You can add maximum 3 packages', type: 'error' });
+            return;
+        }
+
+        setShowAddPackageMenu(!showAddPackageMenu);
+    };
 
     const handleChnageRecipData = (key: any, value: any) => {
         setRecipientError((prevData: any) => {
@@ -2395,8 +2420,13 @@ export default function ProposalCreatePage() {
         setShowAddClientDrawer(true);
     }
 
-    const getInternalClientList = async () => {
-        customfetch("clientList", () => apiGet<any>("/clients/list").then((r) => r.data));
+    const getInternalClientList = async (force: boolean = false) => {
+        if (force) {
+            useDataStore.getState().invalidate("clientList");
+            customfetch("clientList", () => apiGet<any>("/clients/list").then((r) => r.data), { force });
+        } else {
+            customfetch("clientList", () => apiGet<any>("/clients/list").then((r) => r.data));
+        }
     }
 
     const getBusinessUserList = async () => {
@@ -2418,37 +2448,47 @@ export default function ProposalCreatePage() {
     const modifyServiceData = (services: any) => {
         let modifiedServiceData: any = [];
         if (services?.some((item: any) => item.package_name || item.package_id)) {
-            let packageNames: any = services?.map((item: any) => item.package_name);
-            packageNames = [...new Set(packageNames)];
-            setAddedPackageList(packageNames);
-            setPackCurrentTab(packageNames[0]);
-            services?.forEach((item: any) => {
-                packageNames?.forEach((packName: any) => {
-                    if (modifiedServiceData?.some((data: any) => data.package == packName && data.service_card_id == item.service_card_id)) {
+            let groupByPackageName = groupBy(services, 'package_name');
+            let packageCardList = [];
+            for (const key in groupByPackageName) {
+                packageCardList.push({
+                    package_name: key,
+                    services: groupByPackageName[key]
+                });
+            }
+            // let packageNames: any = services?.map((item: any) => item.package_name);
+            // packageNames = [...new Set(packageNames)];
+            let packageNames: any = [];
+            packageCardList?.forEach((item: any) => {
+                packageNames.push(item.package_name);
+                item?.services?.forEach((service: any) => {
+                    if (modifiedServiceData?.some((data: any) => data.package == service.package_name && data.service_card_id == service.service_card_id)) {
                         modifiedServiceData = modifiedServiceData?.map((data: any) => {
                             return {
                                 ...data,
-                                services: [...data.services, item]
+                                services: [...data.services, service]
                             }
                         })
                     } else {
                         let newObj = {
-                            type: item.service_billing_type,
-                            package: item?.package_name ? item?.package_name : '',
-                            package_id: item?.package_id ? item?.package_id : null,
-                            service_subtotal: calculateServiceSubtotal([item]),
-                            service_duration_type: item?.service_duration_type,
-                            service_duration: item?.service_duration,
-                            service_billing_on: item?.service_billing_on,
-                            service_billing_start_date: item?.service_billing_start_date,
-                            service_card_id: item?.service_card_id ? item?.service_card_id : uuidv4(),
-                            services: [item],
-                            tax_rate_enabled: item?.tax_rate_enabled
+                            type: service.service_billing_type,
+                            package: service?.package_name ? service?.package_name : '',
+                            package_id: service?.package_id ? service?.package_id : null,
+                            service_subtotal: calculateServiceSubtotal([service]),
+                            service_duration_type: service?.service_duration_type,
+                            service_duration: service?.service_duration,
+                            service_billing_on: service?.service_billing_on,
+                            service_billing_start_date: service?.service_billing_start_date,
+                            service_card_id: service?.service_card_id ? service?.service_card_id : uuidv4(),
+                            services: [service],
+                            tax_rate_enabled: service?.tax_rate_enabled
                         }
                         modifiedServiceData.push(newObj);
                     }
                 })
             });
+            setAddedPackageList(packageNames);
+            setPackCurrentTab(packageNames[0]);
         } else {
             services?.forEach((item: any) => {
                 if (modifiedServiceData?.some((data: any) => data.service_card_id == item.service_card_id)) {
@@ -2785,7 +2825,7 @@ export default function ProposalCreatePage() {
 
     return (
         <div className="">
-            {proposalDataLoading && (
+            {(proposalDataLoading || additionalDocLoading) && (
                 <div className="absolute left-[58%] top-[55%] flex items-center justify-center">
                     <Loader2 className="animate-spin mr-2" size={40} color="#4D4DFF" />
                 </div>
@@ -2793,6 +2833,7 @@ export default function ProposalCreatePage() {
             <div className={`${proposalDataLoading ? 'opacity-50 pointer-events-none' : ''}`}>
                 <AddClientDrawer
                     clientData={clientData}
+                    clientCreateLoading={clientCreateLoading}
                     open={showAddClientDrawer}
                     setOpen={setShowAddClientDrawer}
                     clientCurrentTab={clientCurrentTab}
@@ -3089,7 +3130,7 @@ export default function ProposalCreatePage() {
                             <DialogTitle className="text-[15px] font-[500]">What type of service?</DialogTitle>
                         </DialogHeader>
                         <div className="flex items-center justify-center gap-3 p-4">
-                            <div onClick={() => selectSeriveType('recurring')} className="cursor-pointer flex flex-col justify-around items-start gap-2 border border-[#E2E4E9] p-5 rounded-[10px] w-[16rem] h-[11.3rem] duration-200 hover:bg-[#F6F8FA] hover:scale-[1.02] hover:border-[#C2D6FF] hover:shadow-[0px_4px_20px_rgba(55,93,251,0.2)]">
+                            <div onClick={() => selectSeriveType('RECURRING')} className="cursor-pointer flex flex-col justify-around items-start gap-2 border border-[#E2E4E9] p-5 rounded-[10px] w-[16rem] h-[11.3rem] duration-200 hover:bg-[#F6F8FA] hover:scale-[1.02] hover:border-[#C2D6FF] hover:shadow-[0px_4px_20px_rgba(55,93,251,0.2)]">
                                 <div className="bg-[#EBF1FF] p-3 rounded-[8px]">
                                     <img
                                         src="/assets/components/recurring.svg"
@@ -3102,7 +3143,7 @@ export default function ProposalCreatePage() {
                                     <span className="text-[#525866]">Billed on a regular schedule</span>
                                 </div>
                             </div>
-                            <div onClick={() => selectSeriveType('one_off')} className="cursor-pointer flex flex-col justify-around items-start gap-2 border border-[#E2E4E9] p-5 rounded-[10px] w-[16rem] h-[11.3rem] duration-200 hover:bg-[#F6F8FA] hover:scale-[1.02] hover:border-[#C2D6FF] hover:shadow-[0px_4px_20px_rgba(55,93,251,0.2)]">
+                            <div onClick={() => selectSeriveType('ONE_OFF')} className="cursor-pointer flex flex-col justify-around items-start gap-2 border border-[#E2E4E9] p-5 rounded-[10px] w-[16rem] h-[11.3rem] duration-200 hover:bg-[#F6F8FA] hover:scale-[1.02] hover:border-[#C2D6FF] hover:shadow-[0px_4px_20px_rgba(55,93,251,0.2)]">
                                 <div className="bg-[#EBF1FF] p-3 rounded-[8px]">
                                     <img
                                         src="/assets/components/one-off.svg"
@@ -3115,7 +3156,7 @@ export default function ProposalCreatePage() {
                                     <span className="text-[#525866]">A single service billed once only.</span>
                                 </div>
                             </div>
-                            <div onClick={() => selectSeriveType('deposit')} className="cursor-pointer flex flex-col justify-around items-start gap-2 border border-[#E2E4E9] p-5 rounded-[10px] w-[16rem] h-[11.3rem] duration-200 hover:bg-[#F6F8FA] hover:scale-[1.02] hover:border-[#C2D6FF] hover:shadow-[0px_4px_20px_rgba(55,93,251,0.2)]">
+                            <div onClick={() => selectSeriveType('DEPOSIT')} className="cursor-pointer flex flex-col justify-around items-start gap-2 border border-[#E2E4E9] p-5 rounded-[10px] w-[16rem] h-[11.3rem] duration-200 hover:bg-[#F6F8FA] hover:scale-[1.02] hover:border-[#C2D6FF] hover:shadow-[0px_4px_20px_rgba(55,93,251,0.2)]">
                                 <div className="bg-[#EBF1FF] p-3 rounded-[8px]">
                                     <img
                                         src="/assets/components/deposit.svg"
@@ -3403,6 +3444,9 @@ export default function ProposalCreatePage() {
                             isShowDiscountSection={isShowDiscountSection}
                             getTotalDiscount={getTotalDiscount}
                             getContractTotal={getContractTotal}
+                            showAddPackageMenu={showAddPackageMenu}
+                            setShowAddPackageMenu={setShowAddPackageMenu}
+                            handleDropdownTrigger={handleDropdownTrigger}
                         />
                     </div>
                 }
