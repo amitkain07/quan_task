@@ -293,33 +293,38 @@ const AdditionalDocStep = forwardRef<AdditionalDocStepRef, AdditionalDocStepProp
     }));
 
     const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-        const files = Array.from(e.target.files || []);
-        if (!files.length) return;
-        e.target.value = "";
-
-        for (const file of files) {
-            if (!file.name.toLowerCase().endsWith(".pdf")) continue;
-
-            const id = `doc_${Date.now()}_${Math.random()}`;
-            const url = URL.createObjectURL(file);
-
-            setUploadState("uploading");
-            setVisualProgress(0);
-
-            const pdf = await pdfjsLib.getDocument(url).promise;
-            const pages: any = [];
-            for (let i = 1; i <= pdf.numPages; i++) {
-                pages.push(await pdf.getPage(i));
+        try {
+            const files = Array.from(e.target.files || []);
+            if (!files.length) return;
+            e.target.value = "";
+    
+            for (const file of files) {
+                if (!file.name.toLowerCase().endsWith(".pdf")) continue;
+    
+                const id = `doc_${Date.now()}_${Math.random()}`;
+                const url = URL.createObjectURL(file);
+    
+                setUploadState("uploading");
+                setVisualProgress(0);
+    
+                const pdf = await pdfjsLib.getDocument(url).promise;
+                const pages: any = [];
+                for (let i = 1; i <= pdf.numPages; i++) {
+                    pages.push(await pdf.getPage(i));
+                }
+    
+                setDocuments(prev => [
+                    ...prev,
+                    { id, url, name: file.name, original_pdf_url: url, size: file.size, pages, fields: [] },
+                ]);
+    
+                setActiveDocId(id);
+                setUploadState("uploaded");
+                break;
             }
-
-            setDocuments(prev => [
-                ...prev,
-                { id, url, name: file.name, original_pdf_url: url, size: file.size, pages, fields: [] },
-            ]);
-
-            setActiveDocId(id);
-            setUploadState("uploaded");
-            break;
+        } catch (error) {
+            setUploadState("empty");
+            console.log('error in handleFileChange', error);
         }
     };
 
