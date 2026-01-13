@@ -38,8 +38,7 @@ export default function ProposalListPage() {
 
     const fetchProposals = async () => {
         setProposalList({ data: null, loading: true , error: null });
-        const listQuery = { page: pagination.page, limit: pagination.limit, status };
-        await apiGet<any>(`/proposal/list?query=${encodeURIComponent(JSON.stringify(listQuery))}`)
+        await apiGet<any>(`/proposal/list?page=${pagination.page}&limit=${pagination.limit}&status=${status}`)
         .then(res => {
             if(res?.data?.data && res.data.success) {
                 setProposalList({ data: res.data.data, loading: false, error: null });
