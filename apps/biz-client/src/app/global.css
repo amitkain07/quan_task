@@ -1015,6 +1015,9 @@ pre::-webkit-scrollbar-thumb {
 
 .editor-html-data ol {
   list-style: decimal;
+  margin-block-start: 1em;
+  margin-block-end: 1em;
+  padding-inline-start: 40px;
 }
 
 .proposal-signature-input {

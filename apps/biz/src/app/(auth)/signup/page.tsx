@@ -174,7 +174,7 @@ export default function LoginPage() {
       } else {
         setOrgId(body.data.org_id);
         Cookies.set("orgId", body.data.org_id);
-        Cookies.set("__session", body.data.token);
+        Cookies.set("__org_session", body.data.token);
         await getUserData();
         router.push('proposal/list');
       }
@@ -329,7 +329,7 @@ export default function LoginPage() {
         })();
       }
     } else {
-      const cookieStore = Cookies.get("__session") || Cookies.get("clerk_session");
+      const cookieStore = Cookies.get("__session") || Cookies.get("__org_session") || Cookies.get("clerk_session");
       if (!cookieStore) {
         setIsNoSession(true);
       } else {

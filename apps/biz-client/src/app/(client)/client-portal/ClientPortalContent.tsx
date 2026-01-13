@@ -24,6 +24,7 @@ import { groupBy } from 'lodash';
 import { isEmpty } from "lodash";
 import { PDFDocument, rgb } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
+import { AddOnsStep } from "./ProposalSteps/AddOnsStep";
 
 const ALL_STEPS = [
     'Introduction',
@@ -74,9 +75,11 @@ export default function ClientPortalContent() {
     const { isLoaded } = useUser();
     const searchParams = useSearchParams();
     const [isPageLoading, setIsPageLoading] = useState(false);
+    const [previewMode, setPreviewMode] = useState(false);
     const [proposalSteps, setProposalSteps] = useState(ALL_STEPS);
     const [currentProposalStep, setCurrentProposalStep] = useState('Splash Screen');
     const [proposalDetails, setProposalDetails] = useState<any>(null);
+    const [packageCardList, setPackageCardList] = useState<any>(null);
     const [thumbnailType, setThumbnailType] = useState('image');
     const [showEngagementLetter, setShowEngagementLetter] = useState(false);
     const [showSignatureModal, setShowSignatureModal] = useState(false);
@@ -86,6 +89,8 @@ export default function ClientPortalContent() {
     const [declineLoading, setDeclineLoading] = useState(false);
     const [signature, setSignature] = useState('');
     const [isAgree, setIsAgree] = useState(false);
+    const [addonSaveLoading, setAddonSaveLoading] = useState(false);
+    const [packageSaveLoading, setPackageSaveLoading] = useState(false);
     const [signatureError, setSignatureError] = useState({ showError: false, message: '' });
     const [finalSignData, setFinalSignData] = useState<any>({
         signature: '',
@@ -97,18 +102,20 @@ export default function ClientPortalContent() {
     });
     const [expendTerms, setExpendTerms] = useState(true);
     const [expendAddDocs, setExpendAddDocs] = useState(false);
+    const [finishSignInLoading, setFinishSignInLoading] = useState(false);
     const [addDocSignedValue, setAddDocSignedValue] = useState<Record<string, FieldValue>>({});
     const [selectedDoc, setSelectedDoc] = useState<any>(null);
     const [selectedDocIndex, setSelectedDocIndex] = useState(0);
     const [showAddDocView, setShowAddDocView] = useState(false);
-    console.log('proposalDetails', proposalDetails)
+    const [selectedPackage, setSelectedPackage] = useState<any>(null);
+    const [selectedAddon, setSelectedAddon] = useState<any>([]);
 
     const handleCurrentThemeStep = (step: any) => {
         setCurrentProposalStep(step);
     }
 
     const applyBgStyle = () => {
-        let appliedColor = proposalDetails?.proposal_theme_data?.theme_color;
+        let appliedColor = proposalDetails?.proposal_theme_data?.theme_color || '#375dfb';
         switch (proposalDetails?.proposal_theme_data?.theme_template_type) {
             case "dotted_template":
                 return {
@@ -133,6 +140,10 @@ export default function ClientPortalContent() {
                 return {};
         }
     };
+
+    const handleViewEngagementPdf = () => {
+        window.open(proposalDetails?.engagement_data?.pdf_url, '_blank');
+    }
 
     const getServicePriceValue = (services: any) => {
         let total = 0;
@@ -168,6 +179,22 @@ export default function ClientPortalContent() {
             default:
                 return '';
         }
+    }
+
+    const handleSelectAddon = async (service: any, isAdding: boolean) => {
+        let currentAddedAddons = [...selectedAddon]
+        if (isAdding) {
+            currentAddedAddons.push(service?.id)
+        } else {
+            currentAddedAddons = currentAddedAddons?.filter((item: any) => item != service?.id);
+        }
+        setSelectedAddon(currentAddedAddons);
+    }
+
+    const handlePackageSelect = (service: any) => {
+        if (proposalDetails?.engagement_data) return;
+        setSelectedPackage(service);
+        setSelectedAddon([]);
     }
 
     const getDurationTypeLabel = (type: any) => {
@@ -241,6 +268,19 @@ export default function ClientPortalContent() {
                     let newData = res.data.data;
                     setProposalDetails(res.data.data);
                     setIsPageLoading(false);
+                    let addedAddOns = newData?.proposal_services?.filter((item: any) => item.is_optional && item.add_on_included);
+                    let currentAddedAddons = [...selectedAddon];
+                    addedAddOns.forEach((item: any) => {
+                        if (!currentAddedAddons.includes(item.id)) {
+                            currentAddedAddons.push(item.id);
+                        }
+                    })
+                    setSelectedAddon(currentAddedAddons);
+                    let addedPackageServices = newData?.proposal_services?.filter((item: any) => item.package_name && item.package_name == newData?.selected_package_name);
+                    setSelectedPackage({
+                        package_name: newData?.selected_package_name,
+                        services: addedPackageServices
+                    })
                     const hasBrochure = Boolean(newData?.content_pdf_data?.url);
 
                     const hasPackages = newData?.proposal_services?.some(
@@ -251,10 +291,15 @@ export default function ClientPortalContent() {
                         (item: any) => item.is_optional
                     );
 
+                    const hasPayment = newData?.proposal_services?.some(
+                        (item: any) => item.payment_required
+                    );
+
                     const visibleSteps = ALL_STEPS.filter((step) => {
                         if (step === "Brochure") return hasBrochure;
                         if (step === "Packages") return hasPackages;
                         if (step === "Add-ons") return hasAddOns;
+                        if (step === "Payments") return hasPayment;
                         return true;
                     });
 
@@ -279,15 +324,81 @@ export default function ClientPortalContent() {
         setCurrentProposalStep(prevStep);
     }
 
-    const handleNextStep = () => {
-        if (currentProposalStep === 'Review agreement') {
-            setShowEngagementLetter(!showEngagementLetter);
-            const params = new URLSearchParams(searchParams.toString());
-            params.set('step', 'Engagement Letter');
-            router.replace(`?${params.toString()}`, { scroll: false });
-        } else {
-            const nextStep = proposalSteps[proposalSteps.indexOf(currentProposalStep) + 1];
-            setCurrentProposalStep(nextStep);
+    const handleNextStep = async () => {
+        try {
+            if (currentProposalStep === 'Review agreement' && !proposalDetails?.engagement_data) {
+                setShowEngagementLetter(!showEngagementLetter);
+                const params = new URLSearchParams(searchParams.toString());
+                params.set('step', 'Engagement Letter');
+                router.replace(`?${params.toString()}`, { scroll: false });
+            } else {
+                if (currentProposalStep == 'Add-ons' && !proposalDetails?.engagement_data) {
+                    setAddonSaveLoading(true);
+                    let allServices = proposalDetails?.proposal_services?.map((item: any) => {
+                        if (selectedAddon.includes(item.id)) {
+                            return {
+                                ...item,
+                                add_on_included: true,
+                            }
+                        } else {
+                            return {
+                                ...item,
+                                add_on_included: false,
+                            }
+                        }                
+                    });
+                    let payload = {
+                        proposal_id: proposalDetails?.id,
+                        current_step: 'Services',
+                        service_grand_total: proposalDetails?.service_total_amount,
+                        service: allServices,
+                    }
+                    await apiPut<any>('/proposal', payload).then((res) => {
+                        if (res.data.success) {
+                            setAddonSaveLoading(false);
+                            const params = new URLSearchParams(searchParams.toString());
+                            const nextStep = proposalSteps[proposalSteps.indexOf(currentProposalStep) + 1];
+                            setCurrentProposalStep(nextStep);
+                            params.set('step', nextStep);
+                            router.replace(`?${params.toString()}`, { scroll: false });
+                        }
+                    }).catch((err) => {
+                        setAddonSaveLoading(false);
+                        console.log('error in next step', err);
+                    })
+                } else if (currentProposalStep === 'Packages' && !proposalDetails?.engagement_data) {
+                    setPackageSaveLoading(true);
+                    let payload = {
+                        proposal_id: proposalDetails?.id,
+                        current_step: 'Services',
+                        service_grand_total: proposalDetails?.service_total_amount,
+                        service: proposalDetails?.proposal_services,
+                        selected_package_name: selectedPackage?.package_name,
+                    }
+                    await apiPut<any>('/proposal', payload).then((res) => {
+                        if (res.data.success) {
+                            setPackageSaveLoading(false);
+                            const params = new URLSearchParams(searchParams.toString());
+                            const nextStep = proposalSteps[proposalSteps.indexOf(currentProposalStep) + 1];
+                            setCurrentProposalStep(nextStep);
+                            params.set('step', nextStep);
+                            router.replace(`?${params.toString()}`, { scroll: false });
+                        }
+                    }).catch((err) => {
+                        setPackageSaveLoading(false);
+                        console.log('error in next step', err);
+                    })
+                } else {
+                    const params = new URLSearchParams(searchParams.toString());
+                    const nextStep = proposalSteps[proposalSteps.indexOf(currentProposalStep) + 1];
+                    setCurrentProposalStep(nextStep);
+                    params.set('step', nextStep);
+                    router.replace(`?${params.toString()}`, { scroll: false });
+                }
+            }
+        } catch (error) {
+            setAddonSaveLoading(false);
+            console.log('error in next step', error);
         }
     }
 
@@ -471,22 +582,48 @@ export default function ClientPortalContent() {
         }
     }
 
-    const gePackageCardList = () => {
-        let groupByPackageName = groupBy(proposalDetails?.proposal_services, 'package_name');
-        let packageCardList = [];
-        for (const key in groupByPackageName) {
-            packageCardList.push({
-                package_name: key,
-                services: groupByPackageName[key]
-            });
+    const getPackageCardList = () => {
+        if (proposalDetails?.proposal_services?.every((service: any) => service?.package_name)) {
+            let groupByPackageName = groupBy(proposalDetails?.proposal_services, 'package_name');
+            let packageCardList = [];
+            for (const key in groupByPackageName) {
+                packageCardList.push({
+                    package_name: key,
+                    services: groupByPackageName[key]
+                });
+            }
+            if (!proposalDetails?.selected_package_name) {
+                setSelectedPackage(packageCardList[0]);
+            }
+            return packageCardList;
+        } else {
+            return [];
         }
-        return packageCardList;
+    }
+
+    const getOptionalServices = (serviceList: any) => {
+        let optionalServices = serviceList?.filter((service: any) => service.is_optional);
+        return optionalServices;
     }
 
     const handleViewAddDoc = (doc: any, index: number) => {
         setSelectedDoc(doc);
         setSelectedDocIndex(index);
         setShowAddDocView(true);
+    }
+
+    const getSelectedServices = () => {
+        let selectedServices: any = [];
+        if (selectedPackage && selectedPackage?.services?.length > 0) {
+            selectedServices = selectedPackage?.services?.filter((service: any) => !service?.is_optional);
+            if (selectedAddon?.length > 0) {
+                let addonServices = selectedPackage?.services?.filter((service: any) => selectedAddon?.includes(service?.id));
+                selectedServices = [...selectedServices, ...addonServices];
+            }
+        } else {
+            selectedServices = proposalDetails?.proposal_services?.filter((service: any) => !service?.is_optional);
+        }
+        return selectedServices;
     }
 
     const handleFinishSignAddDoc = async () => {
@@ -507,6 +644,7 @@ export default function ClientPortalContent() {
                 })
                 return;
             }
+            setFinishSignInLoading(true);
             const bytes = await fetch(doc?.original_pdf_url).then(r => r.arrayBuffer());
             const pdfDoc = await PDFDocument.load(bytes);
 
@@ -568,17 +706,20 @@ export default function ClientPortalContent() {
                                     message: "Document signed successfully",
                                     type: "success",
                                 })
-                                await getProposalData(proposal_id);
+                                setFinishSignInLoading(false);
+                                await getProposalData(proposal_id, false);
                                 setShowAddDocView(false)
                                 setExpendAddDocs(true);
                                 setExpendTerms(false);
                             } else {
+                                setFinishSignInLoading(false);
                                 toast.push({
                                     message: "Failed to sign document",
                                     type: "error",
                                 })
                             }
                         }).catch((error: any) => {
+                            setFinishSignInLoading(false);
                             console.log(error);
                             toast.push({
                                 message: "Failed to sign document",
@@ -586,12 +727,14 @@ export default function ClientPortalContent() {
                             })
                         })
                     } else {
+                        setFinishSignInLoading(false);
                         toast.push({
                             message: "Failed to sign document",
                             type: "error",
                         })
                     }
                 }).catch(error => {
+                    setFinishSignInLoading(false);
                     console.log(error);
                     toast.push({
                         message: "Failed to sign document",
@@ -599,6 +742,7 @@ export default function ClientPortalContent() {
                     })
                 })
         } catch (error) {
+            setFinishSignInLoading(false);
             console.log(error);
             toast.push({
                 message: "Failed to sign document",
@@ -614,11 +758,21 @@ export default function ClientPortalContent() {
         const clientToken = params.get("token");
         const client_id = params.get("client_id");
         const proposal_id = params.get("proposal_id");
-
-        if (proposal_id) {
-            getProposalData(proposal_id);
-        }
-        if (params && clientToken) {
+        const isPreview = params.get("is_preview");
+        setPreviewMode(isPreview == "true");
+        let storedToken = Cookies.get("__client_session");
+        if (storedToken) {
+            setActive({ session: storedToken })
+                .then(() => {
+                    if (proposal_id) {
+                        getProposalData(proposal_id);
+                    }
+                    params.delete("token");
+                    router.replace(`?${params.toString()}`, { scroll: false });
+                }).catch((err) => {
+                    console.log('error in setting active', err);
+                });
+        } else if (params && clientToken) {
             setIsPageLoading(true);
             try {
                 setActive({ session: clientToken })
@@ -627,6 +781,9 @@ export default function ClientPortalContent() {
                         Cookies.set("__client_id", client_id);
                         params.delete("token");
                         router.replace(`?${params.toString()}`, { scroll: false });
+                        if (proposal_id) {
+                            getProposalData(proposal_id);
+                        }
                     }).catch((err) => {
                         setIsPageLoading(false);
                         console.log('error in setting active', err);
@@ -646,6 +803,10 @@ export default function ClientPortalContent() {
         }
     }, [router])
 
+    useEffect(() => {
+        setPackageCardList(getPackageCardList());
+    }, [proposalDetails])
+
     return (
         isPageLoading ?
             <Loader2 className="animate-spin absolute top-[50%] left-[50%]" />
@@ -659,7 +820,7 @@ export default function ClientPortalContent() {
                         >
                             <SplashScreenStep
                                 proposalData={proposalDetails}
-                                appliedColor={proposalDetails?.proposal_theme_data?.theme_color}
+                                appliedColor={proposalDetails?.proposal_theme_data?.theme_color || '#375dfb'}
                                 handleCurrentThemeStep={handleCurrentThemeStep}
                             />
                         </div>
@@ -708,11 +869,11 @@ export default function ClientPortalContent() {
                                                         style={{
                                                             backgroundColor:
                                                                 currentProposalStep === step
-                                                                    ? proposalDetails?.proposal_theme_data?.theme_color
+                                                                    ? proposalDetails?.proposal_theme_data?.theme_color || '#375dfb'
                                                                     : "#fff",
                                                             borderColor:
                                                                 currentProposalStep === step
-                                                                    ? proposalDetails?.proposal_theme_data?.theme_color
+                                                                    ? proposalDetails?.proposal_theme_data?.theme_color || '#375dfb'
                                                                     : "#E2E4E9",
                                                         }}
                                                     >
@@ -732,6 +893,12 @@ export default function ClientPortalContent() {
 
                                 <div></div>
                             </div>
+                            {proposalDetails?.engagement_data &&
+                                <div className="p-3 bg-[#E8FDF6] border-b border-[#08A674] flex items-center gap-2">
+                                    <span>This proposal has been accepted!</span>
+                                    <span onClick={() => handleViewEngagementPdf()} className="text-[#5A51E7] cursor-pointer hover:text-[#423CAA]">View engagement letter.</span>
+                                </div>
+                            }
                             <div
                                 style={applyBgStyle()}
                                 className="h-[92vh] relative"
@@ -742,15 +909,18 @@ export default function ClientPortalContent() {
                                             <div className="h-[75vh] overflow-auto pt-10">
                                                 <PackageCards
                                                     proposalDetails={proposalDetails}
-                                                    packageCardList={gePackageCardList()}
+                                                    packageCardList={packageCardList}
                                                     getServicePriceLabel={getServicePriceLabel}
                                                     getServiceEndDate={getServiceEndDate}
                                                     getServicePriceValue={getServicePriceValue}
                                                     getIndivisualServicePriceValue={getIndivisualServicePriceValue}
+                                                    handlePackageSelect={handlePackageSelect}
+                                                    selectedPackage={selectedPackage}
+                                                    getOptionalServices={getOptionalServices}
                                                 />
                                             </div>
                                         :
-                                            <div className="bg-white border border-[#E2E4E9] rounded-[10px] border-t-[10px] shadow-[0px_16px_32px_-12px_#585C5F1A]" style={{ borderTopColor: proposalDetails?.proposal_theme_data?.theme_color }}>
+                                            <div className="bg-white border border-[#E2E4E9] rounded-[10px] border-t-[10px] shadow-[0px_16px_32px_-12px_#585C5F1A]" style={{ borderTopColor: proposalDetails?.proposal_theme_data?.theme_color || '#375dfb' }}>
                                                 <div className="flex items-center justify-between px-4 py-6 border-b border-[#E2E4E9]">
                                                     <span className="text-[13px] font-[450]">{proposalDetails?.message_from?.name}</span>
                                                     <span className="text-[#525866] text-[11px]">Starting on {proposalDetails?.contract_start_type == "ON_SPECIFIC_DATE" ? proposalDetails?.contract_start_date ? format(proposalDetails?.contract_start_date, 'dd/MM/yyyy') : '--' : 'acceptance'}</span>
@@ -758,7 +928,7 @@ export default function ClientPortalContent() {
                                                 {currentProposalStep === 'Introduction' &&
                                                     <IntroStep
                                                         proposalDetails={proposalDetails}
-                                                        appliedColor={proposalDetails?.proposal_theme_data?.theme_color}
+                                                        appliedColor={proposalDetails?.proposal_theme_data?.theme_color || '#375dfb'}
                                                         getEmbedUrl={getEmbedUrl}
                                                         handleThumbnailType={handleThumbnailType}
                                                         thumbnailType={thumbnailType}
@@ -772,6 +942,16 @@ export default function ClientPortalContent() {
                                                 {currentProposalStep === 'Services' &&
                                                     <ServicesStep
                                                         proposalDetails={proposalDetails}
+                                                        selectedPackage={selectedPackage}
+                                                    />
+                                                }
+                                                {currentProposalStep === 'Add-ons' &&
+                                                    <AddOnsStep
+                                                        proposalDetails={proposalDetails}
+                                                        selectedPackage={selectedPackage}
+                                                        getIndivisualServicePriceValue={getIndivisualServicePriceValue}
+                                                        handleSelectAddon={handleSelectAddon}
+                                                        selectedAddon={selectedAddon}
                                                     />
                                                 }
                                                 {currentProposalStep === 'Pricing' &&
@@ -780,8 +960,10 @@ export default function ClientPortalContent() {
                                                         getServicePriceValue={getServicePriceValue}
                                                         getIndivisualServicePriceValue={getIndivisualServicePriceValue}
                                                         getServicePriceLabel={getServicePriceLabel}
-                                                        appliedColor={proposalDetails?.proposal_theme_data?.theme_color}
+                                                        appliedColor={proposalDetails?.proposal_theme_data?.theme_color || '#375dfb'}
                                                         getServiceEndDate={getServiceEndDate}
+                                                        selectedPackage={selectedPackage}
+                                                        selectedAddon={selectedAddon}
                                                     />
                                                 }
                                                 {currentProposalStep === 'Review agreement' &&
@@ -807,7 +989,8 @@ export default function ClientPortalContent() {
                                         {showAddDocView ? 
                                             <div className={`flex mt-3 mb-3 justify-between`}>
                                                 <Button
-                                                    style={{ borderColor: proposalDetails?.proposal_theme_data?.theme_color }}
+                                                    disabled={finishSignInLoading}
+                                                    style={{ borderColor: proposalDetails?.proposal_theme_data?.theme_color || '#375dfb' }}
                                                     variant="default"
                                                     className="flex items-center gap-2 bg-white text-black border hover:bg-white"
                                                     onClick={() => setShowAddDocView(false)}
@@ -817,11 +1000,13 @@ export default function ClientPortalContent() {
                                                 </Button>
                                                 {!selectedDoc?.signed_pdf_url &&
                                                     <Button
-                                                        style={{ backgroundColor: proposalDetails?.proposal_theme_data?.theme_color }}
+                                                        disabled={finishSignInLoading}
+                                                        style={{ backgroundColor: proposalDetails?.proposal_theme_data?.theme_color || '#375dfb' }}
                                                         variant="default"
                                                         className="flex items-center gap-2"
                                                         onClick={() => handleFinishSignAddDoc()}
                                                     >
+                                                        {finishSignInLoading && <Loader2 size={14} className="animate-spin" />}
                                                         {'Finish Signing'}
                                                     </Button>
                                                 }
@@ -830,7 +1015,7 @@ export default function ClientPortalContent() {
                                             <div className={`flex mt-3 ${currentProposalStep === 'Introduction' ? 'justify-end' : 'justify-between'}`}>
                                                 {currentProposalStep !== 'Introduction' &&
                                                     <Button
-                                                        style={{ borderColor: proposalDetails?.proposal_theme_data?.theme_color }}
+                                                        style={{ borderColor: proposalDetails?.proposal_theme_data?.theme_color || '#375dfb' }}
                                                         variant="default"
                                                         className="flex items-center gap-2 bg-white text-black border hover:bg-white"
                                                         onClick={() => handlePrevStep()}
@@ -840,14 +1025,17 @@ export default function ClientPortalContent() {
                                                     </Button>}
                                                 {currentProposalStep !== 'Next Step' &&
                                                     <Button
-                                                        style={{ backgroundColor: proposalDetails?.proposal_theme_data?.theme_color }}
+                                                        disabled={addonSaveLoading || packageSaveLoading}
+                                                        style={{ backgroundColor: proposalDetails?.proposal_theme_data?.theme_color || '#375dfb' }}
                                                         variant="default"
                                                         className="flex items-center gap-2"
                                                         onClick={() => handleNextStep()}
                                                     >
-                                                        {currentProposalStep === 'Review agreement' ? 'Review Agreement' : 'Next'}
+                                                        {(addonSaveLoading || packageSaveLoading) && <Loader2 className="animate-spin" />}
+                                                        {(currentProposalStep === 'Review agreement' && !proposalDetails?.engagement_data) ? 'Review Agreement' : 'Next'}
                                                         <ChevronRight size={14} />
-                                                    </Button>}
+                                                    </Button>
+                                                }
                                             </div>
                                         }
                                     </div>
@@ -950,8 +1138,8 @@ export default function ClientPortalContent() {
                                 <Button
                                     disabled={!isAgree || !signature || signatureError?.showError}
                                     style={{
-                                        backgroundColor: (!isAgree || !signature || signatureError?.showError) ? '#E2E4E9' : proposalDetails?.proposal_theme_data?.theme_color,
-                                        borderColor: (!isAgree || !signature || signatureError?.showError) ? '#E2E4E9' : proposalDetails?.proposal_theme_data?.theme_color
+                                        backgroundColor: (!isAgree || !signature || signatureError?.showError) ? '#E2E4E9' : proposalDetails?.proposal_theme_data?.theme_color || '#375dfb',
+                                        borderColor: (!isAgree || !signature || signatureError?.showError) ? '#E2E4E9' : proposalDetails?.proposal_theme_data?.theme_color || '#375dfb'
                                     }}
                                     onClick={handleApplySignature}
                                     variant="default"
@@ -982,7 +1170,7 @@ export default function ClientPortalContent() {
                                     Exit Signing
                                 </Button>
                                 <Button
-                                    style={{ backgroundColor: proposalDetails?.proposal_theme_data?.theme_color }}
+                                    style={{ backgroundColor: proposalDetails?.proposal_theme_data?.theme_color || '#375dfb' }}
                                     onClick={handleStayAndContinue}
                                     variant="default"
                                     className={`w-full`}
@@ -1087,7 +1275,7 @@ export default function ClientPortalContent() {
                                         <div className="font-[550] mt-4 mb-3"><span className="me-2">2.</span> Scope of Services</div>
                                         <div className="">{`The services to be provided include, but are not limited to:`}</div>
                                         <ul className="list-disc ms-4 my-2 leading-[2]">
-                                            {proposalDetails?.proposal_services?.map((service: any, idx: number) => ( 
+                                            {getSelectedServices()?.map((service: any, idx: number) => ( 
                                                 <li key={idx}>{service?.service_name}</li>
                                             ))}
                                         </ul>
@@ -1134,7 +1322,7 @@ export default function ClientPortalContent() {
                             </Button>
                             <Button
                                 disabled={finishLoading || declineLoading}
-                                style={{ backgroundColor: finalSignData?.signature ? proposalDetails?.proposal_theme_data?.theme_color : '#F6F8FA' }}
+                                style={{ backgroundColor: finalSignData?.signature ? (proposalDetails?.proposal_theme_data?.theme_color || '#375dfb') : '#F6F8FA' }}
                                 variant="default"
                                 className={`flex items-center gap-2 bg-[#F6F8FA] hover:bg-[#F6F8FA] ${finalSignData?.signature ? 'text-white' : 'text-[#CDD0D5] cursor-not-allowed border border-[#E2E4E9]'}`}
                                 onClick={() => handleFinishSigning()}

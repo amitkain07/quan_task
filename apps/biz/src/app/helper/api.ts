@@ -30,10 +30,11 @@ const deleteCookie = (name: string) => {
     Cookies.remove(name);
 }
 
-const getSessionToken = () => getCookie("__session");
+const getSessionToken = () => getCookie("__session") || getCookie("__org_session") || getCookie("clerk_session");
 
 export const logout = async () => {
     deleteCookie("__session");
+    deleteCookie("__org_session");
     deleteCookie("orgId");
     deleteCookie("currentUser");
     useAuthStore.getState().logout();

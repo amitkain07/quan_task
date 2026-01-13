@@ -28,8 +28,9 @@ import { v4 as uuidv4 } from 'uuid';
 import AdditionalDocStep, { AdditionalDocStepRef } from "../AdditionDocStpe";
 import { groupBy } from 'lodash';
 import { initialIntroEditorValue, initialMailNotifiEditorValue, initialNextStepsEditorValue, initialTermsEditorValue } from "../../common/DefaultEditorValues";
+import { PaymentStep } from "../PaymentStep";
 
-type Step = "General" | "Introduction" | "Services" | "Add. Docs." | "Terms & Sign" | "Next Step" | "Theme" | "Notification";
+type Step = "General" | "Introduction" | "Services" | "Add. Docs." | "Payments" | "Terms & Sign" | "Next Step" | "Theme" | "Notification";
 
 const defaultThemeSteps = [
     'Splash Screen',
@@ -45,6 +46,7 @@ const stepOrder: Step[] = [
     "Introduction",
     "Services",
     "Add. Docs.",
+    "Payments",
     "Terms & Sign",
     "Next Step",
     "Theme",
@@ -606,6 +608,7 @@ export default function ProposalCreatePage() {
                         service_id: service.id ? service.id : null,
                         service_card_id: item?.service_card_id ? item?.service_card_id : null,
                         cloned_service_id: service?.cloned_service_id ? service?.cloned_service_id : null,
+                        is_optional: service.is_optional ? service.is_optional : false,
                         package_id: item?.package_id ? item?.package_id : null,
                         package_name: item?.package ? item?.package : null,
                         service_billing_type: item.type?.toUpperCase(),
@@ -924,6 +927,19 @@ export default function ProposalCreatePage() {
         }
     }
 
+    const handlePreviewProposal = () => {
+        if (!generalData?.client_id) {
+           toast.push({
+               message: 'Please select a client',
+               type: 'info'
+           }) 
+        } else {
+            let token = Cookies.get('__session') || Cookies.get('__org_session') || Cookies.get('clerk_session');
+            console.log('token', token)
+            window.open(`${process.env.NEXT_PUBLIC_CLIENT_PORTAL_URL}/client-portal?client_id=${generalData?.client_id}&proposal_id=${proposalId}&token=${token}&is_preview=true`, '_blank');
+        }
+    }
+
     const handleNextStep = (saveDraft: boolean = false) => {
         switch (currentStep) {
             case 'General':
@@ -1149,8 +1165,12 @@ export default function ProposalCreatePage() {
             setShowClientCreateError(true);
             return
         }
+        let payload: any = {
+            ...clientData,
+            client_contacts: clientContactList
+        }
         setClientCreateLoading(true);
-        apiPost<any>('/clients', clientData).then(async (res) => {
+        apiPost<any>('/clients', payload).then(async (res) => {
             if(res.data.success) {
                 setClientCreateLoading(false);
                 toast.push({
@@ -1160,6 +1180,10 @@ export default function ProposalCreatePage() {
                 setShowAddClientDrawer(false);
                 setClientData(ClientDataSchema);
                 getInternalClientList(true);
+                setGeneralData((prevData) => ({
+                    ...prevData,
+                    client_id: res.data.data
+                }))
             }
         }).catch((err) => {
             setClientCreateLoading(false);
@@ -2462,12 +2486,15 @@ export default function ProposalCreatePage() {
             packageCardList?.forEach((item: any) => {
                 packageNames.push(item.package_name);
                 item?.services?.forEach((service: any) => {
-                    if (modifiedServiceData?.some((data: any) => data.package == service.package_name && data.service_card_id == service.service_card_id)) {
+                    if (modifiedServiceData?.some((data: any) => data?.package == service.package_name && data?.service_card_id == service.service_card_id)) {
                         modifiedServiceData = modifiedServiceData?.map((data: any) => {
-                            return {
-                                ...data,
-                                services: [...data.services, service]
+                            if (data?.package == service.package_name && data?.service_card_id == service.service_card_id) {
+                                return {
+                                    ...data,
+                                    services: [...data.services, service]
+                                }
                             }
+                            return data;
                         })
                     } else {
                         let newObj = {
@@ -2536,7 +2563,25 @@ export default function ProposalCreatePage() {
     }
 
     const getProposalData = async (proposalId: any) => {
-        if (!proposalId) return;
+        if (!proposalId) {
+            setIntroEditorValue((prevData: any) => ({
+                ...prevData,
+                json: initialIntroEditorValue.json
+            }));
+            setTermsEditorValue((prevData: any) => ({
+                ...prevData,
+                json: initialTermsEditorValue.json
+            }));
+            setNxtStpEditorValue((prevData: any) => ({
+                ...prevData,
+                json: initialNextStepsEditorValue.json
+            }));
+            setEmailEditorValue((prevData: any) => ({
+                ...prevData,
+                json: initialMailNotifiEditorValue.json
+            }))
+            return;
+        };
         setProposalDataLoading(true);
         await apiGet<any>(`/proposal?proposal_id=${proposalId}`).then((res) => {
             if (res.data.success) {
@@ -2593,7 +2638,7 @@ export default function ProposalCreatePage() {
                 setAppliedColor(proposalData?.proposal_theme_data ? proposalData?.proposal_theme_data?.theme_color : '#375dfb');
                 setSelectedTemplateType(proposalData?.proposal_theme_data ? proposalData?.proposal_theme_data?.theme_template_type : 'dotted_template');
                 let notifiMailData = proposalData?.notification_data?.find((item: any) => item?.type === 'email');
-                let notifiWtsappData = proposalData?.notification_data?.find((item: any) => item?.type === 'wtsapp');
+                let notifiWtsappData = proposalData?.notification_data?.find((item: any) => item?.type === 'whatsapp');
                 let notifiSmsData = proposalData?.notification_data?.find((item: any) => item?.type === 'sms');
                 setEmailEditorValue((prevData: any) => ({
                     ...prevData,
@@ -2604,6 +2649,22 @@ export default function ProposalCreatePage() {
                     wtsapp: notifiWtsappData?.send_notification,
                     sms: notifiSmsData?.send_notification
                 })
+                setAddedRecipientList((prevData: any) => ({
+                    ...prevData,
+                    EMAIL: notifiMailData?.recipients?.map((item: any) => item?.email),
+                    WHATSAPP: notifiWtsappData?.recipients?.map((item: any) => {
+                        return {
+                            countryCode: item?.code,
+                            phoneNumber: item?.phone
+                        }
+                    }),
+                    SMS: notifiSmsData?.recipients?.map((item: any) => {
+                        return {
+                            countryCode: item?.code,
+                            phoneNumber: item?.phone
+                        }
+                    }),
+                }))
                 setProposalDataLoading(false);
             };
         }).catch((err) => {
@@ -3241,6 +3302,7 @@ export default function ProposalCreatePage() {
                         <Button
                             variant='secondaryoutline'
                             className="flex gap-2 items-center"
+                            onClick={() => handlePreviewProposal()}
                         >
                             <Eye size={14} />
                             Preview
@@ -3263,7 +3325,7 @@ export default function ProposalCreatePage() {
                     </div>
                 </div>
                 <div className="flex gap-3 justify-between py-4 px-6 shadow-[0px_16px_32px_-12px_#585C5F1A]">
-                    <div className="flex items-center gap-2 ms-[4rem]">
+                    <div className="flex items-center gap-2">
                         {stepOrder.map((step, idx) => (
                             <div
                                 key={step}
@@ -3449,6 +3511,10 @@ export default function ProposalCreatePage() {
                             handleDropdownTrigger={handleDropdownTrigger}
                         />
                     </div>
+                }
+                {currentStep == "Payments" &&
+                    <PaymentStep
+                    />
                 }
                 {currentStep == 'Terms & Sign' &&
                     <TermsAndSign

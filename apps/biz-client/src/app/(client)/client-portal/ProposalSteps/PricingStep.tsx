@@ -9,7 +9,9 @@ export const PricingStep = ({
     getIndivisualServicePriceValue,
     getServicePriceLabel,
     appliedColor,
-    getServiceEndDate
+    getServiceEndDate,
+    selectedPackage,
+    selectedAddon
 }: {
     proposalDetails: any;
     getServicePriceValue: any;
@@ -17,10 +19,20 @@ export const PricingStep = ({
     getServicePriceLabel: any;
     appliedColor: string;
     getServiceEndDate: any;
+    selectedPackage: any;
+    selectedAddon: any;
 }) => {
 
-    let groupByIdAndPriceType: any = {}
-    proposalDetails?.proposal_services?.forEach((item: any) => {
+    let groupByIdAndPriceType: any = {};
+    let validServices: any = [];
+    if (selectedPackage && selectedPackage?.services?.length > 0) {
+        validServices = selectedPackage?.services?.filter((service: any) => !service?.is_optional);
+        let addOnServices = selectedPackage?.services?.filter((service: any) => selectedAddon?.includes(service?.id)) || [];
+        validServices = [...validServices, ...addOnServices];
+    } else {
+        validServices = proposalDetails?.proposal_services?.filter((service: any) => !service?.is_optional);
+    }
+    validServices?.forEach((item: any) => {
         if (item?.price_type == 'INCLUDED') {
             if (groupByIdAndPriceType[`${item?.service_card_id}_FIXED`]) {
                 groupByIdAndPriceType[`${item?.service_card_id}_FIXED`].push(item);

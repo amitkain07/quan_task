@@ -1,8 +1,9 @@
 'use client';
 
 import { Button } from "@spmfrontend/ui-components";
-import { ChevronRight, Dot } from "lucide-react";
+import { Check, ChevronRight, Dot } from "lucide-react";
 import AdditionalDocSignView from "./AdditionalDocSignView";
+import { format } from "date-fns";
 
 export const TermsStep = ({
     proposalDetails,
@@ -53,7 +54,7 @@ export const TermsStep = ({
                     />
                 </div>
             :
-                <div className="p-4 h-[62vh] overflow-y-scroll">
+                <div className="relative p-4 h-[62vh] overflow-y-scroll">
                     <div className={`p-4 border border-[#E2E4E9] rounded-[8px] transform duration-200 ease-in-out ${expendTerms ? 'h-[20rem] overflow-auto' : 'h-[3.8rem] overflow-hidden'}`}>
                         <div onClick={() => handleToggleCard('terms')} className="flex justify-between items-center cursor-pointer">
                             <span className="text-[14px] font-[500]">Terms</span>
@@ -101,6 +102,26 @@ export const TermsStep = ({
                             </div>
                         }
                     </div>}
+                    {proposalDetails?.engagement_data &&
+                        <div className="sticky bottom-0 mt-3 p-4 bg-[#E8FDF6] w-full">
+                            <div className="flex items-center gap-3">
+                                <div className="p-[2px] rounded-full border-2 border-[#2D9F75]">
+                                    <Check size={12} color="#2D9F75" />
+                                </div>
+                                <div className="flex flex-col gap-1">
+                                    <div>You have already signed this proposal</div>
+                                    <div className="flex items-center gap-2">
+                                        <span>Signed:</span>
+                                        <span className="proposal-signature-input">{proposalDetails?.engagement_data?.signature}</span>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        <span>Time:</span>
+                                        <span className="">{proposalDetails?.signed_at ? format(proposalDetails?.signed_at, 'MMMM dd, yyyy hh:mm a') : ''}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
                 </div> 
             }
         </>
