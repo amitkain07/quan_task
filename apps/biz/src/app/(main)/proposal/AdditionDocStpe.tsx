@@ -192,7 +192,7 @@ const AdditionalDocStep = forwardRef<AdditionalDocStepRef, AdditionalDocStepProp
                 setUploadState(hydratedDocs.length ? "uploaded" : "empty");
                 setAdditionalDocLoading(false);
             }).catch((err) => {
-                console.error(err);
+                console.error("Error in fetching proposal", err);
                 setDocuments([]);
                 setAdditionalDocLoading(false);
                 toast.push({ message: "Failed to fetch proposal", type: "error" });
