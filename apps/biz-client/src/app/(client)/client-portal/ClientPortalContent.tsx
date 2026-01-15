@@ -4,7 +4,7 @@ import { useClerk, useUser } from "@clerk/nextjs";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import Cookies from 'js-cookie';
-import { ChevronLeft, ChevronRight, Download, Loader2, Mail, MessageCircleQuestionMark, Phone, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, CircleX, Download, Info, Loader2, Mail, MessageCircleQuestionMark, Phone, X } from "lucide-react";
 import { apiGet, apiPost, apiPut } from "@/app/helper/api";
 import { SplashScreenStep } from "./ProposalSteps/SplashScreenStep";
 import { getFirstNameInitials, lightenHex } from "@/lib/utils";
@@ -76,6 +76,8 @@ export default function ClientPortalContent() {
     const searchParams = useSearchParams();
     const [isPageLoading, setIsPageLoading] = useState(false);
     const [previewMode, setPreviewMode] = useState(false);
+    console.log('previewMode', previewMode)
+    const [currentUserEmail, setCurrentUserEmail] = useState('');
     const [proposalSteps, setProposalSteps] = useState(ALL_STEPS);
     const [currentProposalStep, setCurrentProposalStep] = useState('Splash Screen');
     const [proposalDetails, setProposalDetails] = useState<any>(null);
@@ -94,6 +96,7 @@ export default function ClientPortalContent() {
     const [signatureError, setSignatureError] = useState({ showError: false, message: '' });
     const [finalSignData, setFinalSignData] = useState<any>({
         signature: '',
+        signed_at: null,
         ip_data: {
             latitude: '',
             longitude: '',
@@ -111,7 +114,14 @@ export default function ClientPortalContent() {
     const [selectedAddon, setSelectedAddon] = useState<any>([]);
 
     const handleCurrentThemeStep = (step: any) => {
-        setCurrentProposalStep(step);
+        if (step == 'Next Step') {
+            let currentUserSignData = proposalDetails?.engagement_data?.find((item: any) => item?.email == currentUserEmail);
+            if (currentUserSignData?.signed_at) {
+                setCurrentProposalStep('Next Step');
+            }
+        } else {
+            setCurrentProposalStep(step);
+        }
     }
 
     const applyBgStyle = () => {
@@ -142,7 +152,7 @@ export default function ClientPortalContent() {
     };
 
     const handleViewEngagementPdf = () => {
-        window.open(proposalDetails?.engagement_data?.pdf_url, '_blank');
+        window.open(proposalDetails?.engagement_data?.find((item: any) => item?.email == currentUserEmail)?.pdf_url, '_blank');
     }
 
     const getServicePriceValue = (services: any) => {
@@ -192,7 +202,7 @@ export default function ClientPortalContent() {
     }
 
     const handlePackageSelect = (service: any) => {
-        if (proposalDetails?.engagement_data) return;
+        if (proposalDetails?.engagement_data?.find((item: any) => item?.email == currentUserEmail)?.signed_at) return;
         setSelectedPackage(service);
         setSelectedAddon([]);
     }
@@ -277,10 +287,12 @@ export default function ClientPortalContent() {
                     })
                     setSelectedAddon(currentAddedAddons);
                     let addedPackageServices = newData?.proposal_services?.filter((item: any) => item.package_name && item.package_name == newData?.selected_package_name);
-                    setSelectedPackage({
-                        package_name: newData?.selected_package_name,
-                        services: addedPackageServices
-                    })
+                    if (addedPackageServices?.length > 0) {   
+                        setSelectedPackage({
+                            package_name: newData?.selected_package_name,
+                            services: addedPackageServices
+                        })
+                    }
                     const hasBrochure = Boolean(newData?.content_pdf_data?.url);
 
                     const hasPackages = newData?.proposal_services?.some(
@@ -326,13 +338,13 @@ export default function ClientPortalContent() {
 
     const handleNextStep = async () => {
         try {
-            if (currentProposalStep === 'Review agreement' && !proposalDetails?.engagement_data) {
+            if (currentProposalStep === 'Review agreement' && !isCurrentUserSigned()) {
                 setShowEngagementLetter(!showEngagementLetter);
                 const params = new URLSearchParams(searchParams.toString());
                 params.set('step', 'Engagement Letter');
                 router.replace(`?${params.toString()}`, { scroll: false });
             } else {
-                if (currentProposalStep == 'Add-ons' && !proposalDetails?.engagement_data) {
+                if (currentProposalStep == 'Add-ons' && !isCurrentUserSigned()) {
                     setAddonSaveLoading(true);
                     let allServices = proposalDetails?.proposal_services?.map((item: any) => {
                         if (selectedAddon.includes(item.id)) {
@@ -366,7 +378,7 @@ export default function ClientPortalContent() {
                         setAddonSaveLoading(false);
                         console.log('error in next step', err);
                     })
-                } else if (currentProposalStep === 'Packages' && !proposalDetails?.engagement_data) {
+                } else if (currentProposalStep === 'Packages' && !isCurrentUserSigned()) {
                     setPackageSaveLoading(true);
                     let payload = {
                         proposal_id: proposalDetails?.id,
@@ -461,6 +473,7 @@ export default function ClientPortalContent() {
 
             setFinalSignData({
                 signature,
+                signed_at: new Date(),
                 ip_data: {
                     latitude,
                     longitude,
@@ -486,23 +499,61 @@ export default function ClientPortalContent() {
             if (finalSignData?.signature === '' && !is_download) return;
             if (!pdfRef.current) return;
 
-            if (!is_acepted) {
+            if (!is_download) {
+                if (!is_acepted) {
                 setDeclineLoading(true);
-            } else {
-                setFinishLoading(true);
+                } else {
+                    setFinishLoading(true);
+                }
             }
             const canvas = await html2canvas(pdfRef.current, {
                 scale: 2,
                 useCORS: true,
             });
 
-            const imgData = canvas.toDataURL("image/png");
-
             const pdf = new jsPDF("p", "mm", "a4");
-            const pdfWidth = 210;
-            const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+            const pageWidth = 210;
+            const pageHeight = 297;
+            const topPadding = 10;
+            const bottomPadding = 22;
 
-            pdf.addImage(imgData, "PNG", 0, 0, pdfWidth, pdfHeight);
+            const usableHeightMm = pageHeight - topPadding - bottomPadding;
+
+            const pxPerMm = canvas.width / pageWidth;
+            const usableHeightPx = usableHeightMm * pxPerMm;
+
+            let offsetY = 0;
+            let page = 0;
+            while (offsetY < canvas.height) {
+                const pageCanvas = document.createElement("canvas");
+                const pageCtx = pageCanvas.getContext("2d")!;
+
+                pageCanvas.width = canvas.width;
+                pageCanvas.height = Math.min(usableHeightPx, canvas.height - offsetY);
+
+                pageCtx.drawImage(
+                    canvas,
+                    0,
+                    offsetY,
+                    canvas.width,
+                    pageCanvas.height,
+                    0,
+                    0,
+                    canvas.width,
+                    pageCanvas.height
+                );
+
+                const imgData = pageCanvas.toDataURL("image/png");
+
+                if (page > 0) pdf.addPage();
+
+                const imgHeightMm = pageCanvas.height / pxPerMm;
+
+                pdf.addImage(imgData, "PNG", 0, topPadding, pageWidth, imgHeightMm);
+
+                offsetY += usableHeightPx;
+                page++;
+            }
 
             const pdfBlob = pdf.output("blob");
             if (is_download) {
@@ -542,21 +593,13 @@ export default function ClientPortalContent() {
         try {
             const params = new URLSearchParams(searchParams.toString());
             const proposal_id = params.get("proposal_id");
-            let payload = {}
-            if (!is_acepted) {
-                payload = {
-                    proposal_id: proposal_id,
-                    is_acepted: false,
-                    engagement_pdf_url: pdfData?.url,
-                }
-            } else {
-                payload = {
-                    proposal_id: proposal_id,
-                    engagement_pdf_url: pdfData?.url,
-                    signature: finalSignData?.signature,
-                    ip_data: finalSignData?.ip_data,
-                    is_accepted: true
-                }
+            let payload = {
+                proposal_id: proposal_id,
+                engagement_pdf_url: pdfData?.url,
+                signature: finalSignData?.signature,
+                ip_data: finalSignData?.ip_data,
+                sign_status: is_acepted ? 'accepted' : 'declined',
+                signed_user_email: currentUserEmail
             }
             await apiPost<any>("/proposal/sign", payload).then((res) => {
                 if (res.data.success) {
@@ -751,6 +794,35 @@ export default function ClientPortalContent() {
         }
     }
 
+    const isAgrementSigned = () => {
+        let isSigned = false;
+        if (proposalDetails?.engagement_data?.every((item: any) => item?.signed_at)) {
+            isSigned = true;
+        }
+        return isSigned;
+    }
+
+    const isAgrementDeclined = () => {
+        let isDeclined = false;
+        if (proposalDetails?.engagement_data?.some((item: any) => item?.sign_status == 'declined')) {
+            isDeclined = true;
+        }
+        return isDeclined;
+    }
+
+    const isCurrentUserSigned = () => {
+        let currentUserSigned = false;
+        let currentUserSignData = proposalDetails?.engagement_data?.find((item: any) => item?.email == currentUserEmail);
+        if (currentUserSignData?.signed_at) {
+            currentUserSigned = true;
+        }
+        return currentUserSigned;
+    }
+
+    const getCurrentUserSignData = () => {
+        let currentUserSignData = proposalDetails?.engagement_data?.find((item: any) => item?.email == currentUserEmail);
+        return currentUserSignData;
+    }
 
     useEffect(() => {
         if (!isLoaded) return;
@@ -758,6 +830,8 @@ export default function ClientPortalContent() {
         const clientToken = params.get("token");
         const client_id = params.get("client_id");
         const proposal_id = params.get("proposal_id");
+        const emailId: any = params.get("email");
+        setCurrentUserEmail(emailId);
         const isPreview = params.get("is_preview");
         setPreviewMode(isPreview == "true");
         let storedToken = Cookies.get("__client_session");
@@ -893,7 +967,7 @@ export default function ClientPortalContent() {
 
                                 <div></div>
                             </div>
-                            {proposalDetails?.engagement_data &&
+                            {isAgrementSigned() &&
                                 <div className="p-3 bg-[#E8FDF6] border-b border-[#08A674] flex items-center gap-2">
                                     <span>This proposal has been accepted!</span>
                                     <span onClick={() => handleViewEngagementPdf()} className="text-[#5A51E7] cursor-pointer hover:text-[#423CAA]">View engagement letter.</span>
@@ -977,11 +1051,15 @@ export default function ClientPortalContent() {
                                                         expendTerms={expendTerms}
                                                         setExpendAddDocs={setExpendAddDocs}
                                                         expendAddDocs={expendAddDocs}
+                                                        isCurrentUserSigned={isCurrentUserSigned}
+                                                        getCurrentUserSignData={getCurrentUserSignData}
                                                     />
                                                 }
                                                 {currentProposalStep === 'Next Step' &&
                                                     <NextStep
                                                         proposalDetails={proposalDetails}
+                                                        isAgrementSigned={isAgrementSigned}
+                                                        isAgrementDeclined={isAgrementDeclined}
                                                     />
                                                 }
                                             </div>
@@ -1032,7 +1110,7 @@ export default function ClientPortalContent() {
                                                         onClick={() => handleNextStep()}
                                                     >
                                                         {(addonSaveLoading || packageSaveLoading) && <Loader2 className="animate-spin" />}
-                                                        {(currentProposalStep === 'Review agreement' && !proposalDetails?.engagement_data) ? 'Review Agreement' : 'Next'}
+                                                        {(currentProposalStep === 'Review agreement' && !isCurrentUserSigned()) ? 'Review Agreement' : 'Next'}
                                                         <ChevronRight size={14} />
                                                     </Button>
                                                 }
@@ -1249,7 +1327,7 @@ export default function ClientPortalContent() {
                                 <div className="px-4 py-5 border-b border-[#E2E4E9]">
                                     <span>EngagementLetter.pdf</span>
                                 </div>
-                                <div ref={pdfRef} className="px-[8rem] py-[5rem]">
+                                <div className="px-[8rem] py-[5rem]">
                                     <div className="w-full flex justify-center items-center">
                                         <span className="font-[650] text-[15px]">ENGAGEMENT LETTER</span>
                                     </div>
@@ -1305,6 +1383,133 @@ export default function ClientPortalContent() {
                                                 :
                                                 <span className="italic text-[13px]">Sign Here</span>
                                             }
+                                        </div>
+                                    </div>
+                                </div>
+                                {/* PDF Data */}
+                                <div
+                                    style={{
+                                        position: "fixed",
+                                        top: "-10000px",
+                                        left: "-10000px",
+                                        width: "210mm",
+                                    }}
+                                >
+                                    <div ref={pdfRef} className="px-[8rem] py-[5rem]">
+                                        <div className="w-full flex justify-center items-center">
+                                            <span className="font-[650] text-[15px]">ENGAGEMENT LETTER</span>
+                                        </div>
+                                        <p className="text-[13px] my-5">{'This Engegement Letter ("Agreement") is made between:'}</p>
+                                        <div className="flex items-center gap-[8rem]">
+                                            <div>
+                                                <div className="font-[550]">Service Provider:</div>
+                                                <div>{proposalDetails?.organization?.organization_name}</div>
+                                                <div>{proposalDetails?.organization?.email}</div>
+                                            </div>
+                                            <div>
+                                                <div className="font-[550]">Client:</div>
+                                                <div>{proposalDetails?.client?.client_name}</div>
+                                                <div>{proposalDetails?.client?.client_contacts?.[0]?.contact_email}</div>
+                                            </div>
+                                        </div>
+                                        <hr className="border border-[#E2E4E9] my-5" />
+                                        <div>
+                                            <div className="font-[550] mt-4 mb-3"><span className="me-2">1.</span> Purpose of Engagement</div>
+                                            <div className="">{`${proposalDetails?.organization?.organization_name} ("we", "us", "our") is engaged by ${proposalDetails?.client?.client_name} ("you", "your", "client") to provide professional advisory and consulting services as outlined in the accepted proposal titled ${proposalDetails?.proposal_name}.`}</div>
+                                        </div>
+                                        <div className="mt-3">
+                                            <div className="font-[550] mt-4 mb-3"><span className="me-2">2.</span> Scope of Services</div>
+                                            <div className="">{`The services to be provided include, but are not limited to:`}</div>
+                                            <ul className="list-disc ms-4 my-2 leading-[2]">
+                                                {getSelectedServices()?.map((service: any, idx: number) => ( 
+                                                    <li key={idx}>{service?.service_name}</li>
+                                                ))}
+                                            </ul>
+                                            <div>{`The detailed scope, deliverables, and timelines are described in the Proposal Summary, which forms part of this Agreement.`}</div>
+                                        </div>
+                                        <div className="mt-3">
+                                            <div className="font-[550] mt-4 mb-3"><span className="me-2">3.</span> Commencement and Term</div>
+                                            <div>{`This engagement commences on date acceptance of this Engagement Letter`}</div>
+                                            <ul className="list-disc ms-4 mt-2">
+                                                <li>{`Remains valid until ${proposalDetails?.contract_end_date ? format(proposalDetails?.contract_end_date, 'dd MMMM yyyy') : ''}, unless terminated earlier.`}</li>
+                                            </ul>
+                                            <div className="mt-2">{`We will not act on any matters prior to acceptance unless agreed in writing.`}</div>
+                                        </div>
+                                        <div className="mt-3">
+                                            <div className="font-[550] mt-4 mb-3"><span className="me-2">4.</span> Fees and Payment</div>
+                                            <div>{`Fees will be charged in accordance with the pricing outlined in the accepted proposal.`}</div>
+                                            <div>{`Invoices will be issued as agreed and are payable within the stayed payment terms.`}</div>
+                                        </div>
+                                        <div className="mt-3">
+                                            <div className="font-[550] mt-4 mb-3"><span className="me-2">5.</span> Client Responsibilities</div>
+                                            <div>{`Both parties agree to keep confidential all information outlined during course of this engagement, except where disclosure is required by law or professional obligations`}</div>
+                                        </div>
+                                        <div className="flex flex-col gap-2 mt-[20rem]">
+                                            {proposalDetails?.engagement_data?.map((item: any, idx: number) => (
+                                                <div key={idx} className="border border-l-[4px] border-[#E2E4E9] p-4 flex flex-col gap-3" style={{ borderLeftColor: item?.email == currentUserEmail && finalSignData?.signed_at ? proposalDetails?.proposal_theme_data?.theme_color : item?.signed_at ? '#2D9F75' : proposalDetails?.proposal_theme_data?.theme_color }}>
+                                                    <div className="flex items-center gap-2 w-[65%]">
+                                                        <div className="me-2 text-[#9CA3AF] text-[13px] w-[30%] text-end">Signatory</div>
+                                                        <div className="border border-[#E2E4E9] w-full p-2 text-[13px]">{item?.signatory_name}</div>
+                                                    </div>
+                                                    {(item?.email == currentUserEmail && finalSignData?.signed_at) ?
+                                                        <>
+                                                            <div className="flex items-center gap-2 w-[65%]">
+                                                                <div className="me-2 text-[#9CA3AF] text-[13px] w-[30%] text-end">Signed</div>
+                                                                <div className="border border-[#E2E4E9] w-full px-2 text-[13px] relative h-[50px]">
+                                                                    <span className="proposal-signature-input-pdf absolute bottom-[13px]">{finalSignData?.signature}</span>
+                                                                </div>
+                                                            </div>
+                                                            <div className="flex items-center gap-2 w-[65%]">
+                                                                <span className="me-2 text-[#9CA3AF] text-[13px] w-[30%] text-end">Time</span>
+                                                                <div className="border border-[#E2E4E9] w-full p-2 text-[13px]">
+                                                                    {finalSignData?.signed_at ? format(finalSignData?.signed_at, 'eeee, MMMM dd, yyyy hh:mm a') : ''}
+                                                                </div>
+                                                            </div>
+                                                            <div className="flex items-center gap-2 w-[65%]">
+                                                                <span className="me-2 text-[#9CA3AF] text-[13px] w-[30%] text-end">IP Address</span>
+                                                                <div className="border border-[#E2E4E9] w-full p-2 text-[13px]">
+                                                                    {finalSignData?.ip_data?.ip_address}
+                                                                </div>
+                                                            </div>
+                                                        </>
+                                                    :
+                                                    item?.signed_at ?
+                                                        <>
+                                                            <div className="flex items-center gap-2 w-[65%]">
+                                                                <div className="me-2 text-[#9CA3AF] text-[13px] w-[30%] text-end">Signed</div>
+                                                                <div className="border border-[#E2E4E9] w-full px-2 text-[13px] relative h-[50px]">
+                                                                    <span className="proposal-signature-input-pdf absolute bottom-[13px]">{item?.signature}</span>
+                                                                </div>
+                                                            </div>
+                                                            <div className="flex items-center gap-2 w-[65%]">
+                                                                <span className="me-2 text-[#9CA3AF] text-[13px] w-[30%] text-end">Time</span>
+                                                                <div className="border border-[#E2E4E9] w-full p-2 text-[13px]">
+                                                                    {item?.signed_at ? format(item?.signed_at, 'eeee, MMMM dd, yyyy hh:mm a') : ''}
+                                                                </div>
+                                                            </div>
+                                                            <div className="flex items-center gap-2 w-[65%]">
+                                                                <span className="me-2 text-[#9CA3AF] text-[13px] w-[30%] text-end">IP Address</span>
+                                                                <div className="border border-[#E2E4E9] w-full p-2 text-[13px]">
+                                                                    {item?.ip_data?.ip_address}
+                                                                </div>
+                                                            </div>
+                                                        </>
+                                                    :
+                                                        <>
+                                                            <div className="flex items-center gap-2 w-[65%]">
+                                                                <span className="me-2 text-[#9CA3AF] text-[13px] w-[30%] text-end">Status</span>
+                                                                <div className={`border border-[#E2E4E9] w-full p-2`}>
+                                                                    <div className={`p-2 text-[13px] flex items-center gap-1 ${item?.sign_status == 'pending' ? 'bg-[#E6F0FE]' : 'bg-[#FDEDF0]'}`}>
+                                                                        {item?.sign_status == 'pending' ? <Info size={14} className="text-[#6366F3]" /> : <CircleX size={14} className="text-[#F87171]" />}
+                                                                        {item?.sign_status == 'pending' ? `Proposal still requires signature from ${item?.signatory_name}` : `Proposal declined by ${item?.signatory_name}`}
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </>
+                                                    }
+                                                    <div>{item?.description}</div>
+                                                </div>
+                                            ))}
                                         </div>
                                     </div>
                                 </div>

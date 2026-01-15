@@ -14,7 +14,9 @@ export const TermsStep = ({
     setExpendTerms,
     expendTerms,
     setExpendAddDocs,
-    expendAddDocs
+    expendAddDocs,
+    isCurrentUserSigned,
+    getCurrentUserSignData
 }: {
     proposalDetails: any;
     handleViewAddDoc: any;
@@ -25,6 +27,8 @@ export const TermsStep = ({
     expendTerms: any;
     setExpendAddDocs: any;
     expendAddDocs: any;
+    isCurrentUserSigned: any;
+    getCurrentUserSignData: any;
 
 }) => {
 
@@ -102,7 +106,7 @@ export const TermsStep = ({
                             </div>
                         }
                     </div>}
-                    {proposalDetails?.engagement_data &&
+                    {isCurrentUserSigned() &&
                         <div className="sticky bottom-0 mt-3 p-4 bg-[#E8FDF6] w-full">
                             <div className="flex items-center gap-3">
                                 <div className="p-[2px] rounded-full border-2 border-[#2D9F75]">
@@ -111,12 +115,12 @@ export const TermsStep = ({
                                 <div className="flex flex-col gap-1">
                                     <div>You have already signed this proposal</div>
                                     <div className="flex items-center gap-2">
-                                        <span>Signed:</span>
-                                        <span className="proposal-signature-input">{proposalDetails?.engagement_data?.signature}</span>
+                                        <span className="text-[#525866]">Signed:</span>
+                                        <span className="proposal-signature-input">{getCurrentUserSignData()?.signature}</span>
                                     </div>
                                     <div className="flex items-center gap-2">
-                                        <span>Time:</span>
-                                        <span className="">{proposalDetails?.signed_at ? format(proposalDetails?.signed_at, 'MMMM dd, yyyy hh:mm a') : ''}</span>
+                                        <span className="text-[#525866]">Time:</span>
+                                        <span className="font-[600]">{getCurrentUserSignData()?.signed_at ? format(getCurrentUserSignData()?.signed_at, 'eeee, MMMM dd, yyyy hh:mm a') : ''}</span>
                                     </div>
                                 </div>
                             </div>

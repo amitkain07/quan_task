@@ -36,7 +36,7 @@ export const AddOnsStep = ({
                         <div className="flex flex-col items-end gap-2">
                             {selectedAddon?.includes(service?.id) ?
                                 <Button
-                                    disabled={proposalDetails?.engagement_data}
+                                    disabled={proposalDetails?.engagement_data?.every((item: any) => item?.signed_at)}
                                     variant="default"
                                     style={{ backgroundColor: proposalDetails?.proposal_theme_data?.theme_color }}
                                     onClick={() => handleSelectAddon(service, false)}
@@ -46,7 +46,7 @@ export const AddOnsStep = ({
                                 </Button>
                                 :
                                 <Button
-                                    disabled={proposalDetails?.engagement_data}
+                                    disabled={proposalDetails?.engagement_data?.every((item: any) => item?.signed_at)}
                                     variant="default"
                                     style={{ backgroundColor: proposalDetails?.proposal_theme_data?.theme_color }}
                                     onClick={() => handleSelectAddon(service, true)}

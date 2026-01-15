@@ -72,12 +72,12 @@ const durationTypes = [
 ]
 
 const contractLengthOptions = [
-    { label: '1 Month', value: 1 },
-    { label: '3 Month', value: 3 },
-    { label: '6 Month', value: 6 },
-    { label: '12 Month', value: 12 },
-    { label: '24 Month', value: 24 },
-    { label: '36 Month', value: 36 },
+    { label: '1 Month', value: '1' },
+    { label: '3 Month', value: '3' },
+    { label: '6 Month', value: '6' },
+    { label: '12 Month', value: '12' },
+    { label: '24 Month', value: '24' },
+    { label: '36 Month', value: '36' },
     { label: 'Custom', value: 'custom' }
 ]
 
@@ -934,9 +934,8 @@ export default function ProposalCreatePage() {
                type: 'info'
            }) 
         } else {
-            let token = Cookies.get('__session') || Cookies.get('__org_session') || Cookies.get('clerk_session');
-            console.log('token', token)
-            window.open(`${process.env.NEXT_PUBLIC_CLIENT_PORTAL_URL}/client-portal?client_id=${generalData?.client_id}&proposal_id=${proposalId}&token=${token}&is_preview=true`, '_blank');
+            // let token = Cookies.get('__session') || Cookies.get('__org_session') || Cookies.get('clerk_session');
+            // window.open(`${process.env.NEXT_PUBLIC_CLIENT_PORTAL_URL}/client-portal?client_id=${generalData?.client_id}&proposal_id=${proposalId}&token=${token}&is_preview=true`, '_blank');
         }
     }
 
@@ -2651,19 +2650,19 @@ export default function ProposalCreatePage() {
                 })
                 setAddedRecipientList((prevData: any) => ({
                     ...prevData,
-                    EMAIL: notifiMailData?.recipients?.map((item: any) => item?.email),
+                    EMAIL: notifiMailData?.recipients?.map((item: any) => item?.email) || [],
                     WHATSAPP: notifiWtsappData?.recipients?.map((item: any) => {
                         return {
                             countryCode: item?.code,
                             phoneNumber: item?.phone
                         }
-                    }),
+                    }) || [],
                     SMS: notifiSmsData?.recipients?.map((item: any) => {
                         return {
                             countryCode: item?.code,
                             phoneNumber: item?.phone
                         }
-                    }),
+                    }) || [],
                 }))
                 setProposalDataLoading(false);
             };
@@ -3325,7 +3324,7 @@ export default function ProposalCreatePage() {
                     </div>
                 </div>
                 <div className="flex gap-3 justify-between py-4 px-6 shadow-[0px_16px_32px_-12px_#585C5F1A]">
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 sm:w-[50rem] xl:w-[68vw] lg:w-[64vw] md:w-[70rem] overflow-y-auto">
                         {stepOrder.map((step, idx) => (
                             <div
                                 key={step}

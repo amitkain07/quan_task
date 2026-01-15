@@ -87,6 +87,16 @@ export const PricingStep = ({
                     ))}
                 </div>
             ))}
+            <hr className="my-8 border-[#E2E4E9]"/>
+            <div>
+                <div>
+                    <div>
+                        <span>Minimum price</span>
+                        <span></span>
+                    </div>
+                </div>
+                <div></div>
+            </div>
         </div>
     )
 }

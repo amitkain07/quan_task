@@ -54,7 +54,7 @@ export const PackageCards = ({
                     onClick={() => handlePackageSelect(card)}
                 >
                     <div className="text-[18px] font-[500] p-4">{card?.package_name}</div>
-                    {proposalDetails?.engagement_data ?
+                    {proposalDetails?.engagement_data?.every((item: any) => item?.signed_at) ?
                     proposalDetails?.selected_package_name == card?.package_name && 
                     <div className="px-4 pb-4 border-b border-[#E2E4E9]">
                         <Button
