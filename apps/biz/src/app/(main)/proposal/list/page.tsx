@@ -43,7 +43,7 @@ export default function ProposalListPage() {
             if(res?.data?.data && res.data.success) {
                 setProposalList({ data: res.data.data, loading: false, error: null });
                 setStatusCounts(res.data.statusCounts);
-                setPagination({ page: res.data.pagination.currentPage || 1, limit: 10, totalPage: res.data.pagination.totalPages || 1 });
+                setPagination({ page: res.data.pagination.currentPage || 1, limit: res.data.pagination.limit || 10, totalPage: res.data.pagination.totalPages || 1 });
             } else {
                 setProposalList({ data: [], loading: false, error: null });
                 setStatusCounts(res.data.statusCounts || defaultStatusCounts);
