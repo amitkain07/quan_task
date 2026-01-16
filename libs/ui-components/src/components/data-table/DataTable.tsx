@@ -9,6 +9,11 @@ interface DataTableProps<T> {
   renderRow: (item: T) => React.ReactNode;
   pagination: { page: number; limit: number; totalPage: number };
   onPageChange: (page: number) => void;
+  checkBox?: boolean;
+  header?: boolean;
+  headerText?: string;
+  footer?: boolean;
+  footerContent?: React.ReactNode;
 }
 
 export function ListTable<T>({
@@ -17,19 +22,42 @@ export function ListTable<T>({
   renderRow,
   pagination,
   onPageChange,
+  checkBox = true,
+  header = false,
+  headerText = "",
+  footer = false,
+  footerContent = "",
 }: DataTableProps<T>) {
   return (
     <div className="bg-white rounded-xl border border-[#E5E5E5] overflow-hidden">
       <table className="w-full text-sm">
+          {header && (
+                    <thead className="bg-[#FAFAFA] border-b border-b-[#E5E5E5] text-[#525866]">
+
+            <tr>
+              <th
+                colSpan={columns.length + 1}
+                className="px-4 py-3 text-left font-[400] text-[12px] text-[#737373]"
+              >
+                {headerText}
+              </th>
+            </tr>
+                    </thead>
+          )}
         <thead className="bg-[#FAFAFA] border-b border-b-[#E5E5E5] text-[#525866]">
           <tr>
             {/* Checkbox */}
-            <th className="px-4 py-3">
-              <Checkbox />
-            </th>
+            {checkBox && (
+              <th className="px-4 py-3">
+                <Checkbox />
+              </th>
+            )}
 
-            {columns.map(col => (
-              <th key={col} className="px-4 py-3 text-left font-[400] text-[12px] text-[#737373]">
+            {columns.map((col) => (
+              <th
+                key={col}
+                className="px-4 py-3 text-left font-[400] text-[12px] text-[#737373]"
+              >
                 {col}
               </th>
             ))}
@@ -53,6 +81,17 @@ export function ListTable<T>({
             data.map(renderRow)
           )}
         </tbody>
+
+        {footer && (
+          <tfoot className="bg-[#F9FAFB] border-t border-[#E5E5E5]">
+            <tr>
+              {/* colSpan covers checkbox column + all data columns + action column */}
+              <td colSpan={columns.length + (checkBox ? 2 : 1)}>
+                {footerContent}
+              </td>
+            </tr>
+          </tfoot>
+        )}
       </table>
       <DataTablePagination
         page={pagination.page || 1}

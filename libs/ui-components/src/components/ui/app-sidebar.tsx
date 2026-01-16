@@ -83,6 +83,12 @@ const items = [
                 url: "/proposal/services",
                 innerRoutes: [],
                 hasChild: false
+            },
+            {
+                title: "Services Package",
+                url: "/proposal/services-package/list",
+                innerRoutes: ["/proposal/services-package/edit", "/proposal/services-package/create"],
+                hasChild: false
             }
         ]
     },
