@@ -157,14 +157,112 @@ export default function ClientPortalContent() {
 
     const getServicePriceValue = (services: any) => {
         let total = 0;
+        let deposit = 0;
         if (services?.filter((item: any) => item.price_type != 'INCLUDED')?.every((item: any) => item.price_type == 'FIXED')) {
             services?.map((item: any) => {
                 total += item.price * item.quantity;
+                if (item?.discount) {
+                    if (item?.discount_type == 'PERCENTAGE') {
+                        total -= (total * item.discount) / 100;
+                    } else {
+                        total -= item.discount;
+                    }
+                }
+                if (item?.deposit_amount) {
+                    deposit += item.deposit_amount
+                }
             })
+            if (deposit && deposit != 0) {
+                let remaning = total - deposit;
+                return `$${remaning.toFixed(2)} + $${deposit.toFixed(2)} (deposit)`
+            }
             return `$${total.toFixed(2)}`;
         } else {
             return 'Prices to be confirmed';
         }
+    }
+
+    const getMinimumPrice = (services: any) => {
+        let total = 0;
+        services?.map((item: any) => {
+            switch (item?.price_type) {
+                case 'FIXED':
+                    total += item.price * item.quantity;
+                    break;
+                case 'MINIMUM_PRICE':
+                    total += item.price ? parseFloat(item.price) : 0;
+                    break;
+                case 'PRICE_RANGE':
+                    total += item.price_range_start ? parseFloat(item.price_range_start) : 0;
+                    break;
+                default:
+                    break;
+            }
+        })
+        return total?.toFixed(2);
+    }
+
+    const getOffedMinimumPrice = (services: any) => {
+        let total = 0;
+        let minPrice = getMinimumPrice(services) || 0;
+        let discountedPrice = getTotalDiscount(services) || 0;
+        total = Number(minPrice) - Number(discountedPrice);
+        return total?.toFixed(2);
+    }
+
+    const getDepositAmount = (services: any) => {
+        let totalDiposit = 0;
+        let total = 0;
+        let discountedPrice = 0;
+        services?.map((item: any) => {
+            if (item?.deposit_amount) {
+                totalDiposit += item.deposit_amount
+            }
+            if (item?.service_billing_type == 'DEPOSIT') {
+                switch (item?.price_type) {
+                    case 'FIXED':
+                        total = item.price * item.quantity;
+                        if (item?.discount) {
+                            if (item?.discount_type == 'PERCENTAGE') {
+                                discountedPrice = (total * item.discount) / 100
+                            } else {
+                                discountedPrice = total - item.discount
+                            }
+                            total = total - discountedPrice
+                        }
+                        totalDiposit += total;
+                        break;
+                    case 'UNIT_PRICE':
+                    case 'MINIMUM_PRICE':
+                        total = item.price ? parseFloat(item.price) : 0;
+                        if (item?.discount) {
+                            if (item?.discount_type == 'PERCENTAGE') {
+                                discountedPrice = (total * item.discount) / 100
+                            } else {
+                                discountedPrice = total - item.discount
+                            }
+                            total = total - discountedPrice
+                        }
+                        totalDiposit += total;
+                        break;
+                    case 'PRICE_RANGE':
+                        total = item.price_range_start ? parseFloat(item.price_range_start) : 0;
+                        if (item?.discount) {
+                            if (item?.discount_type == 'PERCENTAGE') {
+                                discountedPrice = (total * item.discount) / 100
+                            } else {
+                                discountedPrice = total - item.discount
+                            }
+                            total = total - discountedPrice
+                        }
+                        totalDiposit += total;
+                        break;
+                    default:
+                        break;
+                }
+            }
+        })
+        return totalDiposit?.toFixed(2);
     }
 
     const getPriceChargeTypeLabel = (type: any) => {
@@ -174,21 +272,106 @@ export default function ClientPortalContent() {
 
     const getIndivisualServicePriceValue = (service: any) => {
         let total = 0;
+        let discountedPrice = 0;
         switch (service?.price_type) {
             case 'FIXED':
                 total = service.price * service.quantity;
+                if (service?.discount) {
+                    if (service?.discount_type == 'PERCENTAGE') {
+                        discountedPrice = (total * service.discount) / 100
+                    } else {
+                        discountedPrice = total - service.discount
+                    }
+                    total = total - discountedPrice
+                }
                 return `$${total.toFixed(2)}`;
             case 'UNIT_PRICE':
-                return `$${service.price} ${getPriceChargeTypeLabel(service?.price_charge_type)}`;
+                if (service?.discount) {
+                    if (service?.discount_type == 'PERCENTAGE') {
+                        discountedPrice = (service.price * service.discount) / 100
+                    } else {
+                        discountedPrice = service.price - service.discount
+                    }
+                    total = service.price - discountedPrice
+                    return `$${total.toFixed(2)} ${getPriceChargeTypeLabel(service?.price_charge_type)}`
+                }
+                return `$${service.price?.toFixed(2)} ${getPriceChargeTypeLabel(service?.price_charge_type)}`;
             case 'MINIMUM_PRICE':
-                return `From $${service.price}`;
+                if (service?.discount) {
+                    if (service?.discount_type == 'PERCENTAGE') {
+                        discountedPrice = (service.price * service.discount) / 100
+                    } else {
+                        discountedPrice = service.price - service.discount
+                    }
+                    total = service.price - discountedPrice
+                    return `From $${total.toFixed(2)}`
+                }
+                return `From $${service.price?.toFixed(2)}`;
             case 'PRICE_RANGE':
-                return `From $${service.price_range_start} to $${service.price_range_end}`;
+                if (service?.discount) {
+                    if (service?.discount_type == 'PERCENTAGE') {
+                        discountedPrice = (service.price_range_start * service.discount) / 100
+                    } else {
+                        discountedPrice = service.price_range_start - service.discount
+                    }
+                    let updatedStart = service.price_range_start - discountedPrice
+                    let updatedEnd = service.price_range_end - discountedPrice
+                    return `From $${updatedStart?.toFixed(2)} to $${updatedEnd?.toFixed(2)}`
+                }
+                return `From $${service.price_range_start?.toFixed(2)} to $${service.price_range_end?.toFixed(2)}`;
             case 'INCLUDED':
                 return 'Included';
             default:
                 return '';
         }
+    }
+
+    const getServiceDiscount = (service: any) => {
+        if (service?.discount_type === "PERCENTAGE") {
+            return `${service?.discount}% off`;
+        } else {
+            return `$${service?.discount} off`;
+        }
+    }
+
+    const getTotalDiscount = (services: any) => {
+        let totalDiscount = 0;
+        services?.forEach((service: any) => {
+            switch (service?.price_type) {
+                case 'FIXED':
+                    if (service?.discount) {
+                        let total = service.price * service.quantity;
+                        if (service?.discount_type == 'PERCENTAGE') {
+                            totalDiscount += (total * service.discount) / 100;
+                        } else {
+                            totalDiscount += service.discount;
+                        }
+                    }
+                    break;
+                case 'UNIT_PRICE':
+                case 'MINIMUM_PRICE':
+                    if (service?.discount) {
+                        if (service?.discount_type == 'PERCENTAGE') {
+                            totalDiscount += (service.price * service.discount) / 100;
+                        } else {
+                            totalDiscount += service.discount;
+                        }
+                    }
+                    break;
+                case 'PRICE_RANGE':
+                    if (service?.discount) {
+                        if (service?.discount_type == 'PERCENTAGE') {
+                            totalDiscount += (service.price_range_start * service.discount) / 100;
+                        } else {
+                            totalDiscount += service.discount;
+                        }
+                    }
+                    break;
+                default:
+                    break;
+            }
+        })
+        return totalDiscount.toFixed(2);
     }
 
     const handleSelectAddon = async (service: any, isAdding: boolean) => {
@@ -1033,11 +1216,16 @@ export default function ClientPortalContent() {
                                                         proposalDetails={proposalDetails}
                                                         getServicePriceValue={getServicePriceValue}
                                                         getIndivisualServicePriceValue={getIndivisualServicePriceValue}
+                                                        getServiceDiscount={getServiceDiscount}
                                                         getServicePriceLabel={getServicePriceLabel}
                                                         appliedColor={proposalDetails?.proposal_theme_data?.theme_color || '#375dfb'}
                                                         getServiceEndDate={getServiceEndDate}
                                                         selectedPackage={selectedPackage}
                                                         selectedAddon={selectedAddon}
+                                                        getMinimumPrice={getMinimumPrice}
+                                                        getDepositAmount={getDepositAmount}
+                                                        getTotalDiscount={getTotalDiscount}
+                                                        getOffedMinimumPrice={getOffedMinimumPrice}
                                                     />
                                                 }
                                                 {currentProposalStep === 'Review agreement' &&

@@ -502,7 +502,7 @@ export default function ProposalCreatePage() {
             } else {
                 let payload: any = {
                     ...generalData,
-                    contract_length: generalData.contract_length != "custom" ? JSON.stringify(generalData.contract_length) : generalData.contract_length,
+                    contract_length: generalData.contract_length != "custom" ? generalData.contract_length : generalData.contract_length,
                     expire_in_days: generalData?.expire_in_days ? parseInt(generalData?.expire_in_days) : 0,
                     contract_custom_length: generalData?.contract_custom_length ? parseInt(generalData?.contract_custom_length) : 0
                 }
@@ -621,6 +621,7 @@ export default function ProposalCreatePage() {
                         price_range_start: service.price_range_start ? parseFloat(service.price_range_start || 0) : null,
                         price_range_end: service.price_range_end ? parseFloat(service.price_range_end || 0) : null,
                         quantity: service.quantity,
+                        deposit_amount: service.deposit_amount ? parseFloat(service.deposit_amount || 0) : null,
                         discount: service.discount ? parseFloat(service.discount || 0) : null,
                         discount_type: service.discount_type,
                         tax_rate: service.tax_rate == "custom" ? `${service.tax_custom_rate}%` : `${service.tax_rate}`,

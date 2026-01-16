@@ -7,20 +7,30 @@ export const PricingStep = ({
     proposalDetails,
     getServicePriceValue,
     getIndivisualServicePriceValue,
+    getServiceDiscount,
     getServicePriceLabel,
     appliedColor,
     getServiceEndDate,
     selectedPackage,
-    selectedAddon
+    selectedAddon,
+    getMinimumPrice,
+    getDepositAmount,
+    getTotalDiscount,
+    getOffedMinimumPrice
 }: {
     proposalDetails: any;
     getServicePriceValue: any;
     getIndivisualServicePriceValue: any;
+    getServiceDiscount: any;
     getServicePriceLabel: any;
     appliedColor: string;
     getServiceEndDate: any;
     selectedPackage: any;
     selectedAddon: any;
+    getMinimumPrice: any;
+    getDepositAmount: any;
+    getTotalDiscount: any;
+    getOffedMinimumPrice: any;
 }) => {
 
     let groupByIdAndPriceType: any = {};
@@ -87,7 +97,10 @@ export const PricingStep = ({
                                     <span><Check size={14} color={appliedColor} /></span>
                                     <span className="text-[14px] font-[400]">{service?.service_name}</span>
                                 </div>
-                                <span className="text-[13px]">{getIndivisualServicePriceValue(service)}</span>
+                                <div className="flex items-center gap-4">
+                                    {service?.discount > 0 && <span className="text-[13px] border border-[#FE9A9A] text-[#DD2222] rounded-full px-3">{getServiceDiscount(service)}</span>}
+                                    <span className="text-[13px]">{getIndivisualServicePriceValue(service)}</span>
+                                </div>
                             </div>
                         </div>
                     ))}
@@ -95,13 +108,25 @@ export const PricingStep = ({
             ))}
             <hr className="my-8 border-[#E2E4E9]"/>
             <div>
-                <div>
-                    <div>
-                        <span>Minimum price</span>
-                        <span></span>
+                <div className="flex items-center justify-between">
+                    <span className="text-[18px] font-[500]">Minimum price</span>
+                    <div className="flex items-center gap-2">
+                        {validServices?.some((service: any) => service?.discount > 0) && <span className="text-[13px] border border-[#FE9A9A] text-[#DD2222] rounded-full px-3">{`Save $${getTotalDiscount(validServices)}`}</span>}
+                        {validServices?.some((service: any) => service?.discount > 0) ?
+                            <div className="flex items-center gap-3">
+                                <span className="text-[13px] font-[350] text-[#7B7D85] line-through">${getMinimumPrice(validServices)}</span>
+                                <span className="text-[16px] font-[500]">${getOffedMinimumPrice(validServices)}</span>
+                            </div>
+                        :
+                            <span className="text-[16px] font-[500]">${getMinimumPrice(validServices)}</span>
+                        }
                     </div>
                 </div>
-                <div></div>
+                <div className="flex items-center justify-between mt-2">
+                    <span className="text-[15px] font-[600] text-[#7B7D85]">Deposit</span>
+                    <span className="text-[14px] font-[500] text-[#7B7D85]">${getDepositAmount(validServices)}</span>
+                </div>
+                <div className="mt-4 text-[12px] text-[#7B7D85]">Minimum price exclude prices charged per unit and use the minimum values of price ranges.</div>
             </div>
         </div>
     )

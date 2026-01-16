@@ -32,6 +32,12 @@ export const PackageCards = ({
                 } else {
                     groupByIdAndPriceType[`${item?.service_card_id}_FIXED`] = [item];
                 }
+            } else if (['UNIT_PRICE', 'MINIMUM_PRICE', 'PRICE_RANGE'].includes(item?.price_type)) {
+                if (groupByIdAndPriceType[`${item?.service_card_id}_VARIABLE`]) {
+                    groupByIdAndPriceType[`${item?.service_card_id}_VARIABLE`].push(item);
+                } else {
+                    groupByIdAndPriceType[`${item?.service_card_id}_VARIABLE`] = [item];
+                }
             } else {
                 if (groupByIdAndPriceType[`${item?.service_card_id}_${item?.price_type}`]) {
                     groupByIdAndPriceType[`${item?.service_card_id}_${item?.price_type}`].push(item);
