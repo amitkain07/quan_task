@@ -109,7 +109,9 @@ export function AppSidebar() {
     const handleSignOut = async () => {
         await signOut();
         Cookies.remove("__session");
+        Cookies.remove("__org_session");
         Cookies.remove("orgId");
+        Cookies.remove("currentUser");
         router.replace("/signup");
     };
 

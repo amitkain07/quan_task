@@ -9,7 +9,7 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const [isProtectedRoute, setIsProtectedRoute] = useState(false);
   
   useEffect(() => {
-    const cookieStore = Cookies.get("__session") || Cookies.get("clerk_session");
+    const cookieStore = Cookies.get("__session") || Cookies.get("clerk_session") || Cookies.get("__org_session");
     const sessionCookie = localStorage.getItem('accessToken') || cookieStore;
 
     if (!sessionCookie) {

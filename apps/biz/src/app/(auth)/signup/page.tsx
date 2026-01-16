@@ -168,13 +168,13 @@ export default function LoginPage() {
       if (body.data?.is_email_verified === false) {
         setCurrentStep("verify-email");
       } else if (!body?.data?.org_id) {
-        router.push(`/onboarding?verifyQuery=${encodeURIComponent(JSON.stringify({ is_verified: true }))}`);
+        router.push(`/onboarding?verifyQuery=${encodeURIComponent(JSON.stringify({ is_verified: true, email }))}`);
       } else if (body?.data?.org_id && !body?.data?.is_org_onboarded) {
-        router.push(`/onboarding?verifyQuery=${encodeURIComponent(JSON.stringify({ is_verified: true }))}&organizationId=${encodeURIComponent(body.data.org_id)}`);
+        router.push(`/onboarding?verifyQuery=${encodeURIComponent(JSON.stringify({ is_verified: true, email }))}&organizationId=${encodeURIComponent(body.data.org_id)}`);
       } else {
         setOrgId(body.data.org_id);
         Cookies.set("orgId", body.data.org_id);
-        Cookies.set("__session", body.data.token);
+        Cookies.set("__org_session", body.data.token);
         await getUserData();
         router.push('proposal/list');
       }
@@ -194,7 +194,6 @@ export default function LoginPage() {
     try {
       const res = await apiGet<any>(`/users/profile`)
       if(res.status === 200 && res.data.data) {
-        console.log('res.data.data', res.data.data)
         Cookies.set("currentUser", JSON.stringify(res.data.data));
       }
     } catch (error) {
@@ -330,7 +329,7 @@ export default function LoginPage() {
         })();
       }
     } else {
-      const cookieStore = Cookies.get("__session") || Cookies.get("clerk_session");
+      const cookieStore = Cookies.get("__session") || Cookies.get("__org_session") || Cookies.get("clerk_session");
       if (!cookieStore) {
         setIsNoSession(true);
       } else {

@@ -108,26 +108,31 @@ export default function ProposalTable({
                     label: "Preview",
                     onClick: () => console.log("Preview", item.id),
                     icon: <Eye size={16} />,
+                    visible: true,
                   },
                   {
                     label: "Edit",
                     onClick: () => onEditProposal(item.id),
                     icon: <PencilLine size={16} />,
+                    visible: item.status?.toLowerCase() === "draft",
                   },
                   {
                     label: "Add to Deal",
                     onClick: () => console.log("Add to Deal", item.id),
                     icon: <Plus size={16} />,
+                    visible: true,
                   },
                   {
                     label: "Duplicate",
                     onClick: () => console.log("Duplicate", item.id),
                     icon: <Copy size={16} />,
+                    visible: true,
                   },
                   {
                     label: "Mark as Lost",
                     onClick: () => console.log("Mark as Lost", item.id),
                     icon: <CircleX size={16} />,
+                    visible: true,
                   },
                   {
                     label: "Delete",
@@ -135,6 +140,7 @@ export default function ProposalTable({
                     icon: <Trash2 size={16} />,
                     variant: "danger",
                     separatorBefore: true,
+                    visible: true,
                   },
                 ]}
               />

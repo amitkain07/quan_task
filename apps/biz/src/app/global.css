@@ -1016,3 +1016,8 @@ pre::-webkit-scrollbar-thumb {
 .editor-html-data ol {
   list-style: decimal;
 }
+
+.proposal-signature-input {
+  font-family: var(--font-moon-dance), cursive;
+  font-size: 24px !important;
+}
