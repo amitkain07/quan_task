@@ -227,9 +227,8 @@ export default function PackageListPage() {
     });
     setShowPackageInfo(true);
   };
-
   const addNewPackage = () => {
-    router.push("create");
+    router.push("/proposal/services-package/create");
   };
 
   useEffect(() => {
@@ -338,14 +337,14 @@ export default function PackageListPage() {
 
       <div className="px-8 py-6">
         <div className="flex justify-between items-center">
-          <div className="flex flex-col">
+          <div className="flex flex-col space-y-1">
             <h1 className="font-[500]">Services Package</h1>
             <span className="text-[#525866] text-[12px]">
               Standardised service package layouts to help you create
               consistent, clear, and professional proposal structures
             </span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-4">
             <Button
               variant="outline"
               className="group border-[#E2E4E9] text-[#525866] hover:shadow-[0px_1px_2px_0px_#5258660F] hover:border-[#375DFB] hover:text-[#375DFB]"
