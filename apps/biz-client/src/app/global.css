@@ -1015,9 +1015,17 @@ pre::-webkit-scrollbar-thumb {
 
 .editor-html-data ol {
   list-style: decimal;
+  margin-block-start: 1em;
+  margin-block-end: 1em;
+  padding-inline-start: 40px;
 }
 
 .proposal-signature-input {
   font-family: var(--font-moon-dance), cursive;
   font-size: 24px !important;
+}
+
+.proposal-signature-input-pdf {
+  font-family: var(--font-moon-dance), cursive;
+  font-size: 34px !important;
 }

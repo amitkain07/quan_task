@@ -4,7 +4,7 @@ import { useClerk, useUser } from "@clerk/nextjs";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import Cookies from 'js-cookie';
-import { ChevronLeft, ChevronRight, Download, Loader2, Mail, MessageCircleQuestionMark, Phone, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, CircleX, Download, Info, Loader2, Mail, MessageCircleQuestionMark, Phone, X } from "lucide-react";
 import { apiGet, apiPost, apiPut } from "@/app/helper/api";
 import { SplashScreenStep } from "./ProposalSteps/SplashScreenStep";
 import { getFirstNameInitials, lightenHex } from "@/lib/utils";
@@ -24,6 +24,7 @@ import { groupBy } from 'lodash';
 import { isEmpty } from "lodash";
 import { PDFDocument, rgb } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
+import { AddOnsStep } from "./ProposalSteps/AddOnsStep";
 
 const ALL_STEPS = [
     'Introduction',
@@ -74,9 +75,13 @@ export default function ClientPortalContent() {
     const { isLoaded } = useUser();
     const searchParams = useSearchParams();
     const [isPageLoading, setIsPageLoading] = useState(false);
+    const [previewMode, setPreviewMode] = useState(false);
+    console.log('previewMode', previewMode)
+    const [currentUserEmail, setCurrentUserEmail] = useState('');
     const [proposalSteps, setProposalSteps] = useState(ALL_STEPS);
     const [currentProposalStep, setCurrentProposalStep] = useState('Splash Screen');
     const [proposalDetails, setProposalDetails] = useState<any>(null);
+    const [packageCardList, setPackageCardList] = useState<any>(null);
     const [thumbnailType, setThumbnailType] = useState('image');
     const [showEngagementLetter, setShowEngagementLetter] = useState(false);
     const [showSignatureModal, setShowSignatureModal] = useState(false);
@@ -86,9 +91,12 @@ export default function ClientPortalContent() {
     const [declineLoading, setDeclineLoading] = useState(false);
     const [signature, setSignature] = useState('');
     const [isAgree, setIsAgree] = useState(false);
+    const [addonSaveLoading, setAddonSaveLoading] = useState(false);
+    const [packageSaveLoading, setPackageSaveLoading] = useState(false);
     const [signatureError, setSignatureError] = useState({ showError: false, message: '' });
     const [finalSignData, setFinalSignData] = useState<any>({
         signature: '',
+        signed_at: null,
         ip_data: {
             latitude: '',
             longitude: '',
@@ -97,18 +105,27 @@ export default function ClientPortalContent() {
     });
     const [expendTerms, setExpendTerms] = useState(true);
     const [expendAddDocs, setExpendAddDocs] = useState(false);
+    const [finishSignInLoading, setFinishSignInLoading] = useState(false);
     const [addDocSignedValue, setAddDocSignedValue] = useState<Record<string, FieldValue>>({});
     const [selectedDoc, setSelectedDoc] = useState<any>(null);
     const [selectedDocIndex, setSelectedDocIndex] = useState(0);
     const [showAddDocView, setShowAddDocView] = useState(false);
-    console.log('proposalDetails', proposalDetails)
+    const [selectedPackage, setSelectedPackage] = useState<any>(null);
+    const [selectedAddon, setSelectedAddon] = useState<any>([]);
 
     const handleCurrentThemeStep = (step: any) => {
-        setCurrentProposalStep(step);
+        if (step == 'Next Step') {
+            let currentUserSignData = proposalDetails?.engagement_data?.find((item: any) => item?.email == currentUserEmail);
+            if (currentUserSignData?.signed_at) {
+                setCurrentProposalStep('Next Step');
+            }
+        } else {
+            setCurrentProposalStep(step);
+        }
     }
 
     const applyBgStyle = () => {
-        let appliedColor = proposalDetails?.proposal_theme_data?.theme_color;
+        let appliedColor = proposalDetails?.proposal_theme_data?.theme_color || '#375dfb';
         switch (proposalDetails?.proposal_theme_data?.theme_template_type) {
             case "dotted_template":
                 return {
@@ -134,16 +151,118 @@ export default function ClientPortalContent() {
         }
     };
 
+    const handleViewEngagementPdf = () => {
+        window.open(proposalDetails?.engagement_data?.find((item: any) => item?.email == currentUserEmail)?.pdf_url, '_blank');
+    }
+
     const getServicePriceValue = (services: any) => {
         let total = 0;
+        let deposit = 0;
         if (services?.filter((item: any) => item.price_type != 'INCLUDED')?.every((item: any) => item.price_type == 'FIXED')) {
             services?.map((item: any) => {
                 total += item.price * item.quantity;
+                if (item?.discount) {
+                    if (item?.discount_type == 'PERCENTAGE') {
+                        total -= (total * item.discount) / 100;
+                    } else {
+                        total -= item.discount;
+                    }
+                }
+                if (item?.deposit_amount) {
+                    deposit += item.deposit_amount
+                }
             })
+            if (deposit && deposit != 0) {
+                let remaning = total - deposit;
+                return `$${remaning.toFixed(2)} + $${deposit.toFixed(2)} (deposit)`
+            }
             return `$${total.toFixed(2)}`;
         } else {
             return 'Prices to be confirmed';
         }
+    }
+
+    const getMinimumPrice = (services: any) => {
+        let total = 0;
+        services?.map((item: any) => {
+            switch (item?.price_type) {
+                case 'FIXED':
+                    total += item.price * item.quantity;
+                    break;
+                case 'MINIMUM_PRICE':
+                    total += item.price ? parseFloat(item.price) : 0;
+                    break;
+                case 'PRICE_RANGE':
+                    total += item.price_range_start ? parseFloat(item.price_range_start) : 0;
+                    break;
+                default:
+                    break;
+            }
+        })
+        return total?.toFixed(2);
+    }
+
+    const getOffedMinimumPrice = (services: any) => {
+        let total = 0;
+        let minPrice = getMinimumPrice(services) || 0;
+        let discountedPrice = getTotalDiscount(services) || 0;
+        total = Number(minPrice) - Number(discountedPrice);
+        return total?.toFixed(2);
+    }
+
+    const getDepositAmount = (services: any) => {
+        let totalDiposit = 0;
+        let total = 0;
+        let discountedPrice = 0;
+        services?.map((item: any) => {
+            if (item?.deposit_amount) {
+                totalDiposit += item.deposit_amount
+            }
+            if (item?.service_billing_type == 'DEPOSIT') {
+                switch (item?.price_type) {
+                    case 'FIXED':
+                        total = item.price * item.quantity;
+                        if (item?.discount) {
+                            if (item?.discount_type == 'PERCENTAGE') {
+                                discountedPrice = (total * item.discount) / 100
+                            } else {
+                                discountedPrice = total - item.discount
+                            }
+                            total = total - discountedPrice
+                        }
+                        totalDiposit += total;
+                        break;
+                    case 'UNIT_PRICE':
+                    case 'MINIMUM_PRICE':
+                        total = item.price ? parseFloat(item.price) : 0;
+                        if (item?.discount) {
+                            if (item?.discount_type == 'PERCENTAGE') {
+                                discountedPrice = (total * item.discount) / 100
+                            } else {
+                                discountedPrice = total - item.discount
+                            }
+                            total = total - discountedPrice
+                        }
+                        totalDiposit += total;
+                        break;
+                    case 'PRICE_RANGE':
+                        total = item.price_range_start ? parseFloat(item.price_range_start) : 0;
+                        if (item?.discount) {
+                            if (item?.discount_type == 'PERCENTAGE') {
+                                discountedPrice = (total * item.discount) / 100
+                            } else {
+                                discountedPrice = total - item.discount
+                            }
+                            total = total - discountedPrice
+                        }
+                        totalDiposit += total;
+                        break;
+                    default:
+                        break;
+                }
+            }
+        })
+        return totalDiposit?.toFixed(2);
     }
 
     const getPriceChargeTypeLabel = (type: any) => {
@@ -153,21 +272,122 @@ export default function ClientPortalContent() {
 
     const getIndivisualServicePriceValue = (service: any) => {
         let total = 0;
+        let discountedPrice = 0;
         switch (service?.price_type) {
             case 'FIXED':
                 total = service.price * service.quantity;
+                if (service?.discount) {
+                    if (service?.discount_type == 'PERCENTAGE') {
+                        discountedPrice = (total * service.discount) / 100
+                    } else {
+                        discountedPrice = total - service.discount
+                    }
+                    total = total - discountedPrice
+                }
                 return `$${total.toFixed(2)}`;
             case 'UNIT_PRICE':
-                return `$${service.price} ${getPriceChargeTypeLabel(service?.price_charge_type)}`;
+                if (service?.discount) {
+                    if (service?.discount_type == 'PERCENTAGE') {
+                        discountedPrice = (service.price * service.discount) / 100
+                    } else {
+                        discountedPrice = service.price - service.discount
+                    }
+                    total = service.price - discountedPrice
+                    return `$${total.toFixed(2)} ${getPriceChargeTypeLabel(service?.price_charge_type)}`
+                }
+                return `$${service.price?.toFixed(2)} ${getPriceChargeTypeLabel(service?.price_charge_type)}`;
             case 'MINIMUM_PRICE':
-                return `From $${service.price}`;
+                if (service?.discount) {
+                    if (service?.discount_type == 'PERCENTAGE') {
+                        discountedPrice = (service.price * service.discount) / 100
+                    } else {
+                        discountedPrice = service.price - service.discount
+                    }
+                    total = service.price - discountedPrice
+                    return `From $${total.toFixed(2)}`
+                }
+                return `From $${service.price?.toFixed(2)}`;
             case 'PRICE_RANGE':
-                return `From $${service.price_range_start} to $${service.price_range_end}`;
+                if (service?.discount) {
+                    if (service?.discount_type == 'PERCENTAGE') {
+                        discountedPrice = (service.price_range_start * service.discount) / 100
+                    } else {
+                        discountedPrice = service.price_range_start - service.discount
+                    }
+                    let updatedStart = service.price_range_start - discountedPrice
+                    let updatedEnd = service.price_range_end - discountedPrice
+                    return `From $${updatedStart?.toFixed(2)} to $${updatedEnd?.toFixed(2)}`
+                }
+                return `From $${service.price_range_start?.toFixed(2)} to $${service.price_range_end?.toFixed(2)}`;
             case 'INCLUDED':
                 return 'Included';
             default:
                 return '';
         }
+    }
+
+    const getServiceDiscount = (service: any) => {
+        if (service?.discount_type === "PERCENTAGE") {
+            return `${service?.discount}% off`;
+        } else {
+            return `$${service?.discount} off`;
+        }
+    }
+
+    const getTotalDiscount = (services: any) => {
+        let totalDiscount = 0;
+        services?.forEach((service: any) => {
+            switch (service?.price_type) {
+                case 'FIXED':
+                    if (service?.discount) {
+                        let total = service.price * service.quantity;
+                        if (service?.discount_type == 'PERCENTAGE') {
+                            totalDiscount += (total * service.discount) / 100;
+                        } else {
+                            totalDiscount += service.discount;
+                        }
+                    }
+                    break;
+                case 'UNIT_PRICE':
+                case 'MINIMUM_PRICE':
+                    if (service?.discount) {
+                        if (service?.discount_type == 'PERCENTAGE') {
+                            totalDiscount += (service.price * service.discount) / 100;
+                        } else {
+                            totalDiscount += service.discount;
+                        }
+                    }
+                    break;
+                case 'PRICE_RANGE':
+                    if (service?.discount) {
+                        if (service?.discount_type == 'PERCENTAGE') {
+                            totalDiscount += (service.price_range_start * service.discount) / 100;
+                        } else {
+                            totalDiscount += service.discount;
+                        }
+                    }
+                    break;
+                default:
+                    break;
+            }
+        })
+        return totalDiscount.toFixed(2);
+    }
+
+    const handleSelectAddon = async (service: any, isAdding: boolean) => {
+        let currentAddedAddons = [...selectedAddon]
+        if (isAdding) {
+            currentAddedAddons.push(service?.id)
+        } else {
+            currentAddedAddons = currentAddedAddons?.filter((item: any) => item != service?.id);
+        }
+        setSelectedAddon(currentAddedAddons);
+    }
+
+    const handlePackageSelect = (service: any) => {
+        if (proposalDetails?.engagement_data?.find((item: any) => item?.email == currentUserEmail)?.signed_at) return;
+        setSelectedPackage(service);
+        setSelectedAddon([]);
     }
 
     const getDurationTypeLabel = (type: any) => {
@@ -241,6 +461,21 @@ export default function ClientPortalContent() {
                     let newData = res.data.data;
                     setProposalDetails(res.data.data);
                     setIsPageLoading(false);
+                    let addedAddOns = newData?.proposal_services?.filter((item: any) => item.is_optional && item.add_on_included);
+                    let currentAddedAddons = [...selectedAddon];
+                    addedAddOns.forEach((item: any) => {
+                        if (!currentAddedAddons.includes(item.id)) {
+                            currentAddedAddons.push(item.id);
+                        }
+                    })
+                    setSelectedAddon(currentAddedAddons);
+                    let addedPackageServices = newData?.proposal_services?.filter((item: any) => item.package_name && item.package_name == newData?.selected_package_name);
+                    if (addedPackageServices?.length > 0) {   
+                        setSelectedPackage({
+                            package_name: newData?.selected_package_name,
+                            services: addedPackageServices
+                        })
+                    }
                     const hasBrochure = Boolean(newData?.content_pdf_data?.url);
 
                     const hasPackages = newData?.proposal_services?.some(
@@ -251,10 +486,15 @@ export default function ClientPortalContent() {
                         (item: any) => item.is_optional
                     );
 
+                    const hasPayment = newData?.proposal_services?.some(
+                        (item: any) => item.payment_required
+                    );
+
                     const visibleSteps = ALL_STEPS.filter((step) => {
                         if (step === "Brochure") return hasBrochure;
                         if (step === "Packages") return hasPackages;
                         if (step === "Add-ons") return hasAddOns;
+                        if (step === "Payments") return hasPayment;
                         return true;
                     });
 
@@ -279,15 +519,81 @@ export default function ClientPortalContent() {
         setCurrentProposalStep(prevStep);
     }
 
-    const handleNextStep = () => {
-        if (currentProposalStep === 'Review agreement') {
-            setShowEngagementLetter(!showEngagementLetter);
-            const params = new URLSearchParams(searchParams.toString());
-            params.set('step', 'Engagement Letter');
-            router.replace(`?${params.toString()}`, { scroll: false });
-        } else {
-            const nextStep = proposalSteps[proposalSteps.indexOf(currentProposalStep) + 1];
-            setCurrentProposalStep(nextStep);
+    const handleNextStep = async () => {
+        try {
+            if (currentProposalStep === 'Review agreement' && !isCurrentUserSigned()) {
+                setShowEngagementLetter(!showEngagementLetter);
+                const params = new URLSearchParams(searchParams.toString());
+                params.set('step', 'Engagement Letter');
+                router.replace(`?${params.toString()}`, { scroll: false });
+            } else {
+                if (currentProposalStep == 'Add-ons' && !isCurrentUserSigned()) {
+                    setAddonSaveLoading(true);
+                    let allServices = proposalDetails?.proposal_services?.map((item: any) => {
+                        if (selectedAddon.includes(item.id)) {
+                            return {
+                                ...item,
+                                add_on_included: true,
+                            }
+                        } else {
+                            return {
+                                ...item,
+                                add_on_included: false,
+                            }
+                        }                
+                    });
+                    let payload = {
+                        proposal_id: proposalDetails?.id,
+                        current_step: 'Services',
+                        service_grand_total: proposalDetails?.service_total_amount,
+                        service: allServices,
+                    }
+                    await apiPut<any>('/proposal', payload).then((res) => {
+                        if (res.data.success) {
+                            setAddonSaveLoading(false);
+                            const params = new URLSearchParams(searchParams.toString());
+                            const nextStep = proposalSteps[proposalSteps.indexOf(currentProposalStep) + 1];
+                            setCurrentProposalStep(nextStep);
+                            params.set('step', nextStep);
+                            router.replace(`?${params.toString()}`, { scroll: false });
+                        }
+                    }).catch((err) => {
+                        setAddonSaveLoading(false);
+                        console.log('error in next step', err);
+                    })
+                } else if (currentProposalStep === 'Packages' && !isCurrentUserSigned()) {
+                    setPackageSaveLoading(true);
+                    let payload = {
+                        proposal_id: proposalDetails?.id,
+                        current_step: 'Services',
+                        service_grand_total: proposalDetails?.service_total_amount,
+                        service: proposalDetails?.proposal_services,
+                        selected_package_name: selectedPackage?.package_name,
+                    }
+                    await apiPut<any>('/proposal', payload).then((res) => {
+                        if (res.data.success) {
+                            setPackageSaveLoading(false);
+                            const params = new URLSearchParams(searchParams.toString());
+                            const nextStep = proposalSteps[proposalSteps.indexOf(currentProposalStep) + 1];
+                            setCurrentProposalStep(nextStep);
+                            params.set('step', nextStep);
+                            router.replace(`?${params.toString()}`, { scroll: false });
+                        }
+                    }).catch((err) => {
+                        setPackageSaveLoading(false);
+                        console.log('error in next step', err);
+                    })
+                } else {
+                    const params = new URLSearchParams(searchParams.toString());
+                    const nextStep = proposalSteps[proposalSteps.indexOf(currentProposalStep) + 1];
+                    setCurrentProposalStep(nextStep);
+                    params.set('step', nextStep);
+                    router.replace(`?${params.toString()}`, { scroll: false });
+                }
+            }
+        } catch (error) {
+            setAddonSaveLoading(false);
+            console.log('error in next step', error);
         }
     }
 
@@ -350,6 +656,7 @@ export default function ClientPortalContent() {
 
             setFinalSignData({
                 signature,
+                signed_at: new Date(),
                 ip_data: {
                     latitude,
                     longitude,
@@ -375,23 +682,61 @@ export default function ClientPortalContent() {
             if (finalSignData?.signature === '' && !is_download) return;
             if (!pdfRef.current) return;
 
-            if (!is_acepted) {
+            if (!is_download) {
+                if (!is_acepted) {
                 setDeclineLoading(true);
-            } else {
-                setFinishLoading(true);
+                } else {
+                    setFinishLoading(true);
+                }
             }
             const canvas = await html2canvas(pdfRef.current, {
                 scale: 2,
                 useCORS: true,
             });
 
-            const imgData = canvas.toDataURL("image/png");
-
             const pdf = new jsPDF("p", "mm", "a4");
-            const pdfWidth = 210;
-            const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+            const pageWidth = 210;
+            const pageHeight = 297;
+            const topPadding = 10;
+            const bottomPadding = 22;
 
-            pdf.addImage(imgData, "PNG", 0, 0, pdfWidth, pdfHeight);
+            const usableHeightMm = pageHeight - topPadding - bottomPadding;
+
+            const pxPerMm = canvas.width / pageWidth;
+            const usableHeightPx = usableHeightMm * pxPerMm;
+
+            let offsetY = 0;
+            let page = 0;
+            while (offsetY < canvas.height) {
+                const pageCanvas = document.createElement("canvas");
+                const pageCtx = pageCanvas.getContext("2d")!;
+
+                pageCanvas.width = canvas.width;
+                pageCanvas.height = Math.min(usableHeightPx, canvas.height - offsetY);
+
+                pageCtx.drawImage(
+                    canvas,
+                    0,
+                    offsetY,
+                    canvas.width,
+                    pageCanvas.height,
+                    0,
+                    0,
+                    canvas.width,
+                    pageCanvas.height
+                );
+
+                const imgData = pageCanvas.toDataURL("image/png");
+
+                if (page > 0) pdf.addPage();
+
+                const imgHeightMm = pageCanvas.height / pxPerMm;
+
+                pdf.addImage(imgData, "PNG", 0, topPadding, pageWidth, imgHeightMm);
+
+                offsetY += usableHeightPx;
+                page++;
+            }
 
             const pdfBlob = pdf.output("blob");
             if (is_download) {
@@ -431,21 +776,13 @@ export default function ClientPortalContent() {
         try {
             const params = new URLSearchParams(searchParams.toString());
             const proposal_id = params.get("proposal_id");
-            let payload = {}
-            if (!is_acepted) {
-                payload = {
-                    proposal_id: proposal_id,
-                    is_acepted: false,
-                    engagement_pdf_url: pdfData?.url,
-                }
-            } else {
-                payload = {
-                    proposal_id: proposal_id,
-                    engagement_pdf_url: pdfData?.url,
-                    signature: finalSignData?.signature,
-                    ip_data: finalSignData?.ip_data,
-                    is_accepted: true
-                }
+            let payload = {
+                proposal_id: proposal_id,
+                engagement_pdf_url: pdfData?.url,
+                signature: finalSignData?.signature,
+                ip_data: finalSignData?.ip_data,
+                sign_status: is_acepted ? 'accepted' : 'declined',
+                signed_user_email: currentUserEmail
             }
             await apiPost<any>("/proposal/sign", payload).then((res) => {
                 if (res.data.success) {
@@ -471,22 +808,48 @@ export default function ClientPortalContent() {
         }
     }
 
-    const gePackageCardList = () => {
-        let groupByPackageName = groupBy(proposalDetails?.proposal_services, 'package_name');
-        let packageCardList = [];
-        for (const key in groupByPackageName) {
-            packageCardList.push({
-                package_name: key,
-                services: groupByPackageName[key]
-            });
+    const getPackageCardList = () => {
+        if (proposalDetails?.proposal_services?.every((service: any) => service?.package_name)) {
+            let groupByPackageName = groupBy(proposalDetails?.proposal_services, 'package_name');
+            let packageCardList = [];
+            for (const key in groupByPackageName) {
+                packageCardList.push({
+                    package_name: key,
+                    services: groupByPackageName[key]
+                });
+            }
+            if (!proposalDetails?.selected_package_name) {
+                setSelectedPackage(packageCardList[0]);
+            }
+            return packageCardList;
+        } else {
+            return [];
         }
-        return packageCardList;
+    }
+
+    const getOptionalServices = (serviceList: any) => {
+        let optionalServices = serviceList?.filter((service: any) => service.is_optional);
+        return optionalServices;
     }
 
     const handleViewAddDoc = (doc: any, index: number) => {
         setSelectedDoc(doc);
         setSelectedDocIndex(index);
         setShowAddDocView(true);
+    }
+
+    const getSelectedServices = () => {
+        let selectedServices: any = [];
+        if (selectedPackage && selectedPackage?.services?.length > 0) {
+            selectedServices = selectedPackage?.services?.filter((service: any) => !service?.is_optional);
+            if (selectedAddon?.length > 0) {
+                let addonServices = selectedPackage?.services?.filter((service: any) => selectedAddon?.includes(service?.id));
+                selectedServices = [...selectedServices, ...addonServices];
+            }
+        } else {
+            selectedServices = proposalDetails?.proposal_services?.filter((service: any) => !service?.is_optional);
+        }
+        return selectedServices;
     }
 
     const handleFinishSignAddDoc = async () => {
@@ -507,6 +870,7 @@ export default function ClientPortalContent() {
                 })
                 return;
             }
+            setFinishSignInLoading(true);
             const bytes = await fetch(doc?.original_pdf_url).then(r => r.arrayBuffer());
             const pdfDoc = await PDFDocument.load(bytes);
 
@@ -568,17 +932,20 @@ export default function ClientPortalContent() {
                                     message: "Document signed successfully",
                                     type: "success",
                                 })
-                                await getProposalData(proposal_id);
+                                setFinishSignInLoading(false);
+                                await getProposalData(proposal_id, false);
                                 setShowAddDocView(false)
                                 setExpendAddDocs(true);
                                 setExpendTerms(false);
                             } else {
+                                setFinishSignInLoading(false);
                                 toast.push({
                                     message: "Failed to sign document",
                                     type: "error",
                                 })
                             }
                         }).catch((error: any) => {
+                            setFinishSignInLoading(false);
                             console.log(error);
                             toast.push({
                                 message: "Failed to sign document",
@@ -586,12 +953,14 @@ export default function ClientPortalContent() {
                             })
                         })
                     } else {
+                        setFinishSignInLoading(false);
                         toast.push({
                             message: "Failed to sign document",
                             type: "error",
                         })
                     }
                 }).catch(error => {
+                    setFinishSignInLoading(false);
                     console.log(error);
                     toast.push({
                         message: "Failed to sign document",
@@ -599,6 +968,7 @@ export default function ClientPortalContent() {
                     })
                 })
         } catch (error) {
+            setFinishSignInLoading(false);
             console.log(error);
             toast.push({
                 message: "Failed to sign document",
@@ -607,6 +977,35 @@ export default function ClientPortalContent() {
         }
     }
 
+    const isAgrementSigned = () => {
+        let isSigned = false;
+        if (proposalDetails?.engagement_data?.every((item: any) => item?.signed_at)) {
+            isSigned = true;
+        }
+        return isSigned;
+    }
+
+    const isAgrementDeclined = () => {
+        let isDeclined = false;
+        if (proposalDetails?.engagement_data?.some((item: any) => item?.sign_status == 'declined')) {
+            isDeclined = true;
+        }
+        return isDeclined;
+    }
+
+    const isCurrentUserSigned = () => {
+        let currentUserSigned = false;
+        let currentUserSignData = proposalDetails?.engagement_data?.find((item: any) => item?.email == currentUserEmail);
+        if (currentUserSignData?.signed_at) {
+            currentUserSigned = true;
+        }
+        return currentUserSigned;
+    }
+
+    const getCurrentUserSignData = () => {
+        let currentUserSignData = proposalDetails?.engagement_data?.find((item: any) => item?.email == currentUserEmail);
+        return currentUserSignData;
+    }
 
     useEffect(() => {
         if (!isLoaded) return;
@@ -614,11 +1013,23 @@ export default function ClientPortalContent() {
         const clientToken = params.get("token");
         const client_id = params.get("client_id");
         const proposal_id = params.get("proposal_id");
-
-        if (proposal_id) {
-            getProposalData(proposal_id);
-        }
-        if (params && clientToken) {
+        const emailId: any = params.get("email");
+        setCurrentUserEmail(emailId);
+        const isPreview = params.get("is_preview");
+        setPreviewMode(isPreview == "true");
+        let storedToken = Cookies.get("__client_session");
+        if (storedToken) {
+            setActive({ session: storedToken })
+                .then(() => {
+                    if (proposal_id) {
+                        getProposalData(proposal_id);
+                    }
+                    params.delete("token");
+                    router.replace(`?${params.toString()}`, { scroll: false });
+                }).catch((err) => {
+                    console.log('error in setting active', err);
+                });
+        } else if (params && clientToken) {
             setIsPageLoading(true);
             try {
                 setActive({ session: clientToken })
@@ -627,6 +1038,9 @@ export default function ClientPortalContent() {
                         Cookies.set("__client_id", client_id);
                         params.delete("token");
                         router.replace(`?${params.toString()}`, { scroll: false });
+                        if (proposal_id) {
+                            getProposalData(proposal_id);
+                        }
                     }).catch((err) => {
                         setIsPageLoading(false);
                         console.log('error in setting active', err);
@@ -646,6 +1060,10 @@ export default function ClientPortalContent() {
         }
     }, [router])
 
+    useEffect(() => {
+        setPackageCardList(getPackageCardList());
+    }, [proposalDetails])
+
     return (
         isPageLoading ?
             <Loader2 className="animate-spin absolute top-[50%] left-[50%]" />
@@ -659,7 +1077,7 @@ export default function ClientPortalContent() {
                         >
                             <SplashScreenStep
                                 proposalData={proposalDetails}
-                                appliedColor={proposalDetails?.proposal_theme_data?.theme_color}
+                                appliedColor={proposalDetails?.proposal_theme_data?.theme_color || '#375dfb'}
                                 handleCurrentThemeStep={handleCurrentThemeStep}
                             />
                         </div>
@@ -708,11 +1126,11 @@ export default function ClientPortalContent() {
                                                         style={{
                                                             backgroundColor:
                                                                 currentProposalStep === step
-                                                                    ? proposalDetails?.proposal_theme_data?.theme_color
+                                                                    ? proposalDetails?.proposal_theme_data?.theme_color || '#375dfb'
                                                                     : "#fff",
                                                             borderColor:
                                                                 currentProposalStep === step
-                                                                    ? proposalDetails?.proposal_theme_data?.theme_color
+                                                                    ? proposalDetails?.proposal_theme_data?.theme_color || '#375dfb'
                                                                     : "#E2E4E9",
                                                         }}
                                                     >
@@ -732,6 +1150,12 @@ export default function ClientPortalContent() {
 
                                 <div></div>
                             </div>
+                            {isAgrementSigned() &&
+                                <div className="p-3 bg-[#E8FDF6] border-b border-[#08A674] flex items-center gap-2">
+                                    <span>This proposal has been accepted!</span>
+                                    <span onClick={() => handleViewEngagementPdf()} className="text-[#5A51E7] cursor-pointer hover:text-[#423CAA]">View engagement letter.</span>
+                                </div>
+                            }
                             <div
                                 style={applyBgStyle()}
                                 className="h-[92vh] relative"
@@ -742,15 +1166,18 @@ export default function ClientPortalContent() {
                                             <div className="h-[75vh] overflow-auto pt-10">
                                                 <PackageCards
                                                     proposalDetails={proposalDetails}
-                                                    packageCardList={gePackageCardList()}
+                                                    packageCardList={packageCardList}
                                                     getServicePriceLabel={getServicePriceLabel}
                                                     getServiceEndDate={getServiceEndDate}
                                                     getServicePriceValue={getServicePriceValue}
                                                     getIndivisualServicePriceValue={getIndivisualServicePriceValue}
+                                                    handlePackageSelect={handlePackageSelect}
+                                                    selectedPackage={selectedPackage}
+                                                    getOptionalServices={getOptionalServices}
                                                 />
                                             </div>
                                         :
-                                            <div className="bg-white border border-[#E2E4E9] rounded-[10px] border-t-[10px] shadow-[0px_16px_32px_-12px_#585C5F1A]" style={{ borderTopColor: proposalDetails?.proposal_theme_data?.theme_color }}>
+                                            <div className="bg-white border border-[#E2E4E9] rounded-[10px] border-t-[10px] shadow-[0px_16px_32px_-12px_#585C5F1A]" style={{ borderTopColor: proposalDetails?.proposal_theme_data?.theme_color || '#375dfb' }}>
                                                 <div className="flex items-center justify-between px-4 py-6 border-b border-[#E2E4E9]">
                                                     <span className="text-[13px] font-[450]">{proposalDetails?.message_from?.name}</span>
                                                     <span className="text-[#525866] text-[11px]">Starting on {proposalDetails?.contract_start_type == "ON_SPECIFIC_DATE" ? proposalDetails?.contract_start_date ? format(proposalDetails?.contract_start_date, 'dd/MM/yyyy') : '--' : 'acceptance'}</span>
@@ -758,7 +1185,7 @@ export default function ClientPortalContent() {
                                                 {currentProposalStep === 'Introduction' &&
                                                     <IntroStep
                                                         proposalDetails={proposalDetails}
-                                                        appliedColor={proposalDetails?.proposal_theme_data?.theme_color}
+                                                        appliedColor={proposalDetails?.proposal_theme_data?.theme_color || '#375dfb'}
                                                         getEmbedUrl={getEmbedUrl}
                                                         handleThumbnailType={handleThumbnailType}
                                                         thumbnailType={thumbnailType}
@@ -772,6 +1199,16 @@ export default function ClientPortalContent() {
                                                 {currentProposalStep === 'Services' &&
                                                     <ServicesStep
                                                         proposalDetails={proposalDetails}
+                                                        selectedPackage={selectedPackage}
+                                                    />
+                                                }
+                                                {currentProposalStep === 'Add-ons' &&
+                                                    <AddOnsStep
+                                                        proposalDetails={proposalDetails}
+                                                        selectedPackage={selectedPackage}
+                                                        getIndivisualServicePriceValue={getIndivisualServicePriceValue}
+                                                        handleSelectAddon={handleSelectAddon}
+                                                        selectedAddon={selectedAddon}
                                                     />
                                                 }
                                                 {currentProposalStep === 'Pricing' &&
@@ -779,9 +1216,16 @@ export default function ClientPortalContent() {
                                                         proposalDetails={proposalDetails}
                                                         getServicePriceValue={getServicePriceValue}
                                                         getIndivisualServicePriceValue={getIndivisualServicePriceValue}
+                                                        getServiceDiscount={getServiceDiscount}
                                                         getServicePriceLabel={getServicePriceLabel}
-                                                        appliedColor={proposalDetails?.proposal_theme_data?.theme_color}
+                                                        appliedColor={proposalDetails?.proposal_theme_data?.theme_color || '#375dfb'}
                                                         getServiceEndDate={getServiceEndDate}
+                                                        selectedPackage={selectedPackage}
+                                                        selectedAddon={selectedAddon}
+                                                        getMinimumPrice={getMinimumPrice}
+                                                        getDepositAmount={getDepositAmount}
+                                                        getTotalDiscount={getTotalDiscount}
+                                                        getOffedMinimumPrice={getOffedMinimumPrice}
                                                     />
                                                 }
                                                 {currentProposalStep === 'Review agreement' &&
@@ -795,11 +1239,15 @@ export default function ClientPortalContent() {
                                                         expendTerms={expendTerms}
                                                         setExpendAddDocs={setExpendAddDocs}
                                                         expendAddDocs={expendAddDocs}
+                                                        isCurrentUserSigned={isCurrentUserSigned}
+                                                        getCurrentUserSignData={getCurrentUserSignData}
                                                     />
                                                 }
                                                 {currentProposalStep === 'Next Step' &&
                                                     <NextStep
                                                         proposalDetails={proposalDetails}
+                                                        isAgrementSigned={isAgrementSigned}
+                                                        isAgrementDeclined={isAgrementDeclined}
                                                     />
                                                 }
                                             </div>
@@ -807,7 +1255,8 @@ export default function ClientPortalContent() {
                                         {showAddDocView ? 
                                             <div className={`flex mt-3 mb-3 justify-between`}>
                                                 <Button
-                                                    style={{ borderColor: proposalDetails?.proposal_theme_data?.theme_color }}
+                                                    disabled={finishSignInLoading}
+                                                    style={{ borderColor: proposalDetails?.proposal_theme_data?.theme_color || '#375dfb' }}
                                                     variant="default"
                                                     className="flex items-center gap-2 bg-white text-black border hover:bg-white"
                                                     onClick={() => setShowAddDocView(false)}
@@ -817,11 +1266,13 @@ export default function ClientPortalContent() {
                                                 </Button>
                                                 {!selectedDoc?.signed_pdf_url &&
                                                     <Button
-                                                        style={{ backgroundColor: proposalDetails?.proposal_theme_data?.theme_color }}
+                                                        disabled={finishSignInLoading}
+                                                        style={{ backgroundColor: proposalDetails?.proposal_theme_data?.theme_color || '#375dfb' }}
                                                         variant="default"
                                                         className="flex items-center gap-2"
                                                         onClick={() => handleFinishSignAddDoc()}
                                                     >
+                                                        {finishSignInLoading && <Loader2 size={14} className="animate-spin" />}
                                                         {'Finish Signing'}
                                                     </Button>
                                                 }
@@ -830,7 +1281,7 @@ export default function ClientPortalContent() {
                                             <div className={`flex mt-3 ${currentProposalStep === 'Introduction' ? 'justify-end' : 'justify-between'}`}>
                                                 {currentProposalStep !== 'Introduction' &&
                                                     <Button
-                                                        style={{ borderColor: proposalDetails?.proposal_theme_data?.theme_color }}
+                                                        style={{ borderColor: proposalDetails?.proposal_theme_data?.theme_color || '#375dfb' }}
                                                         variant="default"
                                                         className="flex items-center gap-2 bg-white text-black border hover:bg-white"
                                                         onClick={() => handlePrevStep()}
@@ -840,14 +1291,17 @@ export default function ClientPortalContent() {
                                                     </Button>}
                                                 {currentProposalStep !== 'Next Step' &&
                                                     <Button
-                                                        style={{ backgroundColor: proposalDetails?.proposal_theme_data?.theme_color }}
+                                                        disabled={addonSaveLoading || packageSaveLoading}
+                                                        style={{ backgroundColor: proposalDetails?.proposal_theme_data?.theme_color || '#375dfb' }}
                                                         variant="default"
                                                         className="flex items-center gap-2"
                                                         onClick={() => handleNextStep()}
                                                     >
-                                                        {currentProposalStep === 'Review agreement' ? 'Review Agreement' : 'Next'}
+                                                        {(addonSaveLoading || packageSaveLoading) && <Loader2 className="animate-spin" />}
+                                                        {(currentProposalStep === 'Review agreement' && !isCurrentUserSigned()) ? 'Review Agreement' : 'Next'}
                                                         <ChevronRight size={14} />
-                                                    </Button>}
+                                                    </Button>
+                                                }
                                             </div>
                                         }
                                     </div>
@@ -950,8 +1404,8 @@ export default function ClientPortalContent() {
                                 <Button
                                     disabled={!isAgree || !signature || signatureError?.showError}
                                     style={{
-                                        backgroundColor: (!isAgree || !signature || signatureError?.showError) ? '#E2E4E9' : proposalDetails?.proposal_theme_data?.theme_color,
-                                        borderColor: (!isAgree || !signature || signatureError?.showError) ? '#E2E4E9' : proposalDetails?.proposal_theme_data?.theme_color
+                                        backgroundColor: (!isAgree || !signature || signatureError?.showError) ? '#E2E4E9' : proposalDetails?.proposal_theme_data?.theme_color || '#375dfb',
+                                        borderColor: (!isAgree || !signature || signatureError?.showError) ? '#E2E4E9' : proposalDetails?.proposal_theme_data?.theme_color || '#375dfb'
                                     }}
                                     onClick={handleApplySignature}
                                     variant="default"
@@ -982,7 +1436,7 @@ export default function ClientPortalContent() {
                                     Exit Signing
                                 </Button>
                                 <Button
-                                    style={{ backgroundColor: proposalDetails?.proposal_theme_data?.theme_color }}
+                                    style={{ backgroundColor: proposalDetails?.proposal_theme_data?.theme_color || '#375dfb' }}
                                     onClick={handleStayAndContinue}
                                     variant="default"
                                     className={`w-full`}
@@ -1061,7 +1515,7 @@ export default function ClientPortalContent() {
                                 <div className="px-4 py-5 border-b border-[#E2E4E9]">
                                     <span>EngagementLetter.pdf</span>
                                 </div>
-                                <div ref={pdfRef} className="px-[8rem] py-[5rem]">
+                                <div className="px-[8rem] py-[5rem]">
                                     <div className="w-full flex justify-center items-center">
                                         <span className="font-[650] text-[15px]">ENGAGEMENT LETTER</span>
                                     </div>
@@ -1087,7 +1541,7 @@ export default function ClientPortalContent() {
                                         <div className="font-[550] mt-4 mb-3"><span className="me-2">2.</span> Scope of Services</div>
                                         <div className="">{`The services to be provided include, but are not limited to:`}</div>
                                         <ul className="list-disc ms-4 my-2 leading-[2]">
-                                            {proposalDetails?.proposal_services?.map((service: any, idx: number) => ( 
+                                            {getSelectedServices()?.map((service: any, idx: number) => ( 
                                                 <li key={idx}>{service?.service_name}</li>
                                             ))}
                                         </ul>
@@ -1120,6 +1574,133 @@ export default function ClientPortalContent() {
                                         </div>
                                     </div>
                                 </div>
+                                {/* PDF Data */}
+                                <div
+                                    style={{
+                                        position: "fixed",
+                                        top: "-10000px",
+                                        left: "-10000px",
+                                        width: "210mm",
+                                    }}
+                                >
+                                    <div ref={pdfRef} className="px-[8rem] py-[5rem]">
+                                        <div className="w-full flex justify-center items-center">
+                                            <span className="font-[650] text-[15px]">ENGAGEMENT LETTER</span>
+                                        </div>
+                                        <p className="text-[13px] my-5">{'This Engegement Letter ("Agreement") is made between:'}</p>
+                                        <div className="flex items-center gap-[8rem]">
+                                            <div>
+                                                <div className="font-[550]">Service Provider:</div>
+                                                <div>{proposalDetails?.organization?.organization_name}</div>
+                                                <div>{proposalDetails?.organization?.email}</div>
+                                            </div>
+                                            <div>
+                                                <div className="font-[550]">Client:</div>
+                                                <div>{proposalDetails?.client?.client_name}</div>
+                                                <div>{proposalDetails?.client?.client_contacts?.[0]?.contact_email}</div>
+                                            </div>
+                                        </div>
+                                        <hr className="border border-[#E2E4E9] my-5" />
+                                        <div>
+                                            <div className="font-[550] mt-4 mb-3"><span className="me-2">1.</span> Purpose of Engagement</div>
+                                            <div className="">{`${proposalDetails?.organization?.organization_name} ("we", "us", "our") is engaged by ${proposalDetails?.client?.client_name} ("you", "your", "client") to provide professional advisory and consulting services as outlined in the accepted proposal titled ${proposalDetails?.proposal_name}.`}</div>
+                                        </div>
+                                        <div className="mt-3">
+                                            <div className="font-[550] mt-4 mb-3"><span className="me-2">2.</span> Scope of Services</div>
+                                            <div className="">{`The services to be provided include, but are not limited to:`}</div>
+                                            <ul className="list-disc ms-4 my-2 leading-[2]">
+                                                {getSelectedServices()?.map((service: any, idx: number) => ( 
+                                                    <li key={idx}>{service?.service_name}</li>
+                                                ))}
+                                            </ul>
+                                            <div>{`The detailed scope, deliverables, and timelines are described in the Proposal Summary, which forms part of this Agreement.`}</div>
+                                        </div>
+                                        <div className="mt-3">
+                                            <div className="font-[550] mt-4 mb-3"><span className="me-2">3.</span> Commencement and Term</div>
+                                            <div>{`This engagement commences on date acceptance of this Engagement Letter`}</div>
+                                            <ul className="list-disc ms-4 mt-2">
+                                                <li>{`Remains valid until ${proposalDetails?.contract_end_date ? format(proposalDetails?.contract_end_date, 'dd MMMM yyyy') : ''}, unless terminated earlier.`}</li>
+                                            </ul>
+                                            <div className="mt-2">{`We will not act on any matters prior to acceptance unless agreed in writing.`}</div>
+                                        </div>
+                                        <div className="mt-3">
+                                            <div className="font-[550] mt-4 mb-3"><span className="me-2">4.</span> Fees and Payment</div>
+                                            <div>{`Fees will be charged in accordance with the pricing outlined in the accepted proposal.`}</div>
+                                            <div>{`Invoices will be issued as agreed and are payable within the stayed payment terms.`}</div>
+                                        </div>
+                                        <div className="mt-3">
+                                            <div className="font-[550] mt-4 mb-3"><span className="me-2">5.</span> Client Responsibilities</div>
+                                            <div>{`Both parties agree to keep confidential all information outlined during course of this engagement, except where disclosure is required by law or professional obligations`}</div>
+                                        </div>
+                                        <div className="flex flex-col gap-2 mt-[20rem]">
+                                            {proposalDetails?.engagement_data?.map((item: any, idx: number) => (
+                                                <div key={idx} className="border border-l-[4px] border-[#E2E4E9] p-4 flex flex-col gap-3" style={{ borderLeftColor: item?.email == currentUserEmail && finalSignData?.signed_at ? proposalDetails?.proposal_theme_data?.theme_color : item?.signed_at ? '#2D9F75' : proposalDetails?.proposal_theme_data?.theme_color }}>
+                                                    <div className="flex items-center gap-2 w-[65%]">
+                                                        <div className="me-2 text-[#9CA3AF] text-[13px] w-[30%] text-end">Signatory</div>
+                                                        <div className="border border-[#E2E4E9] w-full p-2 text-[13px]">{item?.signatory_name}</div>
+                                                    </div>
+                                                    {(item?.email == currentUserEmail && finalSignData?.signed_at) ?
+                                                        <>
+                                                            <div className="flex items-center gap-2 w-[65%]">
+                                                                <div className="me-2 text-[#9CA3AF] text-[13px] w-[30%] text-end">Signed</div>
+                                                                <div className="border border-[#E2E4E9] w-full px-2 text-[13px] relative h-[50px]">
+                                                                    <span className="proposal-signature-input-pdf absolute bottom-[13px]">{finalSignData?.signature}</span>
+                                                                </div>
+                                                            </div>
+                                                            <div className="flex items-center gap-2 w-[65%]">
+                                                                <span className="me-2 text-[#9CA3AF] text-[13px] w-[30%] text-end">Time</span>
+                                                                <div className="border border-[#E2E4E9] w-full p-2 text-[13px]">
+                                                                    {finalSignData?.signed_at ? format(finalSignData?.signed_at, 'eeee, MMMM dd, yyyy hh:mm a') : ''}
+                                                                </div>
+                                                            </div>
+                                                            <div className="flex items-center gap-2 w-[65%]">
+                                                                <span className="me-2 text-[#9CA3AF] text-[13px] w-[30%] text-end">IP Address</span>
+                                                                <div className="border border-[#E2E4E9] w-full p-2 text-[13px]">
+                                                                    {finalSignData?.ip_data?.ip_address}
+                                                                </div>
+                                                            </div>
+                                                        </>
+                                                    :
+                                                    item?.signed_at ?
+                                                        <>
+                                                            <div className="flex items-center gap-2 w-[65%]">
+                                                                <div className="me-2 text-[#9CA3AF] text-[13px] w-[30%] text-end">Signed</div>
+                                                                <div className="border border-[#E2E4E9] w-full px-2 text-[13px] relative h-[50px]">
+                                                                    <span className="proposal-signature-input-pdf absolute bottom-[13px]">{item?.signature}</span>
+                                                                </div>
+                                                            </div>
+                                                            <div className="flex items-center gap-2 w-[65%]">
+                                                                <span className="me-2 text-[#9CA3AF] text-[13px] w-[30%] text-end">Time</span>
+                                                                <div className="border border-[#E2E4E9] w-full p-2 text-[13px]">
+                                                                    {item?.signed_at ? format(item?.signed_at, 'eeee, MMMM dd, yyyy hh:mm a') : ''}
+                                                                </div>
+                                                            </div>
+                                                            <div className="flex items-center gap-2 w-[65%]">
+                                                                <span className="me-2 text-[#9CA3AF] text-[13px] w-[30%] text-end">IP Address</span>
+                                                                <div className="border border-[#E2E4E9] w-full p-2 text-[13px]">
+                                                                    {item?.ip_data?.ip_address}
+                                                                </div>
+                                                            </div>
+                                                        </>
+                                                    :
+                                                        <>
+                                                            <div className="flex items-center gap-2 w-[65%]">
+                                                                <span className="me-2 text-[#9CA3AF] text-[13px] w-[30%] text-end">Status</span>
+                                                                <div className={`border border-[#E2E4E9] w-full p-2`}>
+                                                                    <div className={`p-2 text-[13px] flex items-center gap-1 ${item?.sign_status == 'pending' ? 'bg-[#E6F0FE]' : 'bg-[#FDEDF0]'}`}>
+                                                                        {item?.sign_status == 'pending' ? <Info size={14} className="text-[#6366F3]" /> : <CircleX size={14} className="text-[#F87171]" />}
+                                                                        {item?.sign_status == 'pending' ? `Proposal still requires signature from ${item?.signatory_name}` : `Proposal declined by ${item?.signatory_name}`}
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </>
+                                                    }
+                                                    <div>{item?.description}</div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                         <div className="absolute bottom-0 bg-white flex gap-2 w-full justify-end items-center border-t border-[#E2E4E9] p-5">
@@ -1134,7 +1715,7 @@ export default function ClientPortalContent() {
                             </Button>
                             <Button
                                 disabled={finishLoading || declineLoading}
-                                style={{ backgroundColor: finalSignData?.signature ? proposalDetails?.proposal_theme_data?.theme_color : '#F6F8FA' }}
+                                style={{ backgroundColor: finalSignData?.signature ? (proposalDetails?.proposal_theme_data?.theme_color || '#375dfb') : '#F6F8FA' }}
                                 variant="default"
                                 className={`flex items-center gap-2 bg-[#F6F8FA] hover:bg-[#F6F8FA] ${finalSignData?.signature ? 'text-white' : 'text-[#CDD0D5] cursor-not-allowed border border-[#E2E4E9]'}`}
                                 onClick={() => handleFinishSigning()}
