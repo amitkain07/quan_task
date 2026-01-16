@@ -51,8 +51,8 @@ export default function PackageTable({
   return (
     <>
       {/* Search + Filter */}
-      <div className="w-full flex gap-3 justify-between pb-4 items-center">
-        <div className="relative w-1/3">
+      <div className="w-full flex flex-col md:flex-row gap-3 justify-start md:justify-between pb-4 md:items-center">
+        <div className="relative w-full md:w-1/4">
           <Search
             size={16}
             className="absolute left-3 top-1/2 -translate-y-1/2 text-[#0A0A0A]"
@@ -62,7 +62,7 @@ export default function PackageTable({
             className="w-full pl-10 bg-white "
           />
         </div>
-        <div className="flex gap-3 items-center w-1/2">
+        <div className="flex gap-3 items-center w-full md:w-1/2">
           <Button
             variant="secondary"
             className="bg-white h-[40px] border border-[#E5E5E5] flex flex-1 justify-between items-center text-[#868C98]"
@@ -79,84 +79,87 @@ export default function PackageTable({
           </Button>
         </div>
       </div>
+      <div className="max-w-10/12 overflow-x-auto">
+        <div className="w-[600px] md:w-full">
+          <ListTable
+            columns={columns}
+            data={data}
+            pagination={pagination}
+            onPageChange={handlePageChange}
+            checkBox={false}
+            renderRow={(item: any) => (
+              <tr
+                key={item.id}
+                className="hover:bg-gray-50 border border-[#E5E5E5]"
+              >
+                <td className="px-4 py-3 text-md md:text-sm font-medium text-[#0A0A0A]">{item.template_name}</td>
 
-      <ListTable
-        columns={columns}
-        data={data}
-        pagination={pagination}
-        onPageChange={handlePageChange}
-        checkBox={false}
-        renderRow={(item: any) => (
-          <tr
-            key={item.id}
-            className="hover:bg-gray-50 border border-[#E5E5E5]"
-          >
-            <td className="px-4 py-3 text-md md:text-sm font-medium text-[#0A0A0A]">{item.template_name}</td>
+                <td className="px-4 py-3 text-[#525252] text-sm">{item.total_services}</td>
 
-            <td className="px-4 py-3 text-[#525252] text-sm">{item.total_services}</td>
+                <td className="px-4 py-3 text-[#525252] text-sm">
+                  ${item.total_price ? item.total_price.toFixed(2) : 0}
+                </td>
 
-            <td className="px-4 py-3 text-[#525252] text-sm">
-              ${item.total_price ? item.total_price.toFixed(2) : 0}
-            </td>
+                <td className="px-4 py-3 text-[#525252] text-sm">
+                  {item.created_at && !isNaN(new Date(item.created_at).getTime())
+                    ? new Date(item.created_at).toLocaleDateString()
+                    : "---"}
+                </td>
 
-            <td className="px-4 py-3 text-[#525252] text-sm">
-                {item.created_at && !isNaN(new Date(item.created_at).getTime())
-    ? new Date(item.created_at).toLocaleDateString()
-    : "---"}
-            </td>
+                <td className="px-4 py-3 text-[#525252] text-sm">
+                  {item.last_updated && !isNaN(new Date(item.last_updated).getTime())
+                    ? new Date(item.last_updated).toLocaleDateString()
+                    : "---"}
+                </td>
 
-            <td className="px-4 py-3 text-[#525252] text-sm">
-              {item.last_updated && !isNaN(new Date(item.last_updated).getTime())
-    ? new Date(item.last_updated).toLocaleDateString()
-    : "---"}
-            </td>
+                <td className="px-4 py-3 text-[#525252] text-sm">{item.created_by}</td>
 
-            <td className="px-4 py-3 text-[#525252] text-sm">{item.created_by}</td>
-
-            <td className="px-4 py-3">
-              <RowActionMenu
-                trigger={
-                  <Button
-                    variant="ghost"
-                    className="h-8 w-8 rounded-md border flex items-center justify-center border-[#525866]"
-                  >
-                    <MoreVertical size={16} className="text-[#525866]" />
-                  </Button>
-                }
-                actions={[
-                  {
-                    label: "Mark as Default",
-                    onClick: () => console.log("Mark as Default", item.id),
-                    icon: <Check size={16} />,
-                  },
-                  {
-                    label: "Preview",
-                    onClick: () => onPreviewPackage(item),
-                    icon: <Eye size={16} />,
-                  },
-                  {
-                    label: "Edit",
-                    onClick: () => onEditPackage(item.id),
-                    icon: <PencilLine size={16} />,
-                  },
-                  {
-                    label: "Duplicate",
-                    onClick: () => console.log("Duplicate", item.id),
-                    icon: <Copy size={16} />,
-                  },
-                  {
-                    label: "Delete",
-                    onClick: () => onDeletePackage(item.id),
-                    icon: <Trash2 size={16} />,
-                    variant: "danger",
-                    separatorBefore: true,
-                  },
-                ]}
-              />
-            </td>
-          </tr>
-        )}
-      />
+                <td className="px-4 py-3">
+                  <RowActionMenu
+                    trigger={
+                      <Button
+                        variant="ghost"
+                        className="h-8 w-8 rounded-md border flex items-center justify-center border-[#525866]"
+                      >
+                        <MoreVertical size={16} className="text-[#525866]" />
+                      </Button>
+                    }
+                    actions={[
+                      {
+                        label: "Mark as Default",
+                        onClick: () => console.log("Mark as Default", item.id),
+                        icon: <Check size={16} />,
+                      },
+                      {
+                        label: "Preview",
+                        onClick: () => onPreviewPackage(item),
+                        icon: <Eye size={16} />,
+                      },
+                      {
+                        label: "Edit",
+                        onClick: () => onEditPackage(item.id),
+                        icon: <PencilLine size={16} />,
+                      },
+                      {
+                        label: "Duplicate",
+                        onClick: () => console.log("Duplicate", item.id),
+                        icon: <Copy size={16} />,
+                      },
+                      {
+                        label: "Delete",
+                        onClick: () => onDeletePackage(item.id),
+                        icon: <Trash2 size={16} />,
+                        variant: "danger",
+                        separatorBefore: true,
+                      },
+                    ]}
+                  />
+                </td>
+              </tr>
+            )}
+          />
+        </div>
+      </div>
     </>
   );
 }

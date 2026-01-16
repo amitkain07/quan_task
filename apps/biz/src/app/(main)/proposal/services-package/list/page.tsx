@@ -273,11 +273,10 @@ export default function PackageListPage() {
             </h3>
           </div>
           <div className="flex flex-col items-center px-6 max-w-[25rem]">
-            <span className="text-[12px] text-[#525866] ">{`Are you sure you want to remove ${
-              currentPackage?.package_name
+            <span className="text-[12px] text-[#525866] ">{`Are you sure you want to remove ${currentPackage?.package_name
                 ? `"${currentPackage.package_name}"`
                 : "this package"
-            }?`}</span>
+              }?`}</span>
           </div>
           <DialogFooter className="border-t border-t-[#E2E4E9] py-4 px-6 justify-center">
             <DialogTrigger asChild>
@@ -336,7 +335,7 @@ export default function PackageListPage() {
       </Dialog>
 
       <div className="px-8 py-6">
-        <div className="flex justify-between items-center">
+        <div className="flex md:flex-row flex-col justify-between items-center ">
           <div className="flex flex-col space-y-1">
             <h1 className="font-[500]">Services Package</h1>
             <span className="text-[#525866] text-[12px]">
@@ -344,10 +343,10 @@ export default function PackageListPage() {
               consistent, clear, and professional proposal structures
             </span>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex justify-between md:justify-end items-center gap-4 md:pt-0 pt-4 w-full md:w-fit">
             <Button
               variant="outline"
-              className="group border-[#E2E4E9] text-[#525866] hover:shadow-[0px_1px_2px_0px_#5258660F] hover:border-[#375DFB] hover:text-[#375DFB]"
+              className="w-full md:w-fit group border-[#E2E4E9] text-[#525866] hover:shadow-[0px_1px_2px_0px_#5258660F] hover:border-[#375DFB] hover:text-[#375DFB]"
             >
               <ExportIcon className="fill-[#525866] group-hover:fill-[#375DFB]" />
               Export
@@ -355,7 +354,7 @@ export default function PackageListPage() {
             <Button
               onClick={() => addNewPackage()}
               variant="primary"
-              className="bg-[#375DFB] hover:shadow-[0px_1px_2px_0px_#375DFB14] hover:bg-[#2d4ed7]"
+              className="w-full md:w-fit bg-[#375DFB] hover:shadow-[0px_1px_2px_0px_#375DFB14] hover:bg-[#2d4ed7]"
             >
               <Plus size={16} strokeWidth={2} color="white" />
               Add Package
@@ -364,11 +363,10 @@ export default function PackageListPage() {
         </div>
         <div className="space-y-4 pt-8">
           <div
-            className={`bg-[#F2F3F9] rounded-[22px] p-4 h-[80vh] ${
-              PackageList?.data?.length === 0 || PackageList.loading
+            className={`bg-[#F2F3F9] rounded-[22px] p-4 h-fit  ${PackageList?.data?.length === 0 || PackageList.loading
                 ? "flex items-center justify-center"
                 : ""
-            }`}
+              }`}
             data-testid={`proposal-list-${PackageList?.data?.length}`}
           >
             {PackageList.loading && (
@@ -377,15 +375,17 @@ export default function PackageListPage() {
               </div>
             )}
             {PackageList?.data?.length > 0 ? (
-              <PackageTable
-                data={PackageList?.data ?? []}
-                loading={PackageList.loading}
-                pagination={pagination}
-                handlePageChange={handlePageChange}
-                onEditPackage={handleEditPackage}
-                onDeletePackage={handleDeleteModalOpen}
-                onPreviewPackage={handlePreviewPackage}
-              />
+              <div className="w-full overflow-y-auto">
+                <PackageTable
+                  data={PackageList?.data ?? []}
+                  loading={PackageList.loading}
+                  pagination={pagination}
+                  handlePageChange={handlePageChange}
+                  onEditPackage={handleEditPackage}
+                  onDeletePackage={handleDeleteModalOpen}
+                  onPreviewPackage={handlePreviewPackage}
+                />
+              </div>
             ) : (
               !PackageList.loading && (
                 <div className="flex justify-center items-center h-full">

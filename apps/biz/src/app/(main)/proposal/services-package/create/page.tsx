@@ -59,15 +59,6 @@ export default function PackageCreatePage() {
             setShowServiceTypeModal(true);
             setShowServiceListModal(false);
         }
-
-        router.back();
-
-        setTimeout(() => {
-            toast.push({
-                type: "success",
-                message: "Service added successfully ✅",
-            });
-        }, 300);
     };
 
     const handleServiceClose = () => {
@@ -133,6 +124,16 @@ export default function PackageCreatePage() {
             }
         })
         return total;
+    }
+
+    const handleSave = () => {
+        router.push('/proposal/services-package/list');
+        setTimeout(() => {
+            toast.push({
+                type: "success",
+                message: "Service added successfully ✅",
+            });
+        }, 300);
     }
 
     return (
@@ -223,33 +224,39 @@ export default function PackageCreatePage() {
                         </DialogDescription>
                     </DialogContent>
                 </Dialog>
-                <div className="flex justify-between items-center">
+                <div className="flex flex-col gap-4 sm:flex-row sm:justify-between sm:items-center">
                     <div className="flex flex-col space-y-1">
                         <div className="flex items-center gap-2">
-                            <div onClick={() => handleBack()} className="rounded-full bg-[#F6F8FA] p-3 cursor-pointer hover:bg-[#e5e5e7]">
-                                <ArrowLeft size={20} className='text-[#525866]' />
+                            <div
+                                onClick={() => handleBack()}
+                                className="rounded-full bg-[#F6F8FA] p-3 cursor-pointer hover:bg-[#e5e5e7]"
+                            >
+                                <ArrowLeft size={20} className="text-[#525866]" />
                             </div>
-                            <Label className="font-[500] text-lg">Add Package</Label>
+
+                            <Label className="font-[500] text-base sm:text-lg">Add Package</Label>
                         </div>
                     </div>
-                    <div className="flex items-center gap-4">
+
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4 w-full sm:w-auto">
                         <Button
                             variant="outline"
-                            className="group border-[#E2E4E9] text-[#525866] hover:shadow-[0px_1px_2px_0px_#5258660F] hover:border-[#375DFB] hover:text-[#375DFB]"
+                            className="group w-full sm:w-auto border-[#E2E4E9] text-[#525866] hover:shadow-[0px_1px_2px_0px_#5258660F] hover:border-[#375DFB] hover:text-[#375DFB]"
                         >
                             <Trash2 size={16} strokeWidth={2} />
                             Discard
                         </Button>
+
                         <Button
                             onClick={() => handleSave()}
                             variant="primary"
-                            className="bg-[#375DFB] hover:shadow-[0px_1px_2px_0px_#375DFB14] hover:bg-[#2d4ed7]"
+                            className="w-full sm:w-auto bg-[#375DFB] hover:shadow-[0px_1px_2px_0px_#375DFB14] hover:bg-[#2d4ed7]"
                         >
                             Save
                         </Button>
                     </div>
                 </div>
-                <div className="fle flex-col pt-4 w-[20rem]">
+                <div className="fle flex-col pt-4 w-full md:w-[20rem]">
                     <LabelInput
                         id='package_name'
                         placeholder='Enter package name'
@@ -258,11 +265,10 @@ export default function PackageCreatePage() {
                         inputLabel='Package Name'
                         labelClassName="text-[14px]"
                     />
-
                 </div>
                 <div className="space-y-4 pt-4">
                     <div
-                        className='bg-[#F2F3F9] rounded-[22px] p-4 h-[75vh]'
+                        className='bg-[#F2F3F9] rounded-[22px] p-4 h-fit sm:h-[85vh] md:h-[75vh] lg:h-[75vh] xl:h-[70vh] 2xl:h-[75vh] overflow-auto'
                     >
                         <div className="flex justify-center items-center h-full">
                             <div className="text-center max-w-[30vw]">
@@ -293,11 +299,6 @@ export default function PackageCreatePage() {
                         </div>
                     </div>
                 </div>
-                {currentSelectedService?.service_name && (
-                    <p className="text-sm text-green-600 mt-2">
-                        Selected Service: {currentSelectedService.service_name}
-                    </p>
-                )}
             </div>
         </>
     )
