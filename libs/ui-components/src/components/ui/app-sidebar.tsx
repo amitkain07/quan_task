@@ -80,7 +80,7 @@ const items = [
             },
             {
                 title: "Services",
-                url: "/proposal/services",
+                url: "/proposal/services/list",
                 innerRoutes: [],
                 hasChild: false
             }
