@@ -45,7 +45,10 @@ export default function ServicesStep({
     getLaterBills,
     isShowDiscountSection,
     getTotalDiscount,
-    getContractTotal
+    getContractTotal,
+    showAddPackageMenu,
+    setShowAddPackageMenu,
+    handleDropdownTrigger
 }: {
     handleServiceModal: any;
     handlePackageModal: any;
@@ -90,6 +93,9 @@ export default function ServicesStep({
     isShowDiscountSection: any;
     getTotalDiscount: any;
     getContractTotal: any;
+    showAddPackageMenu: any;
+    setShowAddPackageMenu: any;
+    handleDropdownTrigger: any;
 }) {
     
     const columns = [
@@ -122,6 +128,14 @@ export default function ServicesStep({
             header: "Tax",
         },
         {
+            accessorKey: "is_optional",
+            header: "Optional",
+        },
+        {
+            accessorKey: "deposit_amount",
+            header: "Deposit",
+        },
+        {
             accessorKey: "total",
             header: "Total",
         },
@@ -140,11 +154,12 @@ export default function ServicesStep({
                         <span className="text-[#525866] text-[13px] font-[300]">Search and select services from your Service library. If you don’t see the one you want, you can create a new one.</span>
 
                         <div className="flex items-center gap-4 mt-8">
-                            <DropdownMenu>
+                            <DropdownMenu open={showAddPackageMenu} onOpenChange={setShowAddPackageMenu}>
                                 <DropdownMenuTrigger asChild>
                                     <Button
                                         variant="outline"
                                         className="flex items-center gap-1"
+                                        onClick={handleDropdownTrigger}
                                     >
                                         <Plus size={14} />
                                         Add Package
@@ -185,12 +200,14 @@ export default function ServicesStep({
                 :
                 <div className="bg-[#F2F3F9] mx-6 my-4 h-[78vh] overflow-y-auto rounded-[24px] p-4">
                     <div>
-                        <DropdownMenu>
+                        {addedPackageList.length < 3 ? 
+                        <DropdownMenu open={showAddPackageMenu} onOpenChange={setShowAddPackageMenu}>
                             <DropdownMenuTrigger asChild>
                                 <Button
                                     variant="outline"
                                     className="flex items-center gap-1"
                                     size="sm"
+                                    onClick={handleDropdownTrigger}
                                 >
                                     <Plus size={14} />
                                     Add Package
@@ -217,6 +234,18 @@ export default function ServicesStep({
                                 </DropdownMenuItem>
                             </DropdownMenuContent>
                         </DropdownMenu>
+                        :
+                        <Button
+                            variant="outline"
+                            className="flex items-center gap-1"
+                            size="sm"
+                            onClick={handleDropdownTrigger}
+                        >
+                            <Plus size={14} />
+                            Add Package
+                            <ChevronDown size={14} />
+                        </Button>
+                        }
                     </div>
                     {addedPackageList?.length > 0 &&
                         <div className="border-b border-[#E2E4E9] px-4 mt-2 flex items-center gap-4">

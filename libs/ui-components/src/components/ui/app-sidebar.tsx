@@ -104,6 +104,7 @@ export function AppSidebar() {
         await signOut();
         Cookies.remove("__session");
         Cookies.remove("orgId");
+        Cookies.remove("currentUser");
         router.replace("/signup");
     };
 

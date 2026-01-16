@@ -14,7 +14,6 @@ import {
     DragOverlay,
     pointerWithin
 } from "@dnd-kit/core";
-import { PDFDocument, rgb, StandardFonts, TextAlignment } from "pdf-lib";
 import { RiUploadCloud2Line, RiDeleteBinFill, RiLoader2Fill, RiDeleteBinLine } from "react-icons/ri";
 import { IoIosCheckmarkCircle } from "react-icons/io";
 import { AiFillSignature } from "react-icons/ai";
@@ -56,7 +55,6 @@ interface DocumentItem {
     id: string;
     url: string;
     original_pdf_url: string;
-    compiled_pdf_url: string;
     name: string;
     size: number;
     pages: any[];
@@ -160,40 +158,47 @@ const AdditionalDocStep = forwardRef<AdditionalDocStepRef, AdditionalDocStepProp
 
     const fetchProposalData = async () => {
         try {
-            const res = await apiGet<any>(
+            setAdditionalDocLoading(true);
+            await apiGet<any>(
                 `/proposal?proposal_id=${searchParams.get("proposalId")}`
-            );
-            if (!res.data.success) {
-                setDocuments([]);
-                return;
-            }
-
-            const additionDocs = res.data.data.addition_doc_urls || [];
-            const hydratedDocs: DocumentItem[] = [];
-
-            for (const doc of additionDocs) {
-                const pdf = await pdfjsLib.getDocument(doc.original_pdf_url).promise;
-
-                const pages: any[] = [];
-                for (let i = 1; i <= pdf.numPages; i++) {
-                    pages.push(await pdf.getPage(i));
+            ).then(async (res) => {
+                if (!res.data.success) {
+                    setDocuments([]);
+                    return;
                 }
+                const additionDocs = res.data.data.addition_doc_urls || [];
+                const hydratedDocs: DocumentItem[] = [];
+                for (const doc of additionDocs) {
+                    const pdf = await pdfjsLib.getDocument(doc.original_pdf_url).promise;
+    
+                    const pages: any[] = [];
+                    for (let i = 1; i <= pdf.numPages; i++) {
+                        pages.push(await pdf.getPage(i));
+                    }
+    
+                    hydratedDocs.push({
+                        id: `doc_${doc.originalName}_${Date.now()}`,
+                        url: doc.original_pdf_url,
+                        original_pdf_url: doc.original_pdf_url,
+                        name: doc.originalName,
+                        size: doc.size,
+                        pages,
+                        fields: doc.fields ?? []
+                    });
+                }
+    
+                setDocuments(hydratedDocs);
+                setActiveDocId(hydratedDocs[0]?.id ?? null);
+                setUploadState(hydratedDocs.length ? "uploaded" : "empty");
+                setAdditionalDocLoading(false);
+            }).catch((err) => {
+                console.error("Error in fetching proposal", err);
+                setDocuments([]);
+                setAdditionalDocLoading(false);
+                toast.push({ message: "Failed to fetch proposal", type: "error" });
+            })
 
-                hydratedDocs.push({
-                    id: `doc_${doc.originalName}_${Date.now()}`,
-                    url: doc.original_pdf_url,
-                    original_pdf_url: doc.original_pdf_url,
-                    compiled_pdf_url: doc.compiled_pdf_url,
-                    name: doc.originalName,
-                    size: doc.size,
-                    pages,
-                    fields: doc.fields ?? []
-                });
-            }
 
-            setDocuments(hydratedDocs);
-            setActiveDocId(hydratedDocs[0]?.id ?? null);
-            setUploadState(hydratedDocs.length ? "uploaded" : "empty");
         } catch (error) {
             console.error(error);
             setDocuments([]);
@@ -202,100 +207,82 @@ const AdditionalDocStep = forwardRef<AdditionalDocStepRef, AdditionalDocStepProp
     }
 
     const handleNextFromParent = async () => {
-        setAdditionalDocLoading(true);
-        const originalFiles: File[] = [];
-        const compiledFiles: File[] = [];
-        const token = Cookies.get("__session");
-        if (documents.length) {
-            for (const doc of documents) {
-                const originalBytes = await fetch(doc.url).then(res => res.arrayBuffer());
-                originalFiles.push(
-                    new File(
-                        [new Uint8Array(originalBytes)],
-                        doc.name,
-                        { type: "application/pdf" }
-                    )
-                );
-
-                const compiledBytes = await generateUpdatedPdfBytes(doc);
-                compiledFiles.push(
-                    new File(
-                        [new Uint8Array(compiledBytes)],
-                        doc.name.replace(".pdf", "-updated.pdf"),
-                        { type: "application/pdf" }
-                    )
-                );
+        try {
+            setAdditionalDocLoading(true);
+            const originalFiles: File[] = [];
+            const token = Cookies.get("__session");
+            if (documents.length) {
+                for (const doc of documents) {
+                    const originalBytes = await fetch(doc.url).then(res => res.arrayBuffer());
+                    originalFiles.push(
+                        new File(
+                            [new Uint8Array(originalBytes)],
+                            doc.name,
+                            { type: "application/pdf" }
+                        )
+                    );
+                }
             }
-        }
 
-        const originalFormData = new FormData();
-        originalFiles.forEach(f => originalFormData.append("files", f));
-        const originalUploadRes = documents?.length ? await fetch(`${process.env.NEXT_PUBLIC_SPMCORE_BASE_URL}/common/upload/files`, {
-            method: "POST",
-            body: originalFormData,
-            headers: { Authorization: `Bearer ${token}` }
-        }).then(res => res.json()) : { success: true };
+            const originalFormData = new FormData();
+            originalFiles.forEach(f => originalFormData.append("files", f));
+            const originalUploadRes = documents?.length ? await fetch(`${process.env.NEXT_PUBLIC_SPMCORE_BASE_URL}/common/upload/files`, {
+                method: "POST",
+                body: originalFormData,
+                headers: { Authorization: `Bearer ${token}` }
+            }).then(res => res.json()) : { success: true };
 
-        if (!originalUploadRes.success) {
-            throw new Error(originalUploadRes.message);
-        }
+            if (!originalUploadRes.success) {
+                throw new Error(originalUploadRes.message);
+            }
 
-        const compiledFormData = new FormData();
-        compiledFiles.forEach(f => compiledFormData.append("files", f));
-        const compiledUploadRes = documents?.length ? await fetch(`${process.env.NEXT_PUBLIC_SPMCORE_BASE_URL}/common/upload/files`, {
-            method: "POST",
-            body: compiledFormData,
-            headers: { Authorization: `Bearer ${token}` }
-        }).then(res => res.json()) : { success: true };
-
-        if (!compiledUploadRes.success) {
-            throw new Error(compiledUploadRes.message);
-        }
-
-        const documentsMeta = documents?.length ? documents.map(doc => ({
-            originalName: doc.name,
-            size: doc.size,
-            pages: doc.pages.length,
-            fields: doc.fields.map(f => ({
-                id: f.id,
-                type: f.type,
-                label: f.label,
-                pageIndex: f.pageIndex,
-                x: f.x,
-                y: f.y,
-                width: f.width,
-                height: f.height,
-            })),
-        })) : [];
-        const additionDocsPayload = documentsMeta?.length ? documentsMeta.map((meta: any, index: any) => ({
-            original_pdf_url: originalUploadRes.files[index].url,
-            compiled_pdf_url: compiledUploadRes.files[index].url,
-            size: meta.size,
-            pages: meta.pages,
-            fields: meta.fields,
-            originalName: meta.originalName
-        })) : [];
-        const proposal_id = searchParams.get("proposalId");
-        const payload = {
-            proposal_id,
-            addition_doc_urls: additionDocsPayload ?? [],
-            current_step: "Add. Docs."
-        }
-        const res = await fetch(`${process.env.NEXT_PUBLIC_SPMCORE_BASE_URL}/proposal`, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-            body: JSON.stringify(payload)
-        }).then(res => res.json());
-        if (res.success) {
+            const documentsMeta = documents?.length ? documents.map(doc => ({
+                originalName: doc.name,
+                size: doc.size,
+                pages: doc.pages.length,
+                fields: doc.fields.map(f => ({
+                    id: f.id,
+                    type: f.type,
+                    label: f.label,
+                    pageIndex: f.pageIndex,
+                    x: f.x,
+                    y: f.y,
+                    width: f.width,
+                    height: f.height,
+                })),
+            })) : [];
+            const additionDocsPayload = documentsMeta?.length ? documentsMeta.map((meta: any, index: any) => ({
+                original_pdf_url: originalUploadRes.files[index].url,
+                size: meta.size,
+                pages: meta.pages,
+                fields: meta.fields,
+                originalName: meta.originalName
+            })) : [];
+            const proposal_id = searchParams.get("proposalId");
+            const payload = {
+                proposal_id,
+                addition_doc_urls: additionDocsPayload ?? [],
+                current_step: "Add. Docs."
+            }
+            const res = await fetch(`${process.env.NEXT_PUBLIC_SPMCORE_BASE_URL}/proposal`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+                body: JSON.stringify(payload)
+            }).then(res => res.json());
+            if (res.success) {
+                setAdditionalDocLoading(false);
+                setCurrentStep("Terms & Sign");
+                const params = new URLSearchParams(searchParams.toString());
+                params.set("step", 'Terms & Sign');
+                router.replace(`?${params.toString()}`, { scroll: false });
+                toast.push({ message: res.message, type: "success" });
+            } else {
+                setAdditionalDocLoading(false);
+                toast.push({ message: Array.isArray(res.message) ? res.message[0] : res.message, type: "error" });
+            }
+        } catch (error) {
+            console.log('error saving additional docs', error);
             setAdditionalDocLoading(false);
-            setCurrentStep("Terms & Sign");
-            const params = new URLSearchParams(searchParams.toString());
-            params.set("step", 'Terms & Sign');
-            router.replace(`?${params.toString()}`, { scroll: false });
-            toast.push({ message: res.message, type: "success" });
-        } else {
-            setAdditionalDocLoading(false);
-            toast.push({ message: Array.isArray(res.message) ? res.message[0] : res.message, type: "error" });
         }
     };
 
@@ -305,89 +292,41 @@ const AdditionalDocStep = forwardRef<AdditionalDocStepRef, AdditionalDocStepProp
         },
     }));
 
-    async function generateUpdatedPdfBytes(doc: DocumentItem) {
-        if (!doc.original_pdf_url) {
-            toast.push({ message: "Original PDF URL is required", type: "error" });
-        }
-        const existingPdfBytes = await fetch(doc.original_pdf_url).then(res => res.arrayBuffer());
-        const pdfDoc = await PDFDocument.load(existingPdfBytes);
-
-        const form = pdfDoc.getForm();
-        const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
-
-        doc.fields.forEach((field, index) => {
-            const page = pdfDoc.getPage(field.pageIndex);
-            const fieldName = `${field.type}_${index}`;
-
-            const { pdfX, pdfY, scale } = canvasToPdfCoords(field);
-
-            const placeholder = field.label;
-
-            const pdfField = form.createTextField(fieldName);
-            pdfField.enableMultiline();
-
-            pdfField.addToPage(page, {
-                x: pdfX,
-                y: pdfY,
-                width: 120 / scale,
-                height: 60 / scale,
-                textColor: rgb(0.55, 0.55, 0.55),
-                backgroundColor: rgb(1, 1, 1),
-                borderColor: rgb(0.2, 0.2, 0.2),
-                borderWidth: 1,
-                font: font,
-            });
-
-            pdfField.setText(placeholder);
-            pdfField.setFontSize(12);
-            pdfField.setAlignment(TextAlignment.Left);
-            pdfField.updateAppearances(font);
-        });
-
-        return pdfDoc.save();
-    }
-
     const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-        const files = Array.from(e.target.files || []);
-        if (!files.length) return;
-        e.target.value = "";
-
-        for (const file of files) {
-            if (!file.name.toLowerCase().endsWith(".pdf")) continue;
-
-            const id = `doc_${Date.now()}_${Math.random()}`;
-            const url = URL.createObjectURL(file);
-
-            setUploadState("uploading");
-            setVisualProgress(0);
-
-            const pdf = await pdfjsLib.getDocument(url).promise;
-            const pages: any = [];
-            for (let i = 1; i <= pdf.numPages; i++) {
-                pages.push(await pdf.getPage(i));
+        try {
+            const files = Array.from(e.target.files || []);
+            if (!files.length) return;
+            e.target.value = "";
+    
+            for (const file of files) {
+                if (!file.name.toLowerCase().endsWith(".pdf")) continue;
+    
+                const id = `doc_${Date.now()}_${Math.random()}`;
+                const url = URL.createObjectURL(file);
+    
+                setUploadState("uploading");
+                setVisualProgress(0);
+    
+                const pdf = await pdfjsLib.getDocument(url).promise;
+                const pages: any = [];
+                for (let i = 1; i <= pdf.numPages; i++) {
+                    pages.push(await pdf.getPage(i));
+                }
+    
+                setDocuments(prev => [
+                    ...prev,
+                    { id, url, name: file.name, original_pdf_url: url, size: file.size, pages, fields: [] },
+                ]);
+    
+                setActiveDocId(id);
+                setUploadState("uploaded");
+                break;
             }
-
-            setDocuments(prev => [
-                ...prev,
-                { id, url, name: file.name, original_pdf_url: url, compiled_pdf_url: "", size: file.size, pages, fields: [] },
-            ]);
-
-            setActiveDocId(id);
-            setUploadState("uploaded");
-            break;
+        } catch (error) {
+            setUploadState("empty");
+            console.log('error in handleFileChange', error);
         }
     };
-
-    function canvasToPdfCoords(field: any) {
-        const viewport = pageViewports.current[field.pageIndex];
-        const scale = viewport.scale;
-
-
-        const pdfX = field.x / scale;
-        const pdfY = (viewport.height - field.y - 40) / scale;
-
-        return { pdfX, pdfY, scale };
-    }
 
     const handleDragStart = (event: DragStartEvent) => {
         setActiveId(event.active.id as string);
@@ -427,22 +366,22 @@ const AdditionalDocStep = forwardRef<AdditionalDocStepRef, AdditionalDocStepProp
 
         if (isNew) {
             const newField: PlacedField = {
-            id: `fld_${crypto.randomUUID()}`,
-            type: active.data.current.type,
-            label: active.data.current.label,
-            pageIndex,
-            x: x - 60,
-            y: y - 31,
-            width: 120,
-            height: 62,
+                id: `fld_${crypto.randomUUID()}`,
+                type: active.data.current.type,
+                label: active.data.current.label,
+                pageIndex,
+                x: x - 36,
+                y: y - 21,
+                width: 120,
+                height: 50,
             };
 
             setDocuments(prev =>
-            prev.map(doc =>
-                doc.id === activeDocId
-                ? { ...doc, fields: [...doc.fields, newField] }
-                : doc
-            )
+                prev.map(doc =>
+                    doc.id === activeDocId
+                    ? { ...doc, fields: [...doc.fields, newField] }
+                    : doc
+                )
             );
             return;
         }
@@ -607,12 +546,16 @@ const AdditionalDocStep = forwardRef<AdditionalDocStepRef, AdditionalDocStepProp
                                         const ActiveIcon = FIELD_TYPES.find(f => f.type === activeField.type)?.Icon;
 
                                         return (
-                                            <div className="bg-[#EBF1FF] border border-[#4646E6] shadow-md rounded-xl p-4 w-[120px] flex flex-col items-center justify-center cursor-grabbing">
-                                                <div className="w-10 h-10 rounded-full flex items-center justify-center mb-2 bg-[#C2D6FF]">
-                                                    {ActiveIcon && <ActiveIcon size={22} fill="#375DFB" />}
+                                            <div className="bg-[#EBF1FF] border border-[#4646E6] shadow-md rounded-xl p-2 w-[120px] min-h-[70px] flex flex-col items-center justify-center cursor-grabbing">
+                                                <div className="w-8 h-8 rounded-full flex items-center justify-center bg-[#C2D6FF]">
+                                                    {ActiveIcon && <ActiveIcon size={14} fill="#375DFB" />}
                                                 </div>
 
-                                                <p className="text-sm">{activeField.label}</p>
+                                                <span className='text-[10px]' style={
+                                                    activeField.type === 'signature'
+                                                    ? { fontFamily: 'var(--font-moon-dance), cursive', fontSize: '14px' }
+                                                    : undefined
+                                                }>{activeField.label}</span>
                                             </div>
                                         );
                                     })() : null}
@@ -638,14 +581,15 @@ function DraggableFieldType({ type, label, Icon }: { type: string; label: string
             ref={setNodeRef}
             {...attributes}
             {...listeners}
-            className="bg-white border border-[#EAEEF1] rounded-lg p-4 text-center cursor-grab hover:shadow-md transition touch-action-none select-none"
+            className="bg-white border border-[#EAEEF1] rounded-lg p-2 w-[120px] min-h-[70px] text-center cursor-grab hover:shadow-md transition touch-action-none select-none"
         >
-            <div className="text-2xl mb-2 flex items-center justify-center">
-                <div className="rounded-full border border-[#EAEEF1] w-10 h-10 flex items-center justify-center">
-                    {Icon && <Icon size={18} fill="#868C98" />}
+            <div className="text-2xl flex items-center justify-center">
+                <div className="rounded-full border border-[#EAEEF1] w-8 h-8 flex items-center justify-center">
+                    {Icon && <Icon size={14} fill="#868C98" />}
                 </div>
             </div>
-            <p className="text-sm font-medium">{label}</p>
+            <p className="text-sm font-medium" 
+                style={type === 'signature' ? { fontFamily: 'var(--font-moon-dance), cursive', fontSize: '14px' } : undefined}>{label}</p>
         </div>
     );
 }
@@ -678,7 +622,7 @@ function PlacedField({
         opacity: isDragging ? 0 : 1,
         zIndex: openDeleteDialog ? 9 : 100,
       }}
-      className="group bg-[#EBF1FF] border border-[#4646E6] shadow-md rounded-xl p-4 w-[120px] flex flex-col items-center cursor-grab"
+      className="group bg-[#EBF1FF] border border-[#4646E6] shadow-md rounded-xl p-2 w-[120px] min-h-[70px] flex flex-col items-center cursor-grab"
     >
       <button
         onClick={(e) => {
@@ -690,10 +634,14 @@ function PlacedField({
         <RiDeleteBinLine size={16} className="text-red-500" />
       </button>
 
-      <div className="w-10 h-10 rounded-full bg-[#C2D6FF] flex items-center justify-center">
-        {ActiveIcon && <ActiveIcon size={18} fill="#375DFB" />}
+      <div className="w-8 h-8 rounded-full bg-[#C2D6FF] flex items-center justify-center">
+        {ActiveIcon && <ActiveIcon size={14} fill="#375DFB" />}
       </div>
-      <p className="text-sm">{field.label}</p>
+      <span className='text-[10px]' style={
+            field.type === 'signature'
+            ? { fontFamily: 'var(--font-moon-dance), cursive', fontSize: '14px' }
+            : undefined
+        }>{field.label}</span>
     </div>
   );
 }
@@ -727,7 +675,7 @@ function LeftSidebar({
     documents,
     setActiveDocId,
     setOpenDeleteDialog,
-    activeDocId
+    activeDocId,
 }: any) {
     return (
         <div className={`bg-white h-full overflow-auto rounded-[20px] p-6 ${uploadState === "uploaded" ? 'w-[35%]' : 'w-full'}`}>

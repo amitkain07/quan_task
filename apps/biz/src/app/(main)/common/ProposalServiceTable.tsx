@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@spmfrontend/ui-components";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Switch } from "@spmfrontend/ui-components";
 import { Check, ChevronDown, Minus, PenLine, Plus, X } from "lucide-react";
 import {
     DndContext,
@@ -371,7 +371,7 @@ const ProposalServiceTable = ({
                         <input
                             type="text"
                             className="w-[30px] text-[13px] border-b border-[#E5E5E5] focus:outline-none py-3"
-                            value={item?.discount || ""}
+                            value={item?.discount || ''}
                             onChange={(e) => handleServiceDataChange("discount", e.target.value, index, serviceListIndex)}
                         />
                         <DropdownMenu>
@@ -412,6 +412,29 @@ const ProposalServiceTable = ({
                 )
             case 'tax':
                 return `(${item?.tax ? item?.tax : item.tax_rate == 'custom' ? item.tax_custom_rate : item.tax_rate})`
+            case 'deposit_amount':
+                return (
+                    <div className="flex items-center gap-1">
+                        <span>$</span>
+                        <input
+                            disabled={item?.price_type == 'INCLUDED'}
+                            type="text"
+                            className="w-[75px] text-[13px] border-b border-[#E5E5E5] focus:outline-none py-3"
+                            value={item?.deposit_amount == null ? 0 : item?.deposit_amount || ''}
+                            onChange={(e) => handleServiceDataChange("deposit_amount", e.target.value, index, serviceListIndex)}
+                            onBlur={() => reCalculateServiceSubtotal(serviceListIndex)}
+                        />
+                    </div>
+                )
+            case 'is_optional':
+                return (
+                    <div>
+                        <Switch
+                            checked={item?.is_optional}
+                            onCheckedChange={(checked) => handleServiceDataChange("is_optional", checked, index, serviceListIndex)}
+                        />
+                    </div>
+                )
             case 'total':
                 return `$${calcIndividualServiceTotal(item)}`
             default:
