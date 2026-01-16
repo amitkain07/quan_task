@@ -16,7 +16,6 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import PackageTable from "./PackageTable";
 import ServiceTable from "./ServiceTable";
-import { discount_types } from "../edit/AddEditPackage";
 
 export const PACKAGE_LIST = {
   data: [
