@@ -862,8 +862,9 @@ const pkgData = PackageList.data.find(
     });
     setShowPackageInfo(true);
   };
+
   const addNewPackage = () => {
-    router.push("/proposal/services-package/create");
+    router.push("create");
   };
 
   useEffect(() => {

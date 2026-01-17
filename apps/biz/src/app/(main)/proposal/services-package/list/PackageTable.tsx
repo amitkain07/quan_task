@@ -114,52 +114,55 @@ export default function PackageTable({
 
                 <td className="px-4 py-3 text-[#525252] text-sm">{item.created_by}</td>
 
-                <td className="px-4 py-3">
-                  <RowActionMenu
-                    trigger={
-                      <Button
-                        variant="ghost"
-                        className="h-8 w-8 rounded-md border flex items-center justify-center border-[#525866]"
-                      >
-                        <MoreVertical size={16} className="text-[#525866]" />
-                      </Button>
-                    }
-                    actions={[
-                      {
-                        label: "Mark as Default",
-                        onClick: () => console.log("Mark as Default", item.id),
-                        icon: <Check size={16} />,
-                      },
-                      {
-                        label: "Preview",
-                        onClick: () => onPreviewPackage(item),
-                        icon: <Eye size={16} />,
-                      },
-                      {
-                        label: "Edit",
-                        onClick: () => onEditPackage(item.id),
-                        icon: <PencilLine size={16} />,
-                      },
-                      {
-                        label: "Duplicate",
-                        onClick: () => console.log("Duplicate", item.id),
-                        icon: <Copy size={16} />,
-                      },
-                      {
-                        label: "Delete",
-                        onClick: () => onDeletePackage(item.id),
-                        icon: <Trash2 size={16} />,
-                        variant: "danger",
-                        separatorBefore: true,
-                      },
-                    ]}
-                  />
-                </td>
-              </tr>
-            )}
-          />
-        </div>
-      </div>
+            <td className="px-4 py-3">
+              <RowActionMenu
+                trigger={
+                  <Button
+                    variant="ghost"
+                    className="h-8 w-8 rounded-md border flex items-center justify-center border-[#525866]"
+                  >
+                    <MoreVertical size={16} className="text-[#525866]" />
+                  </Button>
+                }
+                actions={[
+                  {
+                    label: "Mark as Default",
+                    onClick: () => console.log("Mark as Default", item.id),
+                    icon: <Check size={16} />,
+                    visible: true
+                  },
+                  {
+                    label: "Preview",
+                    onClick: () => onPreviewPackage(item),
+                    icon: <Eye size={16} />,
+                    visible: true
+                  },
+                  {
+                    label: "Edit",
+                    onClick: () => onEditPackage(item.id),
+                    icon: <PencilLine size={16} />,
+                    visible: true
+                  },
+                  {
+                    label: "Duplicate",
+                    onClick: () => console.log("Duplicate", item.id),
+                    icon: <Copy size={16} />,
+                    visible: true
+                  },
+                  {
+                    label: "Delete",
+                    onClick: () => onDeletePackage(item.id),
+                    icon: <Trash2 size={16} />,
+                    visible: true,
+                    variant: "danger",
+                    separatorBefore: true,
+                  },
+                ]}
+              />
+            </td>
+          </tr>
+        )}
+      />
     </>
   );
 }
