@@ -8,6 +8,7 @@ export type RowActionItem = {
   onClick: () => void;
   variant?: "default" | "danger";
   separatorBefore?: boolean;
+  visible?: boolean;
 };
 
 export function RowActionMenu({
@@ -28,7 +29,7 @@ export function RowActionMenu({
         sideOffset={8}
         className="w-48 rounded-xl p-2 shadow-lg border-[#E2E4E9]"
       >
-        {actions.map((action, index) => (
+        {actions?.filter((action) => action.visible)?.map((action, index) => (
           <React.Fragment key={index}>
             {action.separatorBefore && <DropdownMenuSeparator />}
 

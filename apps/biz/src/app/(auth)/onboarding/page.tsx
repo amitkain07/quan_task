@@ -604,7 +604,7 @@ function OnboardingContent() {
         });
         return;
       }
-      Cookies.set("__session", body.data.token);
+      Cookies.set("__org_session", body.data.token);
       Cookies.set("orgId", body.data.org_id);
       await getUserData(body.data.token);
       setOrgId(body.data.org_id);

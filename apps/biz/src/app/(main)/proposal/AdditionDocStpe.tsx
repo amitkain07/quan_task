@@ -65,7 +65,7 @@ export type AdditionalDocStepRef = {
     onNext: () => void;
 };
 
-type Step = "General" | "Introduction" | "Services" | "Add. Docs." | "Terms & Sign" | "Next Step" | "Theme" | "Notification";
+type Step = "General" | "Introduction" | "Services" | "Add. Docs." | "Payments" | "Terms & Sign" | "Next Step" | "Theme" | "Notification";
 
 interface AdditionalDocStepProps {
     setCurrentStep: React.Dispatch<React.SetStateAction<Step>>;
@@ -210,7 +210,7 @@ const AdditionalDocStep = forwardRef<AdditionalDocStepRef, AdditionalDocStepProp
         try {
             setAdditionalDocLoading(true);
             const originalFiles: File[] = [];
-            const token = Cookies.get("__session");
+            const token = Cookies.get("__session") || Cookies.get('__org_session') || Cookies.get('clerk_session');
             if (documents.length) {
                 for (const doc of documents) {
                     const originalBytes = await fetch(doc.url).then(res => res.arrayBuffer());
