@@ -3,15 +3,17 @@ import { Check, CheckCircle, Hourglass, Info, XCircle } from "lucide-react";
 export const NextStep = ({
     proposalDetails,
     isAgrementSigned,
-    isAgrementDeclined
+    isAgrementDeclined,
+    previewMode
 }: {
     proposalDetails: any;
     isAgrementSigned: any;
     isAgrementDeclined: any;
+    previewMode: any;
 }) => {
     return (
         <div className="p-4 h-[62vh] overflow-y-scroll">
-            {proposalDetails?.engagement_data?.some((item: any) => item?.signed_at) &&
+            {(proposalDetails?.engagement_data?.some((item: any) => item?.signed_at) || previewMode) &&
                 <>
                     <div className="mx-3 py-9 px-6 rounded-[10px] bg-[#FF44051A] relative overflow-hidden">
                         <span className="text-[24px] font-[450]">Proposal Signed!</span>

@@ -342,6 +342,12 @@ export default function ProposalCreatePage() {
     const [currentThemeStep, setCurrentThemeStep] = useState('Splash Screen');
     const [selectedTemplateType, setSelectedTemplateType] = useState('dotted_template');
     const [thumbnailType, setThumbnailType] = useState('image');
+    const [summaryExpend, setSummaryExpend] = useState({
+        recurring: false,
+        upcoming: false,
+        varibale: false,
+        payable: false
+    });
 
     const getStatusClass = () => {
         switch (proposalStatus) {
@@ -935,8 +941,8 @@ export default function ProposalCreatePage() {
                type: 'info'
            }) 
         } else {
-            // let token = Cookies.get('__session') || Cookies.get('__org_session') || Cookies.get('clerk_session');
-            // window.open(`${process.env.NEXT_PUBLIC_CLIENT_PORTAL_URL}/client-portal?client_id=${generalData?.client_id}&proposal_id=${proposalId}&token=${token}&is_preview=true`, '_blank');
+            let token = Cookies.get('__session') || Cookies.get('__org_session') || Cookies.get('clerk_session');
+            window.open(`${process.env.NEXT_PUBLIC_CLIENT_PORTAL_URL}/client-portal?client_id=${generalData?.client_id}&proposal_id=${proposalId}&token=${token}&is_preview=true`, '_blank');
         }
     }
 
@@ -1623,6 +1629,10 @@ export default function ProposalCreatePage() {
 
     const selectSeriveType = (type: any) => {
         let currentServiceData = [...selectedServiceData];
+        let newService = currentSelectedService;
+        if (type === 'DEPOSIT') {
+            newService.price_type = 'FIXED';
+        }
         if (currentServiceData.length == 0) {
             currentServiceData[0] = {
                 ...currentServiceData[0],
@@ -1633,7 +1643,7 @@ export default function ProposalCreatePage() {
                 service_billing_on: 'ACCEPTANCE',
                 service_billing_start_date: Date.now(),
                 service_card_id: uuidv4(),
-                services: [currentSelectedService],
+                services: [newService],
                 tax_rate_enabled: false
             };
         } else {
@@ -1646,7 +1656,7 @@ export default function ProposalCreatePage() {
                 service_billing_on: 'ACCEPTANCE',
                 service_billing_start_date: Date.now(),
                 service_card_id: uuidv4(),
-                services: [currentSelectedService],
+                services: [newService],
                 tax_rate_enabled: false
             }
             currentServiceData.push(newData);
@@ -1927,7 +1937,7 @@ export default function ProposalCreatePage() {
 
     const calculateServiceSubtotal = (services: any) => {
         let total = 0;
-        services?.map((item: any) => {
+        services?.filter((item: any) => !item?.is_optional)?.map((item: any) => {
             switch (item.price_type) {
                 case 'FIXED':
                     total += item.price * item.quantity;
@@ -2076,6 +2086,63 @@ export default function ProposalCreatePage() {
         return totalBill;
     }
 
+    const getOneOffAcceptanceBills = () => {
+        let acceptanceServiceList: any = [];
+        let totalBill = 0;
+        selectedServiceData?.map((item: any) => {
+            if (item.service_billing_on == 'ACCEPTANCE' && item.type == 'ONE_OFF') {
+                acceptanceServiceList.push(item);
+            }
+        })
+        acceptanceServiceList?.map((item: any) => {
+            totalBill += item.service_subtotal;
+        })
+        return totalBill;
+    }
+
+    const getDepositAcceptanceBills = () => {
+        let acceptanceServiceList: any = [];
+        let totalBill = 0;
+        let depositInServices = 0;
+        selectedServiceData?.map((item: any) => {
+            if (item.service_billing_on == 'ACCEPTANCE') {
+                acceptanceServiceList.push(item);
+            }
+        })
+        acceptanceServiceList?.map((item: any) => {
+            totalBill += item.service_subtotal;
+        })
+        acceptanceServiceList?.forEach((item: any) => {
+            item?.services?.forEach((service: any) => {
+                depositInServices += Number(service?.deposit_amount) || 0;
+            })
+        })
+        return Number(totalBill) + Number(depositInServices);
+    }
+
+    const getReccAcceptanceBills = () => {
+        let acceptanceServiceList: any = [];
+        let totalBill = 0;
+        selectedServiceData?.map((item: any) => {
+            if (item.service_billing_on == 'ACCEPTANCE' && item.type == 'RECURRING') {
+                acceptanceServiceList.push(item);
+            }
+        })
+        acceptanceServiceList?.map((item: any) => {
+            totalBill += item.service_subtotal;
+        })
+        return totalBill;
+    }
+
+    const handleSummaryToggle = (key: any) => {
+        setSummaryExpend((prevData: any) => {
+            return {
+                ...prevData,
+                [key]: !prevData[key]
+            }
+        })
+    }
+
     const getLaterBills = () => {
         let laterServiceList: any = [];
         let totalBill = 0;
@@ -2135,6 +2202,66 @@ export default function ProposalCreatePage() {
 
         setShowAddPackageMenu(!showAddPackageMenu);
     };
+
+    const getRecurrServices = () => {
+        let groupByCardId = groupBy(selectedServiceData, 'service_card_id');
+        let reccServices = [];
+        for (let key in groupByCardId) {
+            let service = groupByCardId[key];
+            if (service?.[0]?.type == 'RECURRING') {
+                reccServices.push(service?.[0]);
+            }
+        }
+        return reccServices;
+    }
+
+    const getRecurrServicesLabel = (serviceData: any) => {
+        if (serviceData?.service_duration_type == 'MONTHS') {
+            return `Monthly recurring. Starts on ${serviceData?.service_billing_on === 'ACCEPTANCE' ? 'acceptance' : serviceData?.service_billing_on === 'SPECIFIC_DATE' ? (serviceData?.service_billing_start_date ? format(serviceData?.service_billing_start_date, 'dd MMMM yyyy') : '') : 'completion'}`
+        } else if (serviceData?.service_duration_type == 'YEARS') {
+            return `Yearly recurring. Starts on ${serviceData?.service_billing_on === 'ACCEPTANCE' ? 'acceptance' : serviceData?.service_billing_on === 'SPECIFIC_DATE' ? (serviceData?.service_billing_start_date ? format(serviceData?.service_billing_start_date, 'dd MMMM yyyy') : '') : 'completion'}`
+        } else if (serviceData?.service_duration_type == 'DAYS') {
+            return `Daily recurring. Starts on ${serviceData?.service_billing_on === 'ACCEPTANCE' ? 'acceptance' : serviceData?.service_billing_on === 'SPECIFIC_DATE' ? (serviceData?.service_billing_start_date ? format(serviceData?.service_billing_start_date, 'dd MMMM yyyy') : '') : 'completion'}`
+        } else if (serviceData?.service_duration_type == 'WEEKS') {
+            return `Weekly recurring. Starts on ${serviceData?.service_billing_on === 'ACCEPTANCE' ? 'acceptance' : serviceData?.service_billing_on === 'SPECIFIC_DATE' ? (serviceData?.service_billing_start_date ? format(serviceData?.service_billing_start_date, 'dd MMMM yyyy') : '') : 'completion'}`
+        } else return '';
+    }
+
+    const getRecurrServicesPrice = (serviceData: any) => {
+        return `$${serviceData?.service_subtotal}`
+    }
+
+    const getOneTimeServices = () => {
+        let groupByCardId = groupBy(selectedServiceData, 'service_card_id');
+        let oneTimeServices = [];
+        for (let key in groupByCardId) {
+            let service = groupByCardId[key];
+            if (service?.[0]?.type == 'ONE_OFF') {
+                oneTimeServices.push(service?.[0]);
+            }
+        }
+        return oneTimeServices;
+    }
+
+    const getOneTimeServicesLabel = (serviceData: any) => {
+        return `Due on ${serviceData?.service_billing_on === 'ACCEPTANCE' ? 'acceptance' : serviceData?.service_billing_on === 'SPECIFIC_DATE' ? (serviceData?.service_billing_start_date ? format(serviceData?.service_billing_start_date, 'dd MMMM yyyy') : '') : 'completion'}`
+    }
+
+    const getOneTimeServicesPrice = (serviceData: any) => {
+        return `$${serviceData?.service_subtotal}`
+    }
+
+    const getVariableServices = () => {
+        let allVariableServices: any = [];
+        selectedServiceData?.forEach((serviceGroup: any) => {
+            serviceGroup?.services?.forEach((service: any) => {
+                if (service?.price_type == 'PRICE_RANGE') {
+                    allVariableServices.push(service);
+                }
+            })
+        })
+        return allVariableServices;
+    }
 
     const handleChnageRecipData = (key: any, value: any) => {
         setRecipientError((prevData: any) => {
@@ -2520,10 +2647,13 @@ export default function ProposalCreatePage() {
             services?.forEach((item: any) => {
                 if (modifiedServiceData?.some((data: any) => data.service_card_id == item.service_card_id)) {
                     modifiedServiceData = modifiedServiceData?.map((data: any) => {
-                        return {
-                            ...data,
-                            services: [...data.services, item]
+                        if (data.service_card_id == item.service_card_id) {
+                            return {
+                                ...data,
+                                services: [...data.services, item]
+                            }
                         }
+                        return data;
                     })
                 } else {
                     let newObj = {
@@ -3501,14 +3631,21 @@ export default function ProposalCreatePage() {
                             serviceBillingDate={serviceBillingDate}
                             handleSaveServiceSettings={handleSaveServiceSettings}
                             handleToogleTaxRates={handleToogleTaxRates}
-                            getAcceptanceBills={getAcceptanceBills}
-                            getLaterBills={getLaterBills}
-                            isShowDiscountSection={isShowDiscountSection}
-                            getTotalDiscount={getTotalDiscount}
-                            getContractTotal={getContractTotal}
                             showAddPackageMenu={showAddPackageMenu}
                             setShowAddPackageMenu={setShowAddPackageMenu}
                             handleDropdownTrigger={handleDropdownTrigger}
+                            getRecurrServices={getRecurrServices}
+                            getRecurrServicesLabel={getRecurrServicesLabel}
+                            getRecurrServicesPrice={getRecurrServicesPrice}
+                            getOneTimeServices={getOneTimeServices}
+                            getOneTimeServicesLabel={getOneTimeServicesLabel}
+                            getOneTimeServicesPrice={getOneTimeServicesPrice}
+                            getVariableServices={getVariableServices}
+                            getOneOffAcceptanceBills={getOneOffAcceptanceBills}
+                            getDepositAcceptanceBills={getDepositAcceptanceBills}
+                            getReccAcceptanceBills={getReccAcceptanceBills}
+                            summaryExpend={summaryExpend}
+                            handleSummaryToggle={handleSummaryToggle}
                         />
                     </div>
                 }
