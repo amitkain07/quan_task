@@ -37,180 +37,7 @@ import { v4 as uuidv4 } from "uuid";
 import { Plus } from "lucide-react";
 import { format } from "date-fns";
 import { DragEndEvent } from "@dnd-kit/core";
-
-export const DUMMY_PACKAGE_NAMES = ["Starter Package", "Pro Package"];
-export const DUMMY_PACKAGE_LIST = [
-  {
-    id: 1,
-    name: "Starter Package",
-    created_at: "2026-01-18T10:00:00Z",
-    last_updated: "2026-01-18T12:00:00Z",
-    service_groups: [
-      {
-        id: 1,
-        name: "Website Services",
-        service_card_id: uuidv4(),
-        services: [
-          {
-            service_id: uuidv4(),
-            service_name: "Website Design",
-            price_type: "FIXED",
-            price: 300,
-            quantity: 1,
-            billing_mode: "AUTOMATIC",
-            discount: 10,
-            discount_type: "PERCENTAGE",
-            tax_rate: "20",
-            tax_custom_rate: null,
-            tax: null,
-            deposit_amount: 200,
-            is_optional: false,
-            price_charge_type: null,
-            price_range_start: null,
-            price_range_end: null,
-          },
-          {
-            service_id: uuidv4(),
-            service_name: "Hourly Consultation",
-            price_type: "UNIT_PRICE",
-            price: 50,
-            quantity: 2,
-            billing_mode: "MANUAL",
-            discount: 0,
-            discount_type: "PERCENTAGE",
-            tax_rate: "custom",
-            tax_custom_rate: 7.5,
-            tax: null,
-            deposit_amount: 0,
-            is_optional: false,
-            price_charge_type: "per_hour",
-            price_range_start: null,
-            price_range_end: null,
-          },
-        ],
-      },
-      {
-        id: 2,
-        name: "Marketing Services",
-        service_card_id: uuidv4(),
-        services: [
-          {
-            service_id: uuidv4(),
-            service_name: "SEO Monthly",
-            price_type: "UNIT_PRICE",
-            price: 80,
-            quantity: 1,
-            billing_mode: "AUTOMATIC",
-            discount: 5,
-            discount_type: "PERCENTAGE",
-            tax_rate: "custom",
-            tax_custom_rate: 5,
-            tax: null,
-            deposit_amount: 0,
-            is_optional: false,
-            price_charge_type: "per_month",
-            price_range_start: null,
-            price_range_end: null,
-          },
-          {
-            service_id: uuidv4(),
-            service_name: "Branding Add-on",
-            price_type: "FIXED",
-            price: 250,
-            quantity: 1,
-            billing_mode: "AUTOMATIC",
-            discount: 20,
-            discount_type: "FIXED",
-            tax_rate: "10",
-            tax_custom_rate: null,
-            tax: null,
-            deposit_amount: 50,
-            is_optional: false,
-            price_charge_type: null,
-            price_range_start: null,
-            price_range_end: null,
-          },
-        ],
-      },
-    ],
-  },
-  {
-    id: 2,
-    name: "Pro Package",
-    created_at: "2026-01-18T11:00:00Z",
-    last_updated: "2026-01-18T13:00:00Z",
-    service_groups: [
-      {
-        id: 3,
-        name: "Advanced Web Services",
-        service_card_id: uuidv4(),
-        services: [
-          {
-            service_id: uuidv4(),
-            service_name: "Landing Page Build",
-            price_type: "FIXED",
-            price: 400,
-            quantity: 1,
-            billing_mode: "AUTOMATIC",
-            discount: 0,
-            discount_type: "PERCENTAGE",
-            tax_rate: "0",
-            tax_custom_rate: null,
-            tax: null,
-            deposit_amount: 50,
-            is_optional: false,
-            price_charge_type: null,
-            price_range_start: null,
-            price_range_end: null,
-          },
-          {
-            service_id: uuidv4(),
-            service_name: "Consulting Session",
-            price_type: "UNIT_PRICE",
-            price: 80,
-            quantity: 3,
-            billing_mode: "MANUAL",
-            discount: 0,
-            discount_type: "PERCENTAGE",
-            tax_rate: "custom",
-            tax_custom_rate: 5,
-            tax: null,
-            deposit_amount: 0,
-            is_optional: false,
-            price_charge_type: "per_hour",
-            price_range_start: null,
-            price_range_end: null,
-          },
-        ],
-      },
-      {
-        id: 4,
-        name: "Marketing Add-ons",
-        service_card_id: uuidv4(),
-        services: [
-          {
-            service_id: uuidv4(),
-            service_name: "Campaign Strategy",
-            price_type: "PRICE_RANGE",
-            price: 350,
-            quantity: 1,
-            billing_mode: "MANUAL",
-            discount: 0,
-            discount_type: "PERCENTAGE",
-            tax_rate: "10",
-            tax_custom_rate: null,
-            tax: null,
-            deposit_amount: 0,
-            is_optional: true,
-            price_charge_type: null,
-            price_range_start: 300,
-            price_range_end: 800,
-          },
-        ],
-      },
-    ],
-  },
-];
+import { DUMMY_PACKAGE_NAMES, DUMMY_PACKAGE_LIST } from "./dummyData";
 
 const durationTypes = [
   { label: "Days", value: "DAYS" },
@@ -794,21 +621,20 @@ export default function CreateEditService({
   };
 
   return (
-    <div>
+    <div className=" ">
       <div className="flex justify-between items-center">
-        <div className="flex flex-col space-y-1">
-          <div className="flex items-center gap-2">
-            <div
-              onClick={() => handleBack()}
-              className="rounded-full bg-[#F6F8FA] p-3 cursor-pointer hover:bg-[#e5e5e7]"
-            >
-              <ArrowLeft size={20} className="text-[#525866]" />
-            </div>
-            <Label className="font-[500] text-lg">
-              {mode === "edit" ? "Edit" : "Add"} Package
-            </Label>
+        <div className="flex items-center gap-2">
+          <div
+            onClick={() => handleBack()}
+            className="rounded-full bg-[#F6F8FA] p-3 cursor-pointer hover:bg-[#e5e5e7]"
+          >
+            <ArrowLeft size={20} className="text-[#525866]" />
           </div>
+          <Label className="font-[500] text-lg">
+            {mode === "edit" ? "Edit" : "Add"} Package
+          </Label>
         </div>
+
         <div className="flex items-center gap-4">
           <Button
             variant="outline"
@@ -851,9 +677,9 @@ export default function CreateEditService({
         )}
       </div>
       <div className="space-y-4 pt-4">
-        <div className="bg-[#F2F3F9] rounded-[22px] p-4 h-[75vh]">
+        <div className="bg-[#F2F3F9] rounded-[15px] p-4 ">
           {selectedServiceData.length == 0 ? (
-            <div className="h-[80vh] w-[82vw] bg-white flex items-center justify-center">
+            <div className="min-h-[calc(100vh-270px)]  flex items-center justify-center">
               <div className="flex flex-col items-center justify-center text-center w-[45%] m-auto gap-1">
                 <img
                   src="/assets/components/no-service.svg"
@@ -1213,7 +1039,7 @@ export default function CreateEditService({
               Add More Services to be billed in a different cycle
             </Button>
           </div>
-          {/* <div className="flex flex-col gap-3 w-[320px] float-right right-0 sticky bottom-0 p-4 bg-white border border-[#E5E5E5] rounded-[16px]">
+           {/* <div className="flex flex-col gap-3 w-[320px] float-right right-0 sticky bottom-0 p-4 bg-white border border-[#E5E5E5] rounded-[16px]"> 
             <span className="text-[17px] font-[450] mb-4">Summary</span>
             <div className="flex items-center justify-between">
               <span className="text-[#525866] text-[13px]">
@@ -1241,8 +1067,8 @@ export default function CreateEditService({
                 ${getContractTotal()}
               </span>
             </div>
-          </div> */}
-        </div>
+          </div>    */}
+        </div> 
       </div>
     </div>
   );

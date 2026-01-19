@@ -14,6 +14,7 @@ import {
   Trash2,
 } from "lucide-react";
 
+
 const columns = [
   "Name",
   "Total Services",
@@ -58,16 +59,17 @@ export default function PackageTable({
             className="absolute left-3 top-1/2 -translate-y-1/2 text-[#0A0A0A]"
           />
           <Input
-            placeholder="Search proposals"
+            placeholder="Search proposals "
             className="w-full pl-10 bg-white "
           />
+       
         </div>
         <div className="flex gap-3 items-center w-full md:w-1/2">
           <Button
             variant="secondary"
             className="bg-white h-[40px] border border-[#E5E5E5] flex flex-1 justify-between items-center text-[#868C98]"
           >
-            Created At
+            Created By
             <ChevronDown size={16} />
           </Button>
           <Button
