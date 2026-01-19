@@ -38,7 +38,7 @@ import { Plus } from "lucide-react";
 import { format } from "date-fns";
 import { DragEndEvent } from "@dnd-kit/core";
 
-export const DUMMY_PACKAGE_NAMES = ["Starter Package","Pro Package"]
+export const DUMMY_PACKAGE_NAMES = ["Starter Package", "Pro Package"];
 export const DUMMY_PACKAGE_LIST = [
   {
     id: 1,
@@ -60,10 +60,10 @@ export const DUMMY_PACKAGE_LIST = [
             billing_mode: "AUTOMATIC",
             discount: 10,
             discount_type: "PERCENTAGE",
-            tax_rate: "10",
+            tax_rate: "20",
             tax_custom_rate: null,
             tax: null,
-            deposit_amount: 100,
+            deposit_amount: 200,
             is_optional: false,
             price_charge_type: null,
             price_range_start: null,
@@ -303,7 +303,7 @@ export default function CreateEditService({
   const [oldPackageName, setOldPackageName] = useState<string>("");
   const [confirmDialog, setConfirmDialog] = useState<boolean>(false);
   const [serviceSettingData, setServiceSettingData] = useState<any>(
-    initialServiceSettingData
+    initialServiceSettingData,
   );
   const [serviceBillingDate, setServiceBillingDate] = useState<
     Date | undefined
@@ -383,7 +383,8 @@ export default function CreateEditService({
     let showDiscount = false;
     selectedServiceData?.forEach((serviceGroup: any) => {
       showDiscount = serviceGroup?.services?.some(
-        (service: any) => service?.discount && parseFloat(service?.discount) > 0
+        (service: any) =>
+          service?.discount && parseFloat(service?.discount) > 0,
       );
     });
     return showDiscount;
@@ -423,7 +424,7 @@ export default function CreateEditService({
     key: any,
     value: any,
     index: any,
-    listIndex: any
+    listIndex: any,
   ) => {
     setSelectedServiceData((prev: any) => {
       return prev.map((group: any, gIndex: any) => {
@@ -477,7 +478,7 @@ export default function CreateEditService({
 
   const getPriceChargeTypeLabel = (type: any) => {
     let currentType = price_charge_types.find(
-      (item: any) => item.value == type
+      (item: any) => item.value == type,
     );
     return currentType?.label;
   };
@@ -491,7 +492,7 @@ export default function CreateEditService({
     };
     currentServiceData[listIndex].services.push(newItem);
     currentServiceData[listIndex].service_subtotal = calculateServiceSubtotal(
-      currentServiceData[listIndex].services
+      currentServiceData[listIndex].services,
     );
     setSelectedServiceData(currentServiceData);
   };
@@ -500,7 +501,7 @@ export default function CreateEditService({
     let currentServiceData = [...selectedServiceData];
     currentServiceData[listIndex].services.splice(index, 1);
     currentServiceData[listIndex].service_subtotal = calculateServiceSubtotal(
-      currentServiceData[listIndex].services
+      currentServiceData[listIndex].services,
     );
     setSelectedServiceData(currentServiceData);
   };
@@ -509,7 +510,7 @@ export default function CreateEditService({
     service: any,
     serviceIndex: any,
     packName: any,
-    serviceListIndex: any
+    serviceListIndex: any,
   ) => {
     let currentServiceData = [...selectedServiceData];
     currentServiceData[serviceListIndex].services.splice(serviceIndex, 1);
@@ -560,7 +561,7 @@ export default function CreateEditService({
   const handleDragEnd = (
     event: DragEndEvent,
     serviceListIndex: any,
-    data: any
+    data: any,
   ) => {
     let currentServiceData = [...selectedServiceData];
     const { active, over } = event;
@@ -573,7 +574,7 @@ export default function CreateEditService({
       currentServiceData[serviceListIndex].services.splice(
         newIndex,
         0,
-        movedData
+        movedData,
       );
       setSelectedServiceData(currentServiceData);
     }
@@ -811,7 +812,11 @@ export default function CreateEditService({
         <div className="flex items-center gap-4">
           <Button
             variant="outline"
-onClick={() => mode === "create" ? setOpenDiscardDialog(true) : setOpenDeleteDialog(true)}
+            onClick={() =>
+              mode === "create"
+                ? setOpenDiscardDialog(true)
+                : setOpenDeleteDialog(true)
+            }
             className="group border-[#E2E4E9] text-[#525866] hover:shadow-[0px_1px_2px_0px_#5258660F] hover:border-[#375DFB] hover:text-[#375DFB]"
           >
             <Trash2 size={16} strokeWidth={2} />
@@ -934,7 +939,7 @@ onClick={() => mode === "create" ? setOpenDiscardDialog(true) : setOpenDeleteDia
                                         onClick={() =>
                                           handleServiceSettingChange(
                                             "RECURRING",
-                                            "type"
+                                            "type",
                                           )
                                         }
                                         className="px-4 py-3 h-11 data-[state=active]:border rounded-[10px] data-[state=active]:border-[#4D4DFF] data-[state=active]:text-[#4D4DFF]"
@@ -946,7 +951,7 @@ onClick={() => mode === "create" ? setOpenDiscardDialog(true) : setOpenDeleteDia
                                         onClick={() =>
                                           handleServiceSettingChange(
                                             "ONE_OFF",
-                                            "type"
+                                            "type",
                                           )
                                         }
                                         className="px-4 py-3 h-11 data-[state=active]:border rounded-[10px] data-[state=active]:border-[#4D4DFF] data-[state=active]:text-[#4D4DFF]"
@@ -958,7 +963,7 @@ onClick={() => mode === "create" ? setOpenDiscardDialog(true) : setOpenDeleteDia
                                         onClick={() =>
                                           handleServiceSettingChange(
                                             "DEPOSIT",
-                                            "type"
+                                            "type",
                                           )
                                         }
                                         className="px-4 py-3 h-11 data-[state=active]:border rounded-[10px] data-[state=active]:border-[#4D4DFF] data-[state=active]:text-[#4D4DFF]"
@@ -984,7 +989,7 @@ onClick={() => mode === "create" ? setOpenDiscardDialog(true) : setOpenDeleteDia
                                         onClick={() =>
                                           handleServiceSettingChange(
                                             "ACCEPTANCE",
-                                            "billing_on"
+                                            "billing_on",
                                           )
                                         }
                                         className="px-4 py-3 h-11 data-[state=active]:border rounded-[10px] data-[state=active]:border-[#4D4DFF] data-[state=active]:text-[#4D4DFF]"
@@ -996,7 +1001,7 @@ onClick={() => mode === "create" ? setOpenDiscardDialog(true) : setOpenDeleteDia
                                         onClick={() =>
                                           handleServiceSettingChange(
                                             "PROPOSAL_START",
-                                            "billing_on"
+                                            "billing_on",
                                           )
                                         }
                                         className="px-4 py-3 h-11 data-[state=active]:border rounded-[10px] data-[state=active]:border-[#4D4DFF] data-[state=active]:text-[#4D4DFF]"
@@ -1008,7 +1013,7 @@ onClick={() => mode === "create" ? setOpenDiscardDialog(true) : setOpenDeleteDia
                                         onClick={() =>
                                           handleServiceSettingChange(
                                             "PROPOSAL_END",
-                                            "billing_on"
+                                            "billing_on",
                                           )
                                         }
                                         className="px-4 py-3 h-11 data-[state=active]:border rounded-[10px] data-[state=active]:border-[#4D4DFF] data-[state=active]:text-[#4D4DFF]"
@@ -1020,7 +1025,7 @@ onClick={() => mode === "create" ? setOpenDiscardDialog(true) : setOpenDeleteDia
                                         onClick={() =>
                                           handleServiceSettingChange(
                                             "SPECIFIC_DATE",
-                                            "billing_on"
+                                            "billing_on",
                                           )
                                         }
                                         className="px-4 py-3 h-11 data-[state=active]:border rounded-[10px] data-[state=active]:border-[#4D4DFF] data-[state=active]:text-[#4D4DFF]"
@@ -1060,7 +1065,7 @@ onClick={() => mode === "create" ? setOpenDiscardDialog(true) : setOpenDeleteDia
                                     onChange={(e) =>
                                       handleServiceSettingChange(
                                         e.target.value,
-                                        "duration"
+                                        "duration",
                                       )
                                     }
                                   />
@@ -1070,7 +1075,7 @@ onClick={() => mode === "create" ? setOpenDiscardDialog(true) : setOpenDeleteDia
                                     onValueChange={(e) =>
                                       handleServiceSettingChange(
                                         e,
-                                        "duration_type"
+                                        "duration_type",
                                       )
                                     }
                                     placeholder="Select duration type"
