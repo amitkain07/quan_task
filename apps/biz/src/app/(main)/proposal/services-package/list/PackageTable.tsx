@@ -80,20 +80,6 @@ export default function PackageTable({
         </div>
       </div>
       <div className="max-w-10/12 overflow-x-auto">
-        <div className="w-[600px] md:w-full">
-          <ListTable
-            columns={columns}
-            data={data}
-            pagination={pagination}
-            onPageChange={handlePageChange}
-            checkBox={false}
-            renderRow={(item: any) => (
-              <tr
-                key={item.id}
-                className="hover:bg-gray-50 border border-[#E5E5E5]"
-              >
-                <td className="px-4 py-3 text-md md:text-sm font-medium text-[#0A0A0A]">{item.template_name}</td>
-
       <ListTable
         columns={columns}
         data={data}
@@ -176,6 +162,7 @@ export default function PackageTable({
           </tr>
         )}
       />
+      </div>
     </>
-  );
+  )
 }

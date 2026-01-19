@@ -769,34 +769,9 @@ export default function CreateEditService({
       });
       return;
     }
-
     setCurrentPackageName("");
     setOldPackageName("");
     router.push("list");
-    //handle save logic here
-    //if mode is create, create new package with currentPackageName and selectedServiceData
-    //if mode is edit, update existing package selectedServiceData
-    //   if (mode === "edit") {
-    // let currentPackList = [...addedPackageList];
-    // let currentIndex = addedPackageList.findIndex(
-    //   (item: any) => item.package_name == oldPackageName
-    // );
-    // let oldPackage = addedPackageList.find(
-    //   (item: any) => item.package_name == oldPackageName
-    // );
-    // oldPackage = {
-    //   ...oldPackage,
-    //   package_name: currentPackageName,
-    //   service_groups: currentServiceData,
-    // };
-
-    // currentPackList[currentIndex] = oldPackage;
-    // setAddedPackageList(currentPackList);
-    // currentServiceData?.map((item: any) => {
-    //   if (item.package == oldPackageName) {
-    //     item.package = currentPackageName;
-    //   }
-    // });
   };
 
   const handleServiceModal = () => {
@@ -855,7 +830,7 @@ onClick={() => mode === "create" ? setOpenDiscardDialog(true) : setOpenDeleteDia
         <LabelInput
           id="package_name"
           placeholder="Enter package name"
-          value={mode === "edit" ? currentPackageName : ""}
+          value={currentPackageName}
           onChange={
             mode === "create"
               ? (e) => handleCreatePackage(e.target.value)

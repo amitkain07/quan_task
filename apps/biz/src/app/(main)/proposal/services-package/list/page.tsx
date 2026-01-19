@@ -367,10 +367,6 @@ export const PACKAGE_LIST = {
               is_optional: false,
               price_charge_type: null,
               total_price: 650,
-<<<<<<< HEAD
-=======
-              total: 650,
->>>>>>> 3ad5880 (create and edit service package)
             },
             {
               id: 2,
@@ -388,10 +384,6 @@ export const PACKAGE_LIST = {
               is_optional: false,
               price_charge_type: "per_day",
               total_price: 702,
-<<<<<<< HEAD
-=======
-              total: 702,
->>>>>>> 3ad5880 (create and edit service package)
             },
             {
               id: 3,
@@ -409,10 +401,6 @@ export const PACKAGE_LIST = {
               is_optional: false,
               price_charge_type: null,
               total_price: 702,
-<<<<<<< HEAD
-=======
-              total: 702,
->>>>>>> 3ad5880 (create and edit service package)
             },
             {
               id: 4,
@@ -430,10 +418,6 @@ export const PACKAGE_LIST = {
               is_optional: true,
               price_charge_type: null,
               total_price: 553.5,
-<<<<<<< HEAD
-=======
-              total: 553.5,
->>>>>>> 3ad5880 (create and edit service package)
             },
             {
               id: 5,
@@ -451,10 +435,6 @@ export const PACKAGE_LIST = {
               is_optional: false,
               price_charge_type: null,
               total_price: 0,
-<<<<<<< HEAD
-=======
-              total: 0,
->>>>>>> 3ad5880 (create and edit service package)
             },
           ],
         },
@@ -485,10 +465,6 @@ export const PACKAGE_LIST = {
               is_optional: false,
               price_charge_type: null,
               total_price: 650,
-<<<<<<< HEAD
-=======
-              total: 650,
->>>>>>> 3ad5880 (create and edit service package)
             },
             {
               id: 2,
@@ -506,10 +482,6 @@ export const PACKAGE_LIST = {
               is_optional: false,
               price_charge_type: "per_day",
               total_price: 702,
-<<<<<<< HEAD
-=======
-              total: 702,
->>>>>>> 3ad5880 (create and edit service package)
             },
             {
               id: 3,
@@ -527,10 +499,6 @@ export const PACKAGE_LIST = {
               is_optional: false,
               price_charge_type: null,
               total_price: 702,
-<<<<<<< HEAD
-=======
-              total: 702,
->>>>>>> 3ad5880 (create and edit service package)
             },
             {
               id: 4,
@@ -548,10 +516,6 @@ export const PACKAGE_LIST = {
               is_optional: true,
               price_charge_type: null,
               total_price: 553.5,
-<<<<<<< HEAD
-=======
-              total: 553.5,
->>>>>>> 3ad5880 (create and edit service package)
             },
             {
               id: 5,
@@ -569,10 +533,6 @@ export const PACKAGE_LIST = {
               is_optional: false,
               price_charge_type: null,
               total_price: 0,
-<<<<<<< HEAD
-=======
-              total: 0,
->>>>>>> 3ad5880 (create and edit service package)
             },
           ],
         },
@@ -616,10 +576,6 @@ export const PACKAGE_LIST = {
               is_optional: false,
               price_charge_type: null,
               total_price: 650,
-<<<<<<< HEAD
-=======
-              total: 650,
->>>>>>> 3ad5880 (create and edit service package)
             },
             {
               id: 2,
@@ -637,10 +593,6 @@ export const PACKAGE_LIST = {
               is_optional: false,
               price_charge_type: "per_day",
               total_price: 702,
-<<<<<<< HEAD
-=======
-              total: 702,
->>>>>>> 3ad5880 (create and edit service package)
             },
             {
               id: 3,
@@ -658,10 +610,6 @@ export const PACKAGE_LIST = {
               is_optional: false,
               price_charge_type: null,
               total_price: 702,
-<<<<<<< HEAD
-=======
-              total: 702,
->>>>>>> 3ad5880 (create and edit service package)
             },
             {
               id: 4,
@@ -679,10 +627,6 @@ export const PACKAGE_LIST = {
               is_optional: true,
               price_charge_type: null,
               total_price: 553.5,
-<<<<<<< HEAD
-=======
-              total: 553.5,
->>>>>>> 3ad5880 (create and edit service package)
             },
             {
               id: 5,
@@ -700,10 +644,6 @@ export const PACKAGE_LIST = {
               is_optional: false,
               price_charge_type: null,
               total_price: 0,
-<<<<<<< HEAD
-=======
-              total: 0,
->>>>>>> 3ad5880 (create and edit service package)
             },
           ],
         },
