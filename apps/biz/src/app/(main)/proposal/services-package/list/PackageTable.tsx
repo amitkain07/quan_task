@@ -94,6 +94,19 @@ export default function PackageTable({
               >
                 <td className="px-4 py-3 text-md md:text-sm font-medium text-[#0A0A0A]">{item.template_name}</td>
 
+      <ListTable
+        columns={columns}
+        data={data}
+        pagination={pagination}
+        onPageChange={handlePageChange}
+        checkBox={false}
+        renderRow={(item: any) => (
+          <tr
+            key={item.id}
+            className="hover:bg-gray-50 border border-[#E5E5E5]"
+          >
+            <td className="px-4 py-3 text-md md:text-sm font-medium text-[#0A0A0A]">{item.package}</td>
+
                 <td className="px-4 py-3 text-[#525252] text-sm">{item.total_services}</td>
 
                 <td className="px-4 py-3 text-[#525252] text-sm">

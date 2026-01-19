@@ -367,6 +367,10 @@ export const PACKAGE_LIST = {
               is_optional: false,
               price_charge_type: null,
               total_price: 650,
+<<<<<<< HEAD
+=======
+              total: 650,
+>>>>>>> 3ad5880 (create and edit service package)
             },
             {
               id: 2,
@@ -384,6 +388,10 @@ export const PACKAGE_LIST = {
               is_optional: false,
               price_charge_type: "per_day",
               total_price: 702,
+<<<<<<< HEAD
+=======
+              total: 702,
+>>>>>>> 3ad5880 (create and edit service package)
             },
             {
               id: 3,
@@ -401,6 +409,10 @@ export const PACKAGE_LIST = {
               is_optional: false,
               price_charge_type: null,
               total_price: 702,
+<<<<<<< HEAD
+=======
+              total: 702,
+>>>>>>> 3ad5880 (create and edit service package)
             },
             {
               id: 4,
@@ -418,6 +430,10 @@ export const PACKAGE_LIST = {
               is_optional: true,
               price_charge_type: null,
               total_price: 553.5,
+<<<<<<< HEAD
+=======
+              total: 553.5,
+>>>>>>> 3ad5880 (create and edit service package)
             },
             {
               id: 5,
@@ -435,6 +451,10 @@ export const PACKAGE_LIST = {
               is_optional: false,
               price_charge_type: null,
               total_price: 0,
+<<<<<<< HEAD
+=======
+              total: 0,
+>>>>>>> 3ad5880 (create and edit service package)
             },
           ],
         },
@@ -465,6 +485,10 @@ export const PACKAGE_LIST = {
               is_optional: false,
               price_charge_type: null,
               total_price: 650,
+<<<<<<< HEAD
+=======
+              total: 650,
+>>>>>>> 3ad5880 (create and edit service package)
             },
             {
               id: 2,
@@ -482,6 +506,10 @@ export const PACKAGE_LIST = {
               is_optional: false,
               price_charge_type: "per_day",
               total_price: 702,
+<<<<<<< HEAD
+=======
+              total: 702,
+>>>>>>> 3ad5880 (create and edit service package)
             },
             {
               id: 3,
@@ -499,6 +527,10 @@ export const PACKAGE_LIST = {
               is_optional: false,
               price_charge_type: null,
               total_price: 702,
+<<<<<<< HEAD
+=======
+              total: 702,
+>>>>>>> 3ad5880 (create and edit service package)
             },
             {
               id: 4,
@@ -516,6 +548,10 @@ export const PACKAGE_LIST = {
               is_optional: true,
               price_charge_type: null,
               total_price: 553.5,
+<<<<<<< HEAD
+=======
+              total: 553.5,
+>>>>>>> 3ad5880 (create and edit service package)
             },
             {
               id: 5,
@@ -533,6 +569,10 @@ export const PACKAGE_LIST = {
               is_optional: false,
               price_charge_type: null,
               total_price: 0,
+<<<<<<< HEAD
+=======
+              total: 0,
+>>>>>>> 3ad5880 (create and edit service package)
             },
           ],
         },
@@ -576,6 +616,10 @@ export const PACKAGE_LIST = {
               is_optional: false,
               price_charge_type: null,
               total_price: 650,
+<<<<<<< HEAD
+=======
+              total: 650,
+>>>>>>> 3ad5880 (create and edit service package)
             },
             {
               id: 2,
@@ -593,6 +637,10 @@ export const PACKAGE_LIST = {
               is_optional: false,
               price_charge_type: "per_day",
               total_price: 702,
+<<<<<<< HEAD
+=======
+              total: 702,
+>>>>>>> 3ad5880 (create and edit service package)
             },
             {
               id: 3,
@@ -610,6 +658,10 @@ export const PACKAGE_LIST = {
               is_optional: false,
               price_charge_type: null,
               total_price: 702,
+<<<<<<< HEAD
+=======
+              total: 702,
+>>>>>>> 3ad5880 (create and edit service package)
             },
             {
               id: 4,
@@ -627,6 +679,10 @@ export const PACKAGE_LIST = {
               is_optional: true,
               price_charge_type: null,
               total_price: 553.5,
+<<<<<<< HEAD
+=======
+              total: 553.5,
+>>>>>>> 3ad5880 (create and edit service package)
             },
             {
               id: 5,
@@ -644,6 +700,10 @@ export const PACKAGE_LIST = {
               is_optional: false,
               price_charge_type: null,
               total_price: 0,
+<<<<<<< HEAD
+=======
+              total: 0,
+>>>>>>> 3ad5880 (create and edit service package)
             },
           ],
         },
@@ -653,157 +713,6 @@ export const PACKAGE_LIST = {
   loading: false,
   error: null,
 };
-
-
-// type PackageMap = Record<number, any>;
-// export const PACKAGE_DETAILS_LIST: {
-//   data: PackageMap;
-//   loading: boolean;
-//   error: any;
-// } = {
-//   data: {
-//     1: {
-//       name: "Basic Package",
-//       service_type: "Recurring Services",
-//       service_tag: "Recurring",
-//       services: [
-//         {
-//           id: 1,
-//           service_name: "Website Setup",
-//           billing_mode: "Automatic",
-//           price: {
-//             type: "Fixed Price",
-//             amount: 650,
-//             quantity: 1,
-//           },
-//           discount: 0,
-//           discount_type: "Percentage",
-//           total: 500,
-//         },
-//         {
-//           id: 2,
-//           service_name: "SEO",
-//           billing_mode: "Automatic",
-//           price: {
-//             type: "Unit Price",
-//             amount: 780,
-//             unit: "day",
-//           },
-//           discount: 10,
-//           discount_type: "Percentage",
-//           total: 500,
-//         },
-//         {
-//           id: 3,
-//           service_name: "SEO",
-//           billing_mode: "Automatic",
-//           price: {
-//             type: "Minimum Price",
-//             amount: 780,
-//           },
-//           discount: 10,
-//           discount_type: "Percentage",
-
-//           total: 500,
-//         },
-//         {
-//           id: 4,
-//           service_name: "SEO",
-//           billing_mode: "Manual",
-//           price: {
-//             type: "Price Range",
-//             min: 450,
-//             max: 780,
-//           },
-//           discount: 10,
-//           discount_type: "Percentage",
-
-//           total: 500,
-//         },
-//         {
-//           id: 5,
-//           service_name: "SEO",
-//           billing_mode: "Manual",
-//           price: {
-//             type: "Included",
-//             quantity: 1,
-//           },
-//           discount: 10,
-//           discount_type: "Percentage",
-
-//           total: 500,
-//         },
-//       ],
-//     },
-//     2: {
-//       name: "Premium Package",
-//       service_type: "Recurring Services",
-//       service_tag: "Recurring",
-//       services: [
-//         {
-//           id: 1,
-//           service_name: "Website Setup",
-//           billing_mode: "Manual",
-//           price: {
-//             type: "Fixed Price",
-//             amount: 650,
-//             quantity: 1,
-//           },
-//           discount: 0,
-//           total: 500,
-//         },
-//         {
-//           id: 2,
-//           service_name: "SEO",
-//           billing_mode: "Automatic",
-//           price: {
-//             type: "Unit Price",
-//             amount: 780,
-//             unit: "day",
-//           },
-//           discount: 10,
-//           total: 500,
-//         },
-//         {
-//           id: 3,
-//           service_name: "SEO",
-//           billing_mode: "Automatic",
-//           price: {
-//             type: "Minimum Price",
-//             amount: 780,
-//           },
-//           discount: 10,
-//           total: 500,
-//         },
-//         {
-//           id: 4,
-//           service_name: "SEO",
-//           billing_mode: "Manual",
-//           price: {
-//             type: "Price Range",
-//             min: 450,
-//             max: 780,
-//           },
-//           discount: 10,
-//           total: 500,
-//         },
-//         {
-//           id: 5,
-//           service_name: "SEO",
-//           billing_mode: "Not Billed",
-//           price: {
-//             type: "Included",
-//             quantity: 1,
-//           },
-//           discount: 10,
-//           total: 500,
-//         },
-//       ],
-//     },
-//   },
-//   loading: false,
-//   error: null,
-// };
 
 export default function PackageListPage() {
   const router = useRouter();
@@ -854,14 +763,53 @@ const pkgData = PackageList.data.find(
     tax_rate_enabled: group.tax_rate_enabled,
   }));
 
-    setSelectedPackage({
-      name: details.name,
-      services: details.services,
-      service_type: details.service_type,
-      service_tag: details.service_tag,
-    });
-    setShowPackageInfo(true);
-  };
+  setSelectedPackage({
+    name: pkgData.name,
+    service_groups: previewGroups,
+  });
+  // reset view index when previewing a package
+  setViewIndex(0);
+  setShowPackageInfo(true);
+};
+
+
+  const format = (groupType: string, formatType: "type" | "tag") => {
+    switch (groupType) {
+      case "recurring":
+        return formatType === "type" ? "Recurring Services" : "Recurring";
+      case "one-off":
+        return formatType === "type" ? "One-off Services" : "One-off";
+      case "deposit":
+        return formatType === "type" ? "Deposit Services" : "Deposit";
+      default:
+        return formatType === "type" ? "General Services" : "General";
+    }
+  }
+
+  const formatService = (services: any[]) => {
+    return services.map((service: any) => ({
+      ...service,
+      billing_mode:
+        service.billing_mode === "AUTOMATIC"
+          ? "Automatic"
+          : service.billing_mode === "MANUAL"
+          ? "Manual"
+          : "Not Billed", 
+        price_type:
+        service.price_type === "FIXED"
+          ? "Fixed Price"
+          : service.price_type === "UNIT_PRICE"
+          ? "Unit Price"
+          : service.price_type === "MINIMUM_PRICE"
+          ? "Minimum Price"
+          : service.price_type === "PRICE_RANGE"
+          ? "Price Range"
+          : service.price_type === "INCLUDED"
+          ? "Included"
+          : "Custom Price",
+    }))
+  }
+
 
   const addNewPackage = () => {
     router.push("create");

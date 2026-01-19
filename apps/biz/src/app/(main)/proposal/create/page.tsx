@@ -1874,19 +1874,6 @@ export default function ProposalCreatePage() {
         setSelectedServiceData(currentServiceData);
     }
 
-    const handleMoveService = (service: any, serviceIndex: any, packName: any, serviceListIndex: any) => {
-        let currentServiceData = [...selectedServiceData];
-        currentServiceData[serviceListIndex].services.splice(serviceIndex, 1);
-        currentServiceData?.map((item: any) => {
-            if (item.package == packName) {
-                item.services.push(service);
-                item.service_subtotal = calculateServiceSubtotal(item.services);
-            }
-        })
-        currentServiceData[serviceListIndex].service_subtotal = calculateServiceSubtotal(currentServiceData[serviceListIndex].services);
-        setSelectedServiceData(currentServiceData);
-    }
-
     const calculateServiceSubtotal = (services: any) => {
         let total = 0;
         services?.map((item: any) => {
@@ -2738,7 +2725,7 @@ export default function ProposalCreatePage() {
     }, [bussinessUserList?.data?.data]);
 
     useEffect(() => {
-        if (serviceList?.data?.data?.length > 0) {
+        // if (serviceList?.data?.data?.length > 0) {
             let services = serviceList?.data?.data?.map((item: any) => {
                 if (item.price_type == "FIXED") {
                     item.billing_mode = "AUTOMATIC";
@@ -2752,8 +2739,7 @@ export default function ProposalCreatePage() {
                 return item;
             })
             setServicesList(services);
-        }
-    }, [serviceList?.data?.data]);
+        }, [serviceList?.data?.data]);
 
     const calenderShortcuts = [
         { label: "Today", date: new Date() },
@@ -3481,4 +3467,5 @@ export default function ProposalCreatePage() {
             </div>
         </div>
     );
+
 }

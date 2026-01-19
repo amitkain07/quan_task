@@ -1,121 +1,1412 @@
 'use client';
 import { useEffect, useState } from "react";
-import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, ExportIcon, Input, Label, LabelInput, useToast } from "@spmfrontend/ui-components";
+import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, ExportIcon, Input, Label, LabelInput, useToast } from "@spmfrontend/ui-components";
 import { ArrowLeft, Plus, Search, Trash, Trash2 } from "lucide-react";
 import { v4 as uuidv4 } from 'uuid';
 import { useRouter } from "next/navigation";
+import CreateEditService from "../CreateEditService";
 export default function PackageCreatePage() {
     const router = useRouter();
     const toast = useToast();
-    const [packCurrentTab, setPackCurrentTab] = useState<any>(null);
+    const [openDiscardDialog,setOpenDiscardDialog]=useState(false)
+    const [currentPackage, setCurrentPackage] = useState<any>(null)
     const [servicesList, setServicesList] = useState<any>([]);
     const [addServiceIndex, setAddServiceIndex] = useState(null);
     const [showServiceListModal, setShowServiceListModal] = useState(false);
     const [selectedServiceData, setSelectedServiceData] = useState<any>([]);
     const [currentSelectedService, setCurrentSelectedService] = useState<any>([]);
     const [showServiceTypeModal, setShowServiceTypeModal] = useState(false);
-    const [generalData, setGeneralData] = useState<Record<string, any>>({
-        proposal_name: 'Untitled Proposal',
-        client_id: null,
-        is_auto_expire: false,
-        expire_in_days: 1,
-        contract_start_type: 'ON_SPECIFIC_DATE',
-        contract_start_date: new Date(),
-        contract_length: 1,
-        contract_custom_length: 1,
-        contract_end_date: new Date(new Date().getFullYear(), new Date().getMonth() + 1, new Date().getDate())
-    })
+    const [currentPackageName, setCurrentPackageName] = useState("");
 
-    const DUMMY_SERVICES = [
-        { id: 1, service_name: "Website Design", price_type: "FIXED", price: 500, quantity: 1 },
-        { id: 2, service_name: "SEO Optimization", price_type: "MINIMUM_PRICE", price: "800" },
-        { id: 3, service_name: "Content Writing", price_type: "FIXED", price: 200, quantity: 2 },
-        { id: 4, service_name: "Social Media Management", price_type: "PRICE_RANGE", price_range_start: "300", price_range_end: "700" },
-        { id: 5, service_name: "Maintenance Support", price_type: "FIXED", price: 150, quantity: 1 },
-    ];
+
+ const DUMMY_SERVICE_LIST = [
+  {
+    id: 1,
+    service_name: "Website Design",
+    price_type: "FIXED",
+    price: "300",
+    quantity: 1,
+    billing_mode: "AUTOMATIC",
+    discount: "10",
+    discount_type: "PERCENTAGE",
+    tax_rate: "10",
+    tax_custom_rate: null,
+    tax: null,
+    deposit_amount: 100,
+    is_optional: false,
+    price_charge_type: null,
+    price_range_start: null,
+    price_range_end: null
+  },
+  {
+    id: 2,
+    service_name: "Hourly Consultation",
+    price_type: "UNIT_PRICE",
+    price: "50",
+    quantity: 1,
+    billing_mode: "MANUAL",
+    discount: "0",
+    discount_type: "PERCENTAGE",
+    tax_rate: "custom",
+    tax_custom_rate: "7.5",
+    tax: null,
+    deposit_amount: 0,
+    is_optional: false,
+    price_charge_type: "per_hour",
+    price_range_start: null,
+    price_range_end: null
+  },
+  {
+    id: 3,
+    service_name: "Minimum Setup Fee",
+    price_type: "MINIMUM_PRICE",
+    price: "150",
+    quantity: 1,
+    billing_mode: "AUTOMATIC",
+    discount: "0",
+    discount_type: "FIXED",
+    tax_rate: "0",
+    tax_custom_rate: null,
+    tax: null,
+    deposit_amount: 0,
+    is_optional: false,
+    price_charge_type: null,
+    price_range_start: null,
+    price_range_end: null
+  },
+  {
+    id: 4,
+    service_name: "Design Range Package",
+    price_type: "PRICE_RANGE",
+    price: "150",
+    quantity: 1,
+    billing_mode: "MANUAL",
+    discount: "0",
+    discount_type: "PERCENTAGE",
+    tax_rate: "10",
+    tax_custom_rate: null,
+    tax: null,
+    deposit_amount: 0,
+    is_optional: true,
+    price_charge_type: null,
+    price_range_start: "100",
+    price_range_end: "250"
+  },
+  {
+    id: 5,
+    service_name: "Included Training",
+    price_type: "INCLUDED",
+    price: "0",
+    quantity: 1,
+    billing_mode: "AUTOMATIC",
+    discount: "0",
+    discount_type: "PERCENTAGE",
+    tax_rate: "0",
+    tax_custom_rate: null,
+    tax: null,
+    deposit_amount: 0,
+    is_optional: false,
+    price_charge_type: null,
+    price_range_start: null,
+    price_range_end: null
+  },
+  {
+    id: 6,
+    service_name: "Branding Add-on",
+    price_type: "FIXED",
+    price: "250",
+    quantity: 1,
+    billing_mode: "AUTOMATIC",
+    discount: "20",
+    discount_type: "FIXED",
+    tax_rate: "10",
+    tax_custom_rate: null,
+    tax: null,
+    deposit_amount: 50,
+    is_optional: false,
+    price_charge_type: null,
+    price_range_start: null,
+    price_range_end: null
+  },
+  {
+    id: 7,
+    service_name: "SEO Monthly",
+    price_type: "UNIT_PRICE",
+    price: "80",
+    quantity: 1,
+    billing_mode: "AUTOMATIC",
+    discount: "5",
+    discount_type: "PERCENTAGE",
+    tax_rate: "custom",
+    tax_custom_rate: "5",
+    tax: null,
+    deposit_amount: 0,
+    is_optional: false,
+    price_charge_type: "per_month",
+    price_range_start: null,
+    price_range_end: null
+  },
+  {
+    id: 8,
+    service_name: "Onsite Setup (min)",
+    price_type: "MINIMUM_PRICE",
+    price: "300",
+    quantity: 1,
+    billing_mode: "MANUAL",
+    discount: "0",
+    discount_type: "FIXED",
+    tax_rate: "10",
+    tax_custom_rate: null,
+    tax: null,
+    deposit_amount: 100,
+    is_optional: false,
+    price_charge_type: null,
+    price_range_start: null,
+    price_range_end: null
+  },
+  {
+    id: 9,
+    service_name: "Campaign Strategy (range)",
+    price_type: "PRICE_RANGE",
+    price: "350",
+    quantity: 1,
+    billing_mode: "MANUAL",
+    discount: "0",
+    discount_type: "PERCENTAGE",
+    tax_rate: "10",
+    tax_custom_rate: null,
+    tax: null,
+    deposit_amount: 0,
+    is_optional: true,
+    price_charge_type: null,
+    price_range_start: "300",
+    price_range_end: "800"
+  },
+  {
+    id: 10,
+    service_name: "Micro-Campaigns",
+    price_type: "FIXED",
+    price: "45",
+    quantity: 1,
+    billing_mode: "MANUAL",
+    discount: "0",
+    discount_type: "PERCENTAGE",
+    tax_rate: "0",
+    tax_custom_rate: null,
+    tax: null,
+    deposit_amount: 0,
+    is_optional: false,
+    price_charge_type: null,
+    price_range_start: null,
+    price_range_end: null
+  },
+  {
+    id: 11,
+    service_name: "Monitoring Add-on",
+    price_type: "FIXED",
+    price: "135",
+    quantity: 1,
+    billing_mode: "AUTOMATIC",
+    discount: "0",
+    discount_type: "PERCENTAGE",
+    tax_rate: "10",
+    tax_custom_rate: null,
+    tax: null,
+    deposit_amount: 0,
+    is_optional: false,
+    price_charge_type: null,
+    price_range_start: null,
+    price_range_end: null
+  },
+  {
+    id: 12,
+    service_name: "Workshop — Half day",
+    price_type: "UNIT_PRICE",
+    price: "450",
+    quantity: 1,
+    billing_mode: "MANUAL",
+    discount: "0",
+    discount_type: "PERCENTAGE",
+    tax_rate: "custom",
+    tax_custom_rate: "7",
+    tax: null,
+    deposit_amount: 0,
+    is_optional: false,
+    price_charge_type: "per_workshop",
+    price_range_start: null,
+    price_range_end: null
+  }
+];
+
+
+const DUMMY_SERVICE_GROUPS = [
+  {
+    id: 1,
+    package: "Starter Package",
+    type: "recurring",
+    service_subtotal: 1550,
+    tax_rate_enabled: true,
+    showServiceSetting: false,
+    services: [
+      {
+        id: 1,
+        service_name: "Website Design",
+        price_type: "FIXED",
+        price: "300",
+        quantity: 2,
+        billing_mode: "AUTOMATIC",
+        discount: "10",
+        discount_type: "PERCENTAGE",
+        tax_rate: "10",
+        tax_custom_rate: null,
+        tax: null,
+        deposit_amount: 100,
+        is_optional: false,
+        price_charge_type: null
+      },
+      {
+        id: 2,
+        service_name: "Hourly Consultation",
+        price_type: "UNIT_PRICE",
+        price: "50",
+        quantity: 4,
+        billing_mode: "MANUAL",
+        discount: "0",
+        discount_type: "PERCENTAGE",
+        tax_rate: "custom",
+        tax_custom_rate: "7.5",
+        tax: null,
+        deposit_amount: 0,
+        is_optional: false,
+        price_charge_type: "per_hour"
+      },
+      {
+        id: 3,
+        service_name: "Setup Fee",
+        price_type: "MINIMUM_PRICE",
+        price: "150",
+        quantity: 1,
+        billing_mode: "AUTOMATIC",
+        discount: "0",
+        discount_type: "FIXED",
+        tax_rate: "0",
+        tax_custom_rate: null,
+        tax: null,
+        deposit_amount: 0,
+        is_optional: false,
+        price_charge_type: null
+      },
+      {
+        id: 4,
+        service_name: "Design Options",
+        price_type: "PRICE_RANGE",
+        price: "150",
+        quantity: 1,
+        billing_mode: "MANUAL",
+        discount: "0",
+        discount_type: "PERCENTAGE",
+        tax_rate: "10",
+        tax_custom_rate: null,
+        tax: null,
+        deposit_amount: 0,
+        is_optional: true,
+        price_charge_type: null
+      },
+      {
+        id: 5,
+        service_name: "Included Training",
+        price_type: "INCLUDED",
+        price: "0",
+        quantity: 1,
+        billing_mode: "AUTOMATIC",
+        discount: "0",
+        discount_type: "PERCENTAGE",
+        tax_rate: "0",
+        tax_custom_rate: null,
+        tax: null,
+        deposit_amount: 0,
+        is_optional: false,
+        price_charge_type: null
+      },
+      {
+        id: 6,
+        service_name: "Branding Add-on",
+        price_type: "FIXED",
+        price: "250",
+        quantity: 1,
+        billing_mode: "AUTOMATIC",
+        discount: "20",
+        discount_type: "FIXED",
+        tax_rate: "10",
+        tax_custom_rate: null,
+        tax: null,
+        deposit_amount: 50,
+        is_optional: false,
+        price_charge_type: null
+      }
+    ]
+  },
+
+  {
+    id: 2,
+    package: "Starter Package",
+    package_id: 1,
+    type: "one_off",
+    service_subtotal: 1240,
+    tax_rate_enabled: false,
+    showServiceSetting: false,
+    services: [
+      {
+        id: 1,
+        service_name: "Landing Page Build",
+        price_type: "FIXED",
+        price: "400",
+        quantity: 1,
+        billing_mode: "AUTOMATIC",
+        discount: "0",
+        discount_type: "PERCENTAGE",
+        tax_rate: "0",
+        tax_custom_rate: null,
+        tax: null,
+        deposit_amount: 50,
+        is_optional: false,
+        price_charge_type: null
+      },
+      {
+        id: 2,
+        service_name: "Consulting Session",
+        price_type: "UNIT_PRICE",
+        price: "80",
+        quantity: 3,
+        billing_mode: "MANUAL",
+        discount: "0",
+        discount_type: "PERCENTAGE",
+        tax_rate: "custom",
+        tax_custom_rate: "5",
+        tax: null,
+        deposit_amount: 0,
+        is_optional: false,
+        price_charge_type: "per_hour"
+      },
+      {
+        id: 3,
+        service_name: "Domain Setup",
+        price_type: "MINIMUM_PRICE",
+        price: "100",
+        quantity: 1,
+        billing_mode: "AUTOMATIC",
+        discount: "10",
+        discount_type: "FIXED",
+        tax_rate: "0",
+        tax_custom_rate: null,
+        tax: null,
+        deposit_amount: 0,
+        is_optional: false,
+        price_charge_type: null
+      },
+      {
+        id: 4,
+        service_name: "SEO Package",
+        price_type: "PRICE_RANGE",
+        price: "300",
+        quantity: 1,
+        billing_mode: "MANUAL",
+        discount: "0",
+        discount_type: "PERCENTAGE",
+        tax_rate: "10",
+        tax_custom_rate: null,
+        tax: null,
+        deposit_amount: 0,
+        is_optional: true,
+        price_charge_type: null
+      },
+      {
+        id: 5,
+        service_name: "Reporting",
+        price_type: "INCLUDED",
+        price: "0",
+        quantity: 1,
+        billing_mode: "AUTOMATIC",
+        discount: "0",
+        discount_type: "PERCENTAGE",
+        tax_rate: "0",
+        tax_custom_rate: null,
+        tax: null,
+        deposit_amount: 0,
+        is_optional: false,
+        price_charge_type: null
+      },
+      {
+        id: 6,
+        service_name: "Extra Revisions",
+        price_type: "FIXED",
+        price: "150",
+        quantity: 2,
+        billing_mode: "MANUAL",
+        discount: "5",
+        discount_type: "PERCENTAGE",
+        tax_rate: "0",
+        tax_custom_rate: null,
+        tax: null,
+        deposit_amount: 0,
+        is_optional: false,
+        price_charge_type: null
+      }
+    ]
+  },
+
+  {
+    id: 2,
+    package: "Growth Pack",
+    package_id: 2,
+    type: "recurring",
+    service_subtotal: 1560,
+    tax_rate_enabled: true,
+    showServiceSetting: false,
+    services: [
+      {
+        id: "g3-s1",
+        service_name: "Platform Maintenance",
+        price_type: "FIXED",
+        price: "500",
+        quantity: 1,
+        billing_mode: "AUTOMATIC",
+        discount: "0",
+        discount_type: "PERCENTAGE",
+        tax_rate: "10",
+        tax_custom_rate: null,
+        tax: null,
+        deposit_amount: 200,
+        is_optional: false,
+        price_charge_type: null
+      },
+      {
+        id: "g3-s2",
+        service_name: "Support Hours",
+        price_type: "UNIT_PRICE",
+        price: "60",
+        quantity: 5,
+        billing_mode: "MANUAL",
+        discount: "0",
+        discount_type: "PERCENTAGE",
+        tax_rate: "custom",
+        tax_custom_rate: "8",
+        tax: null,
+        deposit_amount: 0,
+        is_optional: false,
+        price_charge_type: "per_hour"
+      },
+      {
+        id: "g3-s3",
+        service_name: "Onboarding Fee",
+        price_type: "MINIMUM_PRICE",
+        price: "250",
+        quantity: 1,
+        billing_mode: "AUTOMATIC",
+        discount: "25",
+        discount_type: "FIXED",
+        tax_rate: "0",
+        tax_custom_rate: null,
+        tax: null,
+        deposit_amount: 50,
+        is_optional: false,
+        price_charge_type: null
+      },
+      {
+        id: "g3-s4",
+        service_name: "Campaign Management",
+        price_type: "PRICE_RANGE",
+        price: "250",
+        quantity: 1,
+        billing_mode: "MANUAL",
+        discount: "0",
+        discount_type: "PERCENTAGE",
+        tax_rate: "10",
+        tax_custom_rate: null,
+        tax: null,
+        deposit_amount: 0,
+        is_optional: true,
+        price_charge_type: null
+      },
+      {
+        id: "g3-s5",
+        service_name: "Training",
+        price_type: "INCLUDED",
+        price: "0",
+        quantity: 1,
+        billing_mode: "AUTOMATIC",
+        discount: "0",
+        discount_type: "PERCENTAGE",
+        tax_rate: "0",
+        tax_custom_rate: null,
+        tax: null,
+        deposit_amount: 0,
+        is_optional: false,
+        price_charge_type: null
+      },
+      {
+        id: "g3-s6",
+        service_name: "Analytics Add-on",
+        price_type: "FIXED",
+        price: "120",
+        quantity: 3,
+        billing_mode: "AUTOMATIC",
+        discount: "10",
+        discount_type: "PERCENTAGE",
+        tax_rate: "10",
+        tax_custom_rate: null,
+        tax: null,
+        deposit_amount: 0,
+        is_optional: false,
+        price_charge_type: null
+      }
+    ]
+  },
+
+  {
+    id: "g-4",
+    package: "Growth Pack",
+    type: "deposit",
+    service_subtotal: 620,
+    tax_rate_enabled: false,
+    showServiceSetting: false,
+    services: [
+      {
+        id: "g4-s1",
+        service_name: "Project Deposit",
+        price_type: "FIXED",
+        price: "200",
+        quantity: 1,
+        billing_mode: "AUTOMATIC",
+        discount: "0",
+        discount_type: "PERCENTAGE",
+        tax_rate: "0",
+        tax_custom_rate: null,
+        tax: null,
+        deposit_amount: 200,
+        is_optional: false,
+        price_charge_type: null
+      },
+      {
+        id: "g4-s2",
+        service_name: "Scoping Hours",
+        price_type: "UNIT_PRICE",
+        price: "75",
+        quantity: 2,
+        billing_mode: "MANUAL",
+        discount: "0",
+        discount_type: "PERCENTAGE",
+        tax_rate: "custom",
+        tax_custom_rate: "6",
+        tax: null,
+        deposit_amount: 0,
+        is_optional: false,
+        price_charge_type: "per_hour"
+      },
+      {
+        id: "g4-s3",
+        service_name: "Baseline Config",
+        price_type: "MINIMUM_PRICE",
+        price: "100",
+        quantity: 1,
+        billing_mode: "AUTOMATIC",
+        discount: "0",
+        discount_type: "FIXED",
+        tax_rate: "0",
+        tax_custom_rate: null,
+        tax: null,
+        deposit_amount: 0,
+        is_optional: false,
+        price_charge_type: null
+      },
+      {
+        id: "g4-s4",
+        service_name: "UX Work",
+        price_type: "PRICE_RANGE",
+        price: "120",
+        quantity: 1,
+        billing_mode: "MANUAL",
+        discount: "0",
+        discount_type: "PERCENTAGE",
+        tax_rate: "0",
+        tax_custom_rate: null,
+        tax: null,
+        deposit_amount: 0,
+        is_optional: true,
+        price_charge_type: null
+      },
+      {
+        id: "g4-s5",
+        service_name: "Quick Audit",
+        price_type: "INCLUDED",
+        price: "0",
+        quantity: 1,
+        billing_mode: "AUTOMATIC",
+        discount: "0",
+        discount_type: "PERCENTAGE",
+        tax_rate: "0",
+        tax_custom_rate: null,
+        tax: null,
+        deposit_amount: 0,
+        is_optional: false,
+        price_charge_type: null
+      },
+      {
+        id: "g4-s6",
+        service_name: "Minor Customisation",
+        price_type: "FIXED",
+        price: "90",
+        quantity: 1,
+        billing_mode: "MANUAL",
+        discount: "0",
+        discount_type: "PERCENTAGE",
+        tax_rate: "0",
+        tax_custom_rate: null,
+        tax: null,
+        deposit_amount: 0,
+        is_optional: false,
+        price_charge_type: null
+      }
+    ]
+  },
+
+  {
+    id: "g-5",
+    package: "Enterprise Pack",
+    type: "recurring",
+    service_subtotal: 2900,
+    tax_rate_enabled: true,
+    showServiceSetting: false,
+    services: [
+      {
+        id: "g5-s1",
+        service_name: "Enterprise Hosting",
+        price_type: "FIXED",
+        price: "1200",
+        quantity: 1,
+        billing_mode: "AUTOMATIC",
+        discount: "0",
+        discount_type: "PERCENTAGE",
+        tax_rate: "10",
+        tax_custom_rate: null,
+        tax: null,
+        deposit_amount: 500,
+        is_optional: false,
+        price_charge_type: null
+      },
+      {
+        id: "g5-s2",
+        service_name: "Dedicated Hours",
+        price_type: "UNIT_PRICE",
+        price: "150",
+        quantity: 2,
+        billing_mode: "MANUAL",
+        discount: "0",
+        discount_type: "PERCENTAGE",
+        tax_rate: "custom",
+        tax_custom_rate: "9",
+        tax: null,
+        deposit_amount: 0,
+        is_optional: false,
+        price_charge_type: "per_hour"
+      },
+      {
+        id: "g5-s3",
+        service_name: "Onsite Setup",
+        price_type: "MINIMUM_PRICE",
+        price: "500",
+        quantity: 1,
+        billing_mode: "AUTOMATIC",
+        discount: "50",
+        discount_type: "FIXED",
+        tax_rate: "10",
+        tax_custom_rate: null,
+        tax: null,
+        deposit_amount: 100,
+        is_optional: false,
+        price_charge_type: null
+      },
+      {
+        id: "g5-s4",
+        service_name: "Integration Work",
+        price_type: "PRICE_RANGE",
+        price: "600",
+        quantity: 1,
+        billing_mode: "MANUAL",
+        discount: "0",
+        discount_type: "PERCENTAGE",
+        tax_rate: "10",
+        tax_custom_rate: null,
+        tax: null,
+        deposit_amount: 0,
+        is_optional: true,
+        price_charge_type: null
+      },
+      {
+        id: "g5-s5",
+        service_name: "Compliance Training",
+        price_type: "INCLUDED",
+        price: "0",
+        quantity: 1,
+        billing_mode: "AUTOMATIC",
+        discount: "0",
+        discount_type: "PERCENTAGE",
+        tax_rate: "0",
+        tax_custom_rate: null,
+        tax: null,
+        deposit_amount: 0,
+        is_optional: false,
+        price_charge_type: null
+      },
+      {
+        id: "g5-s6",
+        service_name: "Reporting Suite",
+        price_type: "FIXED",
+        price: "250",
+        quantity: 2,
+        billing_mode: "AUTOMATIC",
+        discount: "0",
+        discount_type: "PERCENTAGE",
+        tax_rate: "10",
+        tax_custom_rate: null,
+        tax: null,
+        deposit_amount: 0,
+        is_optional: false,
+        price_charge_type: null
+      }
+    ]
+  },
+
+  {
+    id: "g-6",
+    package: "Enterprise Pack",
+    type: "one_off",
+    service_subtotal: 1020,
+    tax_rate_enabled: true,
+    showServiceSetting: false,
+    services: [
+      {
+        id: "g6-s1",
+        service_name: "Custom Integration",
+        price_type: "FIXED",
+        price: "350",
+        quantity: 1,
+        billing_mode: "AUTOMATIC",
+        discount: "0",
+        discount_type: "PERCENTAGE",
+        tax_rate: "10",
+        tax_custom_rate: null,
+        tax: null,
+        deposit_amount: 100,
+        is_optional: false,
+        price_charge_type: null
+      },
+      {
+        id: "g6-s2",
+        service_name: "Expert Hours",
+        price_type: "UNIT_PRICE",
+        price: "95",
+        quantity: 2,
+        billing_mode: "MANUAL",
+        discount: "10",
+        discount_type: "PERCENTAGE",
+        tax_rate: "custom",
+        tax_custom_rate: "8",
+        tax: null,
+        deposit_amount: 0,
+        is_optional: false,
+        price_charge_type: "per_hour"
+      },
+      {
+        id: "g6-s3",
+        service_name: "Security Audit",
+        price_type: "MINIMUM_PRICE",
+        price: "180",
+        quantity: 1,
+        billing_mode: "AUTOMATIC",
+        discount: "0",
+        discount_type: "FIXED",
+        tax_rate: "0",
+        tax_custom_rate: null,
+        tax: null,
+        deposit_amount: 0,
+        is_optional: false,
+        price_charge_type: null
+      },
+      {
+        id: "g6-s4",
+        service_name: "Optimization",
+        price_type: "PRICE_RANGE",
+        price: "170",
+        quantity: 1,
+        billing_mode: "MANUAL",
+        discount: "0",
+        discount_type: "PERCENTAGE",
+        tax_rate: "10",
+        tax_custom_rate: null,
+        tax: null,
+        deposit_amount: 0,
+        is_optional: true,
+        price_charge_type: null
+      },
+      {
+        id: "g6-s5",
+        service_name: "Knowledge Transfer",
+        price_type: "INCLUDED",
+        price: "0",
+        quantity: 1,
+        billing_mode: "AUTOMATIC",
+        discount: "0",
+        discount_type: "PERCENTAGE",
+        tax_rate: "0",
+        tax_custom_rate: null,
+        tax: null,
+        deposit_amount: 0,
+        is_optional: false,
+        price_charge_type: null
+      },
+      {
+        id: "g6-s6",
+        service_name: "Small Fixes",
+        price_type: "FIXED",
+        price: "60",
+        quantity: 3,
+        billing_mode: "MANUAL",
+        discount: "0",
+        discount_type: "PERCENTAGE",
+        tax_rate: "0",
+        tax_custom_rate: null,
+        tax: null,
+        deposit_amount: 0,
+        is_optional: false,
+        price_charge_type: null
+      }
+    ]
+  },
+
+  {
+    id: "g-7",
+    package: null,
+    type: "one_off",
+    service_subtotal: 680,
+    tax_rate_enabled: false,
+    showServiceSetting: false,
+    services: [
+      {
+        id: "g7-s1",
+        service_name: "Micro-site",
+        price_type: "FIXED",
+        price: "75",
+        quantity: 4,
+        billing_mode: "AUTOMATIC",
+        discount: "0",
+        discount_type: "PERCENTAGE",
+        tax_rate: "0",
+        tax_custom_rate: null,
+        tax: null,
+        deposit_amount: 0,
+        is_optional: false,
+        price_charge_type: null
+      },
+      {
+        id: "g7-s2",
+        service_name: "Quick Consulting",
+        price_type: "UNIT_PRICE",
+        price: "20",
+        quantity: 10,
+        billing_mode: "MANUAL",
+        discount: "0",
+        discount_type: "PERCENTAGE",
+        tax_rate: "custom",
+        tax_custom_rate: "5",
+        tax: null,
+        deposit_amount: 0,
+        is_optional: false,
+        price_charge_type: "per_hour"
+      },
+      {
+        id: "g7-s3",
+        service_name: "Setup Min",
+        price_type: "MINIMUM_PRICE",
+        price: "50",
+        quantity: 1,
+        billing_mode: "AUTOMATIC",
+        discount: "0",
+        discount_type: "FIXED",
+        tax_rate: "0",
+        tax_custom_rate: null,
+        tax: null,
+        deposit_amount: 0,
+        is_optional: false,
+        price_charge_type: null
+      },
+      {
+        id: "g7-s4",
+        service_name: "Small Campaign",
+        price_type: "PRICE_RANGE",
+        price: "50",
+        quantity: 1,
+        billing_mode: "MANUAL",
+        discount: "0",
+        discount_type: "PERCENTAGE",
+        tax_rate: "0",
+        tax_custom_rate: null,
+        tax: null,
+        deposit_amount: 0,
+        is_optional: true,
+        price_charge_type: null
+      },
+      {
+        id: "g7-s5",
+        service_name: "Intro Training",
+        price_type: "INCLUDED",
+        price: "0",
+        quantity: 1,
+        billing_mode: "AUTOMATIC",
+        discount: "0",
+        discount_type: "PERCENTAGE",
+        tax_rate: "0",
+        tax_custom_rate: null,
+        tax: null,
+        deposit_amount: 0,
+        is_optional: false,
+        price_charge_type: null
+      },
+      {
+        id: "g7-s6",
+        service_name: "One-off Tweak",
+        price_type: "FIXED",
+        price: "100",
+        quantity: 1,
+        billing_mode: "AUTOMATIC",
+        discount: "0",
+        discount_type: "PERCENTAGE",
+        tax_rate: "0",
+        tax_custom_rate: null,
+        tax: null,
+        deposit_amount: 0,
+        is_optional: false,
+        price_charge_type: null
+      }
+    ]
+  },
+
+  {
+    id: "g-8",
+    package: "Custom Pack",
+    type: "recurring",
+    service_subtotal: 855,
+    tax_rate_enabled: true,
+    showServiceSetting: false,
+    services: [
+      {
+        id: "g8-s1",
+        service_name: "Managed Service",
+        price_type: "FIXED",
+        price: "225",
+        quantity: 2,
+        billing_mode: "AUTOMATIC",
+        discount: "0",
+        discount_type: "PERCENTAGE",
+        tax_rate: "10",
+        tax_custom_rate: null,
+        tax: null,
+        deposit_amount: 150,
+        is_optional: false,
+        price_charge_type: null
+      },
+      {
+        id: "g8-s2",
+        service_name: "Extra Hours",
+        price_type: "UNIT_PRICE",
+        price: "40",
+        quantity: 3,
+        billing_mode: "MANUAL",
+        discount: "5",
+        discount_type: "PERCENTAGE",
+        tax_rate: "custom",
+        tax_custom_rate: "7",
+        tax: null,
+        deposit_amount: 0,
+        is_optional: false,
+        price_charge_type: "per_hour"
+      },
+      {
+        id: "g8-s3",
+        service_name: "Starter Min",
+        price_type: "MINIMUM_PRICE",
+        price: "90",
+        quantity: 1,
+        billing_mode: "AUTOMATIC",
+        discount: "0",
+        discount_type: "FIXED",
+        tax_rate: "0",
+        tax_custom_rate: null,
+        tax: null,
+        deposit_amount: 0,
+        is_optional: false,
+        price_charge_type: null
+      },
+      {
+        id: "g8-s4",
+        service_name: "Optimization",
+        price_type: "PRICE_RANGE",
+        price: "90",
+        quantity: 1,
+        billing_mode: "MANUAL",
+        discount: "0",
+        discount_type: "PERCENTAGE",
+        tax_rate: "10",
+        tax_custom_rate: null,
+        tax: null,
+        deposit_amount: 0,
+        is_optional: true,
+        price_charge_type: null
+      },
+      {
+        id: "g8-s5",
+        service_name: "Onboard",
+        price_type: "INCLUDED",
+        price: "0",
+        quantity: 1,
+        billing_mode: "AUTOMATIC",
+        discount: "0",
+        discount_type: "PERCENTAGE",
+        tax_rate: "0",
+        tax_custom_rate: null,
+        tax: null,
+        deposit_amount: 0,
+        is_optional: false,
+        price_charge_type: null
+      },
+      {
+        id: "g8-s6",
+        service_name: "Monitoring Add-on",
+        price_type: "FIXED",
+        price: "135",
+        quantity: 1,
+        billing_mode: "AUTOMATIC",
+        discount: "0",
+        discount_type: "PERCENTAGE",
+        tax_rate: "10",
+        tax_custom_rate: null,
+        tax: null,
+        deposit_amount: 0,
+        is_optional: false,
+        price_charge_type: null
+      }
+    ]
+  },
+
+  {
+    id: "g-9",
+    package: "Marketing Pack",
+    type: "one_off",
+    service_subtotal: 790,
+    tax_rate_enabled: true,
+    showServiceSetting: false,
+    services: [
+      {
+        id: "g9-s1",
+        service_name: "Landing & Copy",
+        price_type: "FIXED",
+        price: "275",
+        quantity: 1,
+        billing_mode: "AUTOMATIC",
+        discount: "0",
+        discount_type: "PERCENTAGE",
+        tax_rate: "10",
+        tax_custom_rate: null,
+        tax: null,
+        deposit_amount: 50,
+        is_optional: false,
+        price_charge_type: null
+      },
+      {
+        id: "g9-s2",
+        service_name: "Workshop Hours",
+        price_type: "UNIT_PRICE",
+        price: "65",
+        quantity: 2,
+        billing_mode: "MANUAL",
+        discount: "0",
+        discount_type: "PERCENTAGE",
+        tax_rate: "custom",
+        tax_custom_rate: "7",
+        tax: null,
+        deposit_amount: 0,
+        is_optional: false,
+        price_charge_type: "per_hour"
+      },
+      {
+        id: "g9-s3",
+        service_name: "Creative Min",
+        price_type: "MINIMUM_PRICE",
+        price: "110",
+        quantity: 1,
+        billing_mode: "AUTOMATIC",
+        discount: "15",
+        discount_type: "FIXED",
+        tax_rate: "0",
+        tax_custom_rate: null,
+        tax: null,
+        deposit_amount: 0,
+        is_optional: false,
+        price_charge_type: null
+      },
+      {
+        id: "g9-s4",
+        service_name: "Ad Spend",
+        price_type: "PRICE_RANGE",
+        price: "140",
+        quantity: 1,
+        billing_mode: "MANUAL",
+        discount: "0",
+        discount_type: "PERCENTAGE",
+        tax_rate: "10",
+        tax_custom_rate: null,
+        tax: null,
+        deposit_amount: 0,
+        is_optional: true,
+        price_charge_type: null
+      },
+      {
+        id: "g9-s5",
+        service_name: "Post-launch Support",
+        price_type: "INCLUDED",
+        price: "0",
+        quantity: 1,
+        billing_mode: "AUTOMATIC",
+        discount: "0",
+        discount_type: "PERCENTAGE",
+        tax_rate: "0",
+        tax_custom_rate: null,
+        tax: null,
+        deposit_amount: 0,
+        is_optional: false,
+        price_charge_type: null
+      },
+      {
+        id: "g9-s6",
+        service_name: "Micro-campaigns",
+        price_type: "FIXED",
+        price: "45",
+        quantity: 4,
+        billing_mode: "MANUAL",
+        discount: "0",
+        discount_type: "PERCENTAGE",
+        tax_rate: "0",
+        tax_custom_rate: null,
+        tax: null,
+        deposit_amount: 0,
+        is_optional: false,
+        price_charge_type: null
+      }
+    ]
+  }
+];
+
+const DUMMY_SELECTED_SERVICE_DATA = [
+  {
+    // ungrouped card
+    package: '',
+    package_id: null,
+    type: 'recurring',
+    service_subtotal: 200.0, // bookkeeping + payroll
+    service_duration_type: 'MONTHS',
+    service_duration: 1,
+    service_billing_on: 'ACCEPTANCE',
+    service_billing_start_date: Date.now(),
+    service_card_id: 'card-ungrouped-1',
+    tax_rate_enabled: false,
+    showServiceSetting: false,
+    services: [
+      {
+        id: 'svc-bookkeeping-1',
+        service_name: 'Monthly Bookkeeping',
+        price_type: 'fixed',
+        price: '150.00',
+        quantity: 1,
+        billing_mode: 'MONTHLY',
+        discount: '0',
+        discount_type: 'fixed',
+        tax_rate: 10, // percent
+        tax_custom_rate: null,
+        tax: null,
+        deposit_amount: 0,
+        is_optional: false,
+        price_charge_type: null,
+        price_range_start: null,
+        price_range_end: null,
+      },
+      {
+        id: 'svc-payroll-1',
+        service_name: 'Payroll Processing',
+        price_type: 'per_unit',
+        price: '10.00',
+        quantity: 5,
+        billing_mode: 'MONTHLY',
+        discount: '0',
+        discount_type: 'fixed',
+        tax_rate: 10,
+        tax_custom_rate: null,
+        tax: null,
+        deposit_amount: 0,
+        is_optional: false,
+        price_charge_type: null,
+        price_range_start: null,
+        price_range_end: null,
+      },
+    ],
+  },
+
+  {
+    // package group
+    package: 'Package A',
+    package_id: 'pkg-a-001',
+    type: 'recurring',
+    service_subtotal: 2250.0,
+    service_duration_type: 'MONTHS',
+    service_duration: 3,
+    service_billing_on: 'ACCEPTANCE',
+    service_billing_start_date: Date.now(),
+    service_card_id: 'card-package-a-1',
+    tax_rate_enabled: true,
+    showServiceSetting: false,
+    services: [
+      {
+        id: 'svc-website-1',
+        service_name: 'Website Setup',
+        price_type: 'fixed',
+        price: '1200.00',
+        quantity: 1,
+        billing_mode: 'ONE_TIME',
+        discount: '0',
+        discount_type: 'fixed',
+        tax_rate: 10,
+        tax_custom_rate: null,
+        tax: null,
+        deposit_amount: 0,
+        is_optional: false,
+        price_charge_type: null,
+        price_range_start: null,
+        price_range_end: null,
+      },
+      {
+        id: 'svc-seo-1',
+        service_name: 'SEO - Monthly',
+        price_type: 'fixed',
+        price: '250.00',
+        quantity: 3,
+        billing_mode: 'MONTHLY',
+        discount: '50.00', // fixed discount on the group member
+        discount_type: 'fixed',
+        tax_rate: 10,
+        tax_custom_rate: null,
+        tax: null,
+        deposit_amount: 0,
+        is_optional: false,
+        price_charge_type: null,
+        price_range_start: null,
+        price_range_end: null,
+      },
+      {
+        id: 'svc-logo-optional-1',
+        service_name: 'Logo Design (optional)',
+        price_type: 'fixed',
+        price: '300.00',
+        quantity: 1,
+        billing_mode: 'ONE_TIME',
+        discount: '0',
+        discount_type: 'fixed',
+        tax_rate: 10,
+        tax_custom_rate: null,
+        tax: null,
+        deposit_amount: 0,
+        is_optional: true,
+        price_charge_type: null,
+        price_range_start: null,
+        price_range_end: null,
+      },
+    ],
+  },
+
+  {
+    // one-off / consulting card in Package B
+    package: 'Package B',
+    package_id: 'pkg-b-001',
+    type: 'one-off',
+    service_subtotal: 750.0,
+    service_duration_type: 'HOURS',
+    service_duration: 10,
+    service_billing_on: 'ON_COMPLETE',
+    service_billing_start_date: Date.now(),
+    service_card_id: 'card-package-b-1',
+    tax_rate_enabled: true,
+    showServiceSetting: false,
+    services: [
+      {
+        id: 'svc-consulting-1',
+        service_name: 'Consulting (hourly)',
+        price_type: 'hourly',
+        price: '75.00',
+        quantity: 10,
+        billing_mode: 'ONE_TIME',
+        discount: '0',
+        discount_type: 'fixed',
+        tax_rate: 15,
+        tax_custom_rate: null,
+        tax: null,
+        deposit_amount: 0,
+        is_optional: false,
+        price_charge_type: null,
+        price_range_start: null,
+        price_range_end: null,
+      },
+    ],
+  },
+
+  {
+    // example card with deposit and price range
+    package: '',
+    package_id: null,
+    type: 'one-off',
+    service_subtotal: 100.0,
+    service_duration_type: 'ONETIME',
+    service_duration: 1,
+    service_billing_on: 'ACCEPTANCE',
+    service_billing_start_date: Date.now(),
+    service_card_id: 'card-ungrouped-2',
+    tax_rate_enabled: false,
+    showServiceSetting: false,
+    services: [
+      {
+        id: 'svc-custom-range-1',
+        service_name: 'Custom Scope (range)',
+        price_type: 'fixed',
+        price: '0.00',
+        quantity: 1,
+        billing_mode: 'ONE_TIME',
+        discount: '0',
+        discount_type: 'fixed',
+        tax_rate: 0,
+        tax_custom_rate: null,
+        tax: null,
+        deposit_amount: 100, // contains a deposit amount
+        is_optional: false,
+        price_charge_type: 'range',
+        price_range_start: '100.00',
+        price_range_end: '200.00',
+      },
+    ],
+  },
+];
 
     useEffect(() => {
-        setServicesList(DUMMY_SERVICES);
+        setServicesList(DUMMY_SERVICE_LIST);
     }, []);
 
-    const handleBack = () => {
-        router.back();
-    }
-    const handleServiceModal = () => {
-        setShowServiceListModal(true);
-    }
-
-    const handleSelectService = (service: any) => {
-        if (addServiceIndex !== null) {
-            let currentServiceData = [...selectedServiceData];
-            currentServiceData[addServiceIndex].services.push(service);
-            currentServiceData[addServiceIndex].service_subtotal = calculateServiceSubtotal(currentServiceData[addServiceIndex].services);
-            currentServiceData[addServiceIndex].service_card_id = uuidv4();
-            setSelectedServiceData(currentServiceData);
-            setAddServiceIndex(null);
-            setShowServiceListModal(false);
-        } else {
-            setCurrentSelectedService(service);
-            setShowServiceTypeModal(true);
-            setShowServiceListModal(false);
-        }
-
-        router.back();
-
-        setTimeout(() => {
-            toast.push({
-                type: "success",
-                message: "Service added successfully ✅",
-            });
-        }, 300);
-    };
-
-    const handleServiceClose = () => {
-        setShowServiceListModal(false);
-        setAddServiceIndex(null);
-    }
-
-    const addNewService = (index: any) => {
-        setAddServiceIndex(index);
-        setShowServiceListModal(true);
-    }
-
-    const selectSeriveType = (type: any) => {
-        let currentServiceData = [...selectedServiceData];
-        if (currentServiceData.length == 0) {
-            currentServiceData[0] = {
-                ...currentServiceData[0],
-                type: type,
-                service_subtotal: calculateServiceSubtotal([currentSelectedService]),
-                service_duration_type: 'MONTHS',
-                service_duration: generalData?.contract_length == 'custom' ? generalData?.contract_custom_length : generalData?.contract_length ? generalData?.contract_length : 1,
-                service_billing_on: 'ACCEPTANCE',
-                service_billing_start_date: Date.now(),
-                service_card_id: uuidv4(),
-                services: [currentSelectedService],
-                tax_rate_enabled: false
-            };
-        } else {
-            let newData = {
-                type: type,
-                package: packCurrentTab ? packCurrentTab : '',
-                service_subtotal: calculateServiceSubtotal([currentSelectedService]),
-                service_duration_type: 'MONTHS',
-                service_duration: generalData?.contract_length == 'custom' ? generalData?.contract_custom_length : generalData?.contract_length ? generalData?.contract_length : 1,
-                service_billing_on: 'ACCEPTANCE',
-                service_billing_start_date: Date.now(),
-                service_card_id: uuidv4(),
-                services: [currentSelectedService],
-                tax_rate_enabled: false
-            }
-            currentServiceData.push(newData);
-        }
-        setSelectedServiceData(currentServiceData);
-        setCurrentSelectedService(null);
-        setShowServiceTypeModal(false);
-    }
-
-    const calculateServiceSubtotal = (services: any) => {
+        const calculateServiceSubtotal = (services: any) => {
         let total = 0;
         services?.map((item: any) => {
             switch (item.price_type) {
@@ -134,6 +1425,75 @@ export default function PackageCreatePage() {
         })
         return total;
     }
+
+    const createSelectedService = (service: any) => ({
+  ...service,                 // includes master id
+  selected_service_id: uuidv4(), // UNIQUE per add
+});
+
+
+        const handleSelectService = (service: any) => {
+            const selectedService = createSelectedService(service);
+            if (addServiceIndex !== null) {
+                let currentServiceData = [...selectedServiceData];
+                currentServiceData[addServiceIndex].services.push(selectedService);
+                currentServiceData[addServiceIndex].service_subtotal = calculateServiceSubtotal(currentServiceData[addServiceIndex].services);
+                setSelectedServiceData(currentServiceData);
+                setAddServiceIndex(null);
+                setShowServiceListModal(false);
+            } else {
+                setCurrentSelectedService(selectedService);
+                setShowServiceTypeModal(true);
+                setShowServiceListModal(false);
+            }
+        }
+
+          const handleDiscardPackage =() => {
+          setOpenDiscardDialog(false)
+          router.push("list")
+        }
+
+            const handleServiceClose = () => {
+                setShowServiceListModal(false);
+                setAddServiceIndex(null);
+            }
+
+             const selectSeriveType = (type: any) => {
+                    let currentServiceData = [...selectedServiceData];
+                    if (currentServiceData.length == 0) {
+                        currentServiceData[0] = {
+                            type: type,
+                            package: currentPackage ? currentPackage : '',
+                            service_subtotal: calculateServiceSubtotal([currentSelectedService]),
+                            service_duration_type: 'MONTHS',
+                            service_duration: 1,
+                            service_billing_on: 'ACCEPTANCE',
+                            service_billing_start_date: Date.now(),
+                            service_card_id: uuidv4(),
+                            services: [currentSelectedService],
+                            tax_rate_enabled: false
+                        };
+                    } else {
+                        let newData = {
+                            type: type,
+                            package: currentPackage ? currentPackage : '',
+                            service_subtotal: calculateServiceSubtotal([currentSelectedService]),
+                            service_duration_type: 'MONTHS',
+                            service_duration: 1,
+                            service_billing_on: 'ACCEPTANCE',
+                            service_billing_start_date: Date.now(),
+                            service_card_id: uuidv4(),
+                            services: [currentSelectedService],
+                            tax_rate_enabled: false
+                        }
+                        currentServiceData.push(newData);
+                    }
+                    setSelectedServiceData(currentServiceData);
+                    setCurrentSelectedService(null);
+                    setShowServiceTypeModal(false);
+                }
+            
+        
 
     return (
         <>
@@ -173,6 +1533,48 @@ export default function PackageCreatePage() {
                         </DialogFooter>
                     </DialogContent>
                 </Dialog>
+
+                                <Dialog open={openDiscardDialog}>
+                    <DialogContent isClosable={false} className="p-0 min-w-[25rem]">
+                    <DialogTitle></DialogTitle>
+                    <div className="flex flex-col items-center gap-2 px-6 pt-6">
+                        <div className="flex justify-center items-center w-10 h-10 rounded-lg bg-[#FDEDF0]">
+                        <Trash2 size={20} className="text-red-600" />
+                        </div>
+                        <h3 className="text-base font-[600] text-center">
+                        Discard Package?
+                        </h3>
+                    </div>
+                    <div className="flex flex-col items-center px-6 max-w-[25rem]">
+                        <span className="text-[12px] text-[#525866] ">{`Are you sure you want to discard ${
+                        currentPackage?.package
+                            ? `"${currentPackage.package}"`
+                            : "this package"
+                        }?`}</span>
+                    </div>
+                    <DialogFooter className="border-t border-t-[#E2E4E9] py-4 px-6 justify-center">
+                        <DialogTrigger asChild>
+                        <Button
+                            variant="secondaryoutline"
+                            className="w-full"
+                            onClick={() => setOpenDiscardDialog(false)}
+                        >
+                            Cancel
+                        </Button>
+                        </DialogTrigger>
+                        <DialogTrigger asChild>
+                        <Button
+                            variant="danger"
+                            className="w-full"
+                            onClick={() => handleDiscardPackage()}
+                        >
+                            Discard
+                        </Button>
+                        </DialogTrigger>
+                    </DialogFooter>
+                    </DialogContent>
+                </Dialog>
+
                 <Dialog open={showServiceTypeModal} onOpenChange={setShowServiceTypeModal}>
                     <DialogContent isClosable={false} className="w-[750px] p-0">
                         <DialogHeader className="py-4 px-5 flex items-center">
@@ -223,81 +1625,18 @@ export default function PackageCreatePage() {
                         </DialogDescription>
                     </DialogContent>
                 </Dialog>
-                <div className="flex justify-between items-center">
-                    <div className="flex flex-col space-y-1">
-                        <div className="flex items-center gap-2">
-                            <div onClick={() => handleBack()} className="rounded-full bg-[#F6F8FA] p-3 cursor-pointer hover:bg-[#e5e5e7]">
-                                <ArrowLeft size={20} className='text-[#525866]' />
-                            </div>
-                            <Label className="font-[500] text-lg">Add Package</Label>
-                        </div>
-                    </div>
-                    <div className="flex items-center gap-4">
-                        <Button
-                            variant="outline"
-                            className="group border-[#E2E4E9] text-[#525866] hover:shadow-[0px_1px_2px_0px_#5258660F] hover:border-[#375DFB] hover:text-[#375DFB]"
-                        >
-                            <Trash2 size={16} strokeWidth={2} />
-                            Discard
-                        </Button>
-                        <Button
-                            onClick={() => handleSave()}
-                            variant="primary"
-                            className="bg-[#375DFB] hover:shadow-[0px_1px_2px_0px_#375DFB14] hover:bg-[#2d4ed7]"
-                        >
-                            Save
-                        </Button>
-                    </div>
-                </div>
-                <div className="fle flex-col pt-4 w-[20rem]">
-                    <LabelInput
-                        id='package_name'
-                        placeholder='Enter package name'
-                        value={''}
-                        onChange={() => console.log("")}
-                        inputLabel='Package Name'
-                        labelClassName="text-[14px]"
-                    />
-
-                </div>
-                <div className="space-y-4 pt-4">
-                    <div
-                        className='bg-[#F2F3F9] rounded-[22px] p-4 h-[75vh]'
-                    >
-                        <div className="flex justify-center items-center h-full">
-                            <div className="text-center max-w-[30vw]">
-                                <div>
-                                    <img
-                                        src="/assets/components/empty_proposal.svg"
-                                        alt="No Packages"
-                                        className="mx-auto mb-4"
-                                    />
-                                </div>
-                                <div>
-                                    <h2 className="font-medium mb-2">
-                                        No Services Added Yet
-                                    </h2>
-                                    <p className="text-[#525866]">
-                                        Start building your package by adding services.
-                                    </p>
-                                </div>
-                                <Button
-                                    onClick={() => setShowServiceListModal(true)}
-                                    variant="primary"
-                                    className="mt-6 bg-[#375DFB] hover:shadow-[0px_1px_2px_0px_#375DFB14] hover:bg-[#2d4ed7]"
-                                >
-                                    <Plus size={16} strokeWidth={2} color="white" />
-                                    Add Services
-                                </Button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                {currentSelectedService?.service_name && (
-                    <p className="text-sm text-green-600 mt-2">
-                        Selected Service: {currentSelectedService.service_name}
-                    </p>
-                )}
+                <CreateEditService 
+                 mode ="create"
+                 showServiceListModal={showServiceListModal}
+                 setShowServiceListModal={setShowServiceListModal}
+                 addServiceIndex={addServiceIndex}
+                 setAddServiceIndex={setAddServiceIndex}
+                 selectedServiceData={selectedServiceData}
+                 setSelectedServiceData={setSelectedServiceData}
+                 setOpenDiscardDialog={setOpenDiscardDialog}
+                 currentPackageName={currentPackageName}
+                 setCurrentPackageName={setCurrentPackageName}
+                />
             </div>
         </>
     )

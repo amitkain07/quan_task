@@ -21,27 +21,27 @@ export type Price = {
 
 const isUndef = (v: any) => v === undefined || v === null;
 
-const formatPrice = (price: Price) => {
-    switch (price.type) {
+const formatPrice = (item: any) => {
+    switch (item.price_type) {
         case "Fixed Price":
-            if (isUndef(price.quantity) || isUndef(price.amount)) return "---";
-            return `Qty:${price.quantity} x $${price.amount}`;
+            if (isUndef(item.quantity) || isUndef(item.price)) return "---";
+            return `Qty:${item.quantity} x $${item.price}`;
 
         case "Unit Price":
-            if (isUndef(price.amount) || isUndef(price.unit)) return "---";
-            return `$${price.amount} / ${price.unit}`;
+            if (isUndef(item.price) || isUndef(item.quantity)) return "---";
+            return `$${item.price} / ${item.quantity}`;
 
         case "Minimum Price":
-            if (isUndef(price.amount)) return "---";
-            return `From:$${price.amount}`;
+            if (isUndef(item.price)) return "---";
+            return `From:$${item.price}`;
 
         case "Price Range":
-            if (isUndef(price.min) || isUndef(price.max)) return "---";
-            return `$${price.min} – $${price.max}`;
+            if (isUndef(item.price)) return "---";
+            return `$${item.price}`;
 
         case "Included":
-            if (isUndef(price.quantity)) return "---";
-            return `Qty:${price.quantity}`;
+            if (isUndef(item.quantity)) return "---";
+            return `Qty:${item.quantity}`;
 
         default:
             return "---";
@@ -54,11 +54,13 @@ export default function ServiceTable({
   loading,
   pagination,
   handlePageChange,
+  multipleViews
 }: {
   data: any;
   loading: boolean;
   pagination: { page: number; limit: number; totalPage: number };
   handlePageChange: (data: any) => void;
+  multipleViews?: boolean;
 }) {
   if (loading) {
     return (
@@ -93,7 +95,7 @@ export default function ServiceTable({
         <div className="flex justify-end items-center gap-4 bg-[#F6F8FA] my-2 -mx-3 p-4 border-1 rounded-md">
           <span className="text-xs text-[#525866]">Total:</span>
           <span className="text-sm text-[#0A0D14]">
-            ${data?.services?.reduce((sum: number, i: any) => sum + i.total, 0).toFixed(2)} AUD
+            ${data.service_subtotal} AUD
           </span>
         </div>
       }
@@ -103,14 +105,15 @@ export default function ServiceTable({
         <tr key={item.id} className="hover:bg-[#FAFAFA]">
           <td className="px-5 py-4 text-sm font-medium text-[#0A0A0A]">{item.service_name}</td>
           <td className="px-5 py-4 text-sm font-medium text-[#0A0A0A]">{item.billing_mode}</td>
-          <td className="px-5 py-4 text-sm font-medium text-[#0A0A0A]">{item.price.type}</td>
-          <td className="px-5 py-4 text-sm text-[#525866]">{formatPrice(item.price)}</td>
+          <td className="px-5 py-4 text-sm font-medium text-[#0A0A0A]">{item.price_type}</td>
+          <td className="px-5 py-4 text-sm text-[#525866]">{formatPrice(item)}</td>
           <td className="px-5 py-4 text-sm text-[#525866]">{item.discount}%</td>
           <td className="px-5 py-4 text-sm text-[#525866] text-right">
-            ${item.total.toFixed(2)}
+            ${item.total_price.toFixed(2)}
           </td>
         </tr>
       )}
+
     />
   );
 }
