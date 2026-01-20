@@ -677,7 +677,7 @@ export default function CreateEditService({
         )}
       </div>
       <div className="space-y-4 pt-4">
-        <div className="bg-[#F2F3F9] rounded-[10px] overflow-y-auto p-4 min-h-[calc(100vh-180px)]  max-h-[calc(100vh-180px)]  ">
+        <div className="bg-[#F2F3F9] rounded-[10px] overflow-auto p-4 min-h-[calc(100vh-180px)]  max-h-[calc(100vh-180px)]   ">
           {selectedServiceData.length == 0 ? (
             <div className="   flex items-center justify-center">
               <div className="flex flex-col items-center justify-center text-center w-[45%] m-auto gap-1">
