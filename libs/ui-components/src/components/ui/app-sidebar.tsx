@@ -21,7 +21,7 @@ import { useClerk } from '@clerk/nextjs';
 import { useRouter } from 'next/navigation';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "./collapsible";
 import { ChevronUp, LogOut } from "lucide-react";
-import { DashboardIcon, ProposalIcon } from "./icons";
+import { DashboardIcon, ProposalIcon,DocumentHubIcon } from "./icons";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "./dropdown-menu";
 import Cookies from 'js-cookie';
 import { useEffect, useState } from "react";
@@ -47,12 +47,12 @@ const items = [
     //     icon: 'assets/components/dashboard.svg',
     //     hasChild: false
     // },
-    // {
-    //     title: "Documents",
-    //     url: "/documents",
-    //     icon: 'assets/components/dashboard.svg',
-    //     hasChild: false
-    // },
+    {
+        title: "Documents",
+        url: "/documents",
+        icon: DocumentHubIcon,
+        hasChild: false
+    },
     {
         title: "Proposal",
         url: '/proposal',
@@ -112,12 +112,12 @@ export function AppSidebar() {
     const isSelectedMenu = (item: any) => {
         let currentPath = window.location.pathname;
         let isSelected = false;
-        if (currentPath === item.url || item.innerRoutes.includes(currentPath)) {
+        if (currentPath === item.url || item.innerRoutes?.includes(currentPath)) {
             isSelected = true
         }
         if (item.hasChild) {
             item.children.map((child: any) => {
-                if (currentPath === child.url || child.innerRoutes.includes(currentPath)) {
+                if (currentPath === child.url || child.innerRoutes?.includes(currentPath)) {
                     isSelected = true
                 }
             })
