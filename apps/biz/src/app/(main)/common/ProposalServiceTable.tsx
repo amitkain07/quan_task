@@ -148,8 +148,12 @@ const ProposalServiceTable = ({
                 return (
                     <div>
                         <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                                <div className="capitalize flex text-[13px] items-center gap-1 cursor-pointer">
+                            <DropdownMenuTrigger
+                                asChild
+                                disabled={item?.service_billing_type === 'DEPOSIT'}
+                                className={`${item?.service_billing_type === 'DEPOSIT' && "cursor-not-allowed opacity-[0.5]"}`}
+                            >
+                                <div className={`capitalize flex text-[13px] items-center gap-1 ${item?.service_billing_type == 'DEPOSIT' ? "cursor-not-allowed opacity-[0.5]" : 'cursor-pointer'}`}>
                                     {item?.price_type ? getPriceTypeLabel(item?.price_type) : "N/A"}
                                     <ChevronDown size={14} />
                                 </div>

@@ -1,5 +1,5 @@
 import { Button, CustomCalender, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Input, Label, Popover, PopoverContent, PopoverTrigger, SearchableSelect, Switch, Tabs, TabsList, TabsTrigger } from "@spmfrontend/ui-components";
-import { ChevronDown, Dot, EllipsisVertical, Pencil, PencilIcon, PenLine, Plus, Save, Trash2, X } from "lucide-react";
+import { ChevronDown, ChevronRight, Dot, EllipsisVertical, Pencil, PencilIcon, PenLine, Plus, Save, Trash2, X } from "lucide-react";
 import ProposalServiceTable from "../common/ProposalServiceTable";
 
 export default function ServicesStep({
@@ -41,14 +41,21 @@ export default function ServicesStep({
     serviceBillingDate,
     handleSaveServiceSettings,
     handleToogleTaxRates,
-    getAcceptanceBills,
-    getLaterBills,
-    isShowDiscountSection,
-    getTotalDiscount,
-    getContractTotal,
     showAddPackageMenu,
     setShowAddPackageMenu,
-    handleDropdownTrigger
+    handleDropdownTrigger,
+    getRecurrServices,
+    getRecurrServicesLabel,
+    getRecurrServicesPrice,
+    getOneTimeServices,
+    getOneTimeServicesLabel,
+    getOneTimeServicesPrice,
+    getVariableServices,
+    getOneOffAcceptanceBills,
+    getDepositAcceptanceBills,
+    getReccAcceptanceBills,
+    summaryExpend,
+    handleSummaryToggle
 }: {
     handleServiceModal: any;
     handlePackageModal: any;
@@ -88,14 +95,21 @@ export default function ServicesStep({
     serviceBillingDate: any;
     handleSaveServiceSettings: any;
     handleToogleTaxRates: any;
-    getAcceptanceBills: any;
-    getLaterBills: any;
-    isShowDiscountSection: any;
-    getTotalDiscount: any;
-    getContractTotal: any;
     showAddPackageMenu: any;
     setShowAddPackageMenu: any;
     handleDropdownTrigger: any;
+    getRecurrServices: any;
+    getRecurrServicesLabel: any;
+    getRecurrServicesPrice: any;
+    getOneTimeServices: any;
+    getOneTimeServicesLabel: any;
+    getOneTimeServicesPrice: any;
+    getVariableServices: any;
+    getOneOffAcceptanceBills: any;
+    getDepositAcceptanceBills: any;
+    getReccAcceptanceBills: any;
+    summaryExpend: any;
+    handleSummaryToggle: any;
 }) {
     
     const columns = [
@@ -400,23 +414,25 @@ export default function ServicesStep({
                                                                                 setCalendarOpen={setCalendarOpen}
                                                                             />
                                                                         </div>}
-                                                                    <div className="mt-8 flex items-center gap-2">
-                                                                        <Label className="text-[13px] font-[350] w-max text-nowrap">Service duration</Label>
-                                                                        <Input
-                                                                            type="text"
-                                                                            className="w-12"
-                                                                            value={serviceSettingData?.duration}
-                                                                            onChange={(e) => handleServiceSettingChange(e.target.value, 'duration')}
-                                                                        />
-                                                                        <SearchableSelect
-                                                                            options={durationTypes}
-                                                                            value={serviceSettingData?.duration_type}
-                                                                            onValueChange={(e) => handleServiceSettingChange(e, 'duration_type')}
-                                                                            placeholder="Select duration type"
-                                                                            selectClassName={`w-full`}
-                                                                            showAsDropdown={true}
-                                                                        />
-                                                                    </div>
+                                                                    {serviceSettingData?.type == 'RECURRING' && 
+                                                                        <div className="mt-8 flex items-center gap-2">
+                                                                            <Label className="text-[13px] font-[350] w-max text-nowrap">Service duration</Label>
+                                                                            <Input
+                                                                                type="text"
+                                                                                className="w-12"
+                                                                                value={serviceSettingData?.duration}
+                                                                                onChange={(e) => handleServiceSettingChange(e.target.value, 'duration')}
+                                                                            />
+                                                                            <SearchableSelect
+                                                                                options={durationTypes}
+                                                                                value={serviceSettingData?.duration_type}
+                                                                                onValueChange={(e) => handleServiceSettingChange(e, 'duration_type')}
+                                                                                placeholder="Select duration type"
+                                                                                selectClassName={`w-full`}
+                                                                                showAsDropdown={true}
+                                                                            />
+                                                                        </div>
+                                                                    }
                                                                 </div>
                                                                 <div className="p-4 flex items-center gap-2 justify-end border-t border-[#E2E4E9]">
                                                                     <Button
@@ -621,7 +637,8 @@ export default function ServicesStep({
                                                                                 setCalendarOpen={setCalendarOpen}
                                                                             />
                                                                         </div>}
-                                                                    <div className="mt-8 flex items-center gap-2">
+                                                                    {serviceSettingData?.type == 'RECURRING' &&
+                                                                        <div className="mt-8 flex items-center gap-2">
                                                                         <Label className="text-[13px] font-[350] w-max text-nowrap">Service duration</Label>
                                                                         <Input
                                                                             type="text"
@@ -637,7 +654,8 @@ export default function ServicesStep({
                                                                             selectClassName={`w-full`}
                                                                             showAsDropdown={true}
                                                                         />
-                                                                    </div>
+                                                                        </div>
+                                                                        }
                                                                 </div>
                                                                 <div className="p-4 flex items-center gap-2 justify-end border-t border-[#E2E4E9]">
                                                                     <Button
@@ -753,25 +771,105 @@ export default function ServicesStep({
                             </Button>
                         </div>
                     </div>
-                    <div className="flex flex-col gap-3 w-[320px] float-right right-0 sticky bottom-0 p-4 bg-white border border-[#E5E5E5] rounded-[16px]">
+                    <div className="flex flex-col gap-3 w-[520px] float-right right-0 sticky bottom-0 p-4 bg-white border border-[#E5E5E5] rounded-[16px]">
                         <span className="text-[17px] font-[450] mb-4">Summary</span>
-                        <div className="flex items-center justify-between">
-                            <span className="text-[#525866] text-[13px]">Bills on Acceptance</span>
-                            <span className="text-[13px] font-[450]">${getAcceptanceBills()}</span>
-                        </div>
-                        <div className="flex items-center justify-between">
-                            <span className="text-[#525866] text-[13px]">Bills Later</span>
-                            <span className="text-[13px] font-[450]">${getLaterBills()}</span>
-                        </div>
-                        {isShowDiscountSection() &&
-                            <div className="flex items-center justify-between">
-                                <span className="text-[#525866] text-[13px]">Discount</span>
-                                <span className="text-[13px] font-[450]">- ${getTotalDiscount()}</span>
+                        <div>
+                            <div className="flex items-center gap-1 cursor-pointer" onClick={() => handleSummaryToggle('recurring')}>
+                                <span className="font-[500]">Recurring</span>
+                                <ChevronRight size={12} className={`mt-1 transform duration-200 ${summaryExpend?.recurring ? 'rotate-90' : 'rotate-0'}`} />
                             </div>
-                        }
-                        <div className="flex items-center justify-between">
-                            <span className="text-[#525866] text-[13px]">Contract Total</span>
-                            <span className="text-[13px] font-[450]">${getContractTotal()}</span>
+                            {summaryExpend?.recurring && <div className="ms-8 mt-2">
+                                {getRecurrServices()?.map((item: any, index: number) => (
+                                    <ul key={index} className="list-disc">
+                                        <li className={`${index > 0 && 'mt-1'}`}>
+                                            <div className="flex items-center justify-between">
+                                                <div className="text-[13px] text-[#525866]">{getRecurrServicesLabel(item)}</div>
+                                                <div className="flex items-center gap-2"><span className="text-[13px] text-[#868C98]">(minimum)</span>{getRecurrServicesPrice(item)}</div>
+                                            </div>
+                                        </li>
+                                    </ul>
+                                ))}
+                            </div>}
+                        </div>
+                        <div>
+                            <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-1 cursor-pointer" onClick={() => handleSummaryToggle('upcoming')}>
+                                    <span className="font-[500]">Upcoming one-time Payments</span>
+                                    <span className="text-[13px] italic text-[#525866]">(Excluding tax)</span>
+                                    <ChevronRight size={12} className={`mt-1 transform duration-200 ${summaryExpend?.upcoming ? 'rotate-90' : 'rotate-0'}`} />
+                                </div>
+                                <div className="flex items-center gap-1 cursor-pointer">
+                                    <span className="text-[13px] text-[#868C98] font-[600]">(minimum)</span>
+                                    <span className="font-[600]">${getOneTimeServices()?.map((item: any) => item?.service_subtotal).reduce((a: any, b: any) => a + b)}</span>  
+                                </div>
+                            </div>
+                            {summaryExpend?.upcoming && <div className="ms-8 mt-2">
+                                {getOneTimeServices()?.map((item: any, index: number) => (
+                                    <ul key={index} className="list-disc">
+                                        <li className={`${index > 0 && 'mt-1'}`}>
+                                            <div className="flex items-center justify-between">
+                                                <div className="text-[13px] text-[#525866]">{getOneTimeServicesLabel(item)}</div>
+                                                <div className="flex items-center gap-2"><span className="text-[13px] text-[#868C98]">(minimum)</span>{getOneTimeServicesPrice(item)}</div>
+                                            </div>
+                                        </li>
+                                    </ul>
+                                ))}
+                            </div>}
+                        </div>
+                        <div>
+                            <div className="flex items-center gap-1 cursor-pointer" onClick={() => handleSummaryToggle('variable')}>
+                                <span className="font-[500]">Variable Charges</span>
+                                <ChevronRight size={12} className={`mt-1 transform duration-200 ${summaryExpend?.variable ? 'rotate-90' : 'rotate-0'}`} />
+                            </div>
+                            {summaryExpend?.variable && <div className="ms-8 mt-2">
+                                {getVariableServices()?.map((item: any, index: number) => (
+                                    <ul key={index} className="list-disc">
+                                        <li className={`${index > 0 && 'mt-1'}`}>
+                                            <div className="flex items-center justify-between">
+                                                <div className="text-[13px] text-[#525866]">{`Price-range services (${item?.service_billing_type === 'RECURRING' ? 'Recurring' : item?.service_billing_type === 'ONE_OFF' ? 'One-time' : 'Deposit'})`}</div>
+                                                <div className="flex items-center gap-2"><span className="text-[13px] text-[#868C98]">(minimum)</span>{`$${item?.price_range_start} - $${item?.price_range_end}`}</div>
+                                            </div>
+                                        </li>
+                                    </ul>
+                                ))}
+                                <div className="mt-2 text-[12px] text-[#868C98] italic">Please note: Final pricing will be confirmed after scope assessment.</div>
+                            </div>}
+                        </div>
+                        <hr className="my-3" />
+                        <div>
+                            <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-1 cursor-pointer" onClick={() => handleSummaryToggle('payable')}>
+                                    <span className="font-[500]">Payable On Acceptance</span>
+                                    <span className="text-[13px] italic text-[#525866]">(Excluding tax)</span>
+                                    <ChevronRight size={12} className={`mt-1 transform duration-200 ${summaryExpend?.payable ? 'rotate-90' : 'rotate-0'}`} />
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    <span className="text-[13px] text-[#868C98] font-[600]">(minimum)</span>
+                                    <span className="font-[600]">{`$${getOneOffAcceptanceBills() + getDepositAcceptanceBills() + getReccAcceptanceBills()}`}</span>
+                                </div>
+                            </div>
+                            {summaryExpend?.payable && <div className="ms-8 mt-2">
+                                <ul className="list-disc">
+                                    <li>
+                                        <div className="flex items-center justify-between">
+                                            <div className="text-[13px] text-[#525866]">One-off services billed on proposal acceptance date</div>
+                                            <div className="flex items-center gap-2"><span className="text-[13px] text-[#868C98]">(minimum)</span>{`$${getOneOffAcceptanceBills()}`}</div>
+                                        </div>
+                                    </li>
+                                    <li className="mt-1">
+                                        <div className="flex items-center justify-between">
+                                            <div className="text-[13px] text-[#525866]">Deposits billed on proposal acceptance date</div>
+                                            <div className="flex items-center gap-2"><span className="text-[13px] text-[#868C98]">(minimum)</span>{`$${getDepositAcceptanceBills()}`}</div>
+                                        </div>
+                                    </li>
+                                    <li className="mt-1">
+                                        <div className="flex items-center justify-between">
+                                            <div className="text-[13px] text-[#525866]">First cycle of recurring services starting on proposal acceptance</div>
+                                            <div className="flex items-center gap-2"><span className="text-[13px] text-[#868C98]">(minimum)</span>{`$${getReccAcceptanceBills()}`}</div>
+                                        </div>
+                                    </li>
+                                </ul>
+                            </div>}
                         </div>
                     </div>
                 </div>

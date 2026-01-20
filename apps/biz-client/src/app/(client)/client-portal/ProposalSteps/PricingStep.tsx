@@ -16,7 +16,10 @@ export const PricingStep = ({
     getMinimumPrice,
     getDepositAmount,
     getTotalDiscount,
-    getOffedMinimumPrice
+    getOffedMinimumPrice,
+    getOneOffAcceptanceBills,
+    getDepositAcceptanceBills,
+    getReccAcceptanceBills
 }: {
     proposalDetails: any;
     getServicePriceValue: any;
@@ -31,6 +34,9 @@ export const PricingStep = ({
     getDepositAmount: any;
     getTotalDiscount: any;
     getOffedMinimumPrice: any;
+    getOneOffAcceptanceBills: any;
+    getDepositAcceptanceBills: any;
+    getReccAcceptanceBills: any;
 }) => {
 
     let groupByIdAndPriceType: any = {};
@@ -72,15 +78,15 @@ export const PricingStep = ({
                     <div className="bg-[#F2F3F9] p-3 mt-3 flex justify-between">
                         <div className="flex flex-col w-[50%]">
                             <span className="font-[450]">{getServicePriceLabel(groupByIdAndPriceType?.[cardId]?.[0])}</span>
-                            {groupByIdAndPriceType?.[cardId]?.[0]?.service_billing_type === 'RECURRING' && 
+                            {groupByIdAndPriceType?.[cardId]?.[0]?.service_billing_type === 'RECURRING' &&
                                 <span className="text-[12px] text-[#525866]">
                                     {`From ${(['ACCEPTANCE', 'PROPOSAL_START']?.includes(groupByIdAndPriceType?.[cardId]?.[0]?.service_billing_on))
                                         ? 'acceptance'
                                         : groupByIdAndPriceType?.[cardId]?.[0]?.service_billing_on === 'SPECIFIC_DATE'
                                             ? `${(groupByIdAndPriceType?.[cardId]?.[0]?.service_billing_start_date
                                                 ? format(groupByIdAndPriceType?.[cardId]?.[0]?.service_billing_start_date, 'dd MMMM yyyy') : '')}, ${groupByIdAndPriceType?.[cardId]?.[0]?.service_duration} times. Last bill: ${groupByIdAndPriceType?.[cardId]?.[0]?.service_billing_start_date ?
-                                                format(getServiceEndDate(groupByIdAndPriceType?.[cardId]?.[0]?.service_billing_start_date, groupByIdAndPriceType?.[cardId]?.[0]?.service_duration, groupByIdAndPriceType?.[cardId]?.[0]?.service_duration_type), 'dd MMMM yyyy') : ''}`
-                                                : 'until change required'}`
+                                                    format(getServiceEndDate(groupByIdAndPriceType?.[cardId]?.[0]?.service_billing_start_date, groupByIdAndPriceType?.[cardId]?.[0]?.service_duration, groupByIdAndPriceType?.[cardId]?.[0]?.service_duration_type), 'dd MMMM yyyy') : ''}`
+                                            : 'until change required'}`
                                     }
                                 </span>
                             }
@@ -106,7 +112,7 @@ export const PricingStep = ({
                     ))}
                 </div>
             ))}
-            <hr className="my-8 border-[#E2E4E9]"/>
+            <hr className="my-8 border-[#E2E4E9]" />
             <div>
                 <div className="flex items-center justify-between">
                     <span className="text-[18px] font-[500]">Minimum price</span>
@@ -117,14 +123,48 @@ export const PricingStep = ({
                                 <span className="text-[13px] font-[350] text-[#7B7D85] line-through">${getMinimumPrice(validServices)}</span>
                                 <span className="text-[16px] font-[500]">${getOffedMinimumPrice(validServices)}</span>
                             </div>
-                        :
+                            :
                             <span className="text-[16px] font-[500]">${getMinimumPrice(validServices)}</span>
                         }
                     </div>
                 </div>
-                <div className="flex items-center justify-between mt-2">
+                {/* <div className="flex items-center justify-between mt-2">
                     <span className="text-[15px] font-[600] text-[#7B7D85]">Deposit</span>
                     <span className="text-[14px] font-[500] text-[#7B7D85]">${getDepositAmount(validServices)}</span>
+                </div> */}
+                <div className="mt-4">
+                    <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-1 cursor-pointer">
+                            <span className="font-[500]">Payable On Acceptance</span>
+                            <span className="text-[13px] italic text-[#525866]">(Excluding tax)</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <span className="text-[13px] text-[#868C98] font-[600]">(minimum)</span>
+                            <span className="font-[600]">{`$${getOneOffAcceptanceBills(validServices) + getDepositAcceptanceBills(validServices) + getReccAcceptanceBills(validServices)}`}</span>
+                        </div>
+                    </div>
+                    <div className="ms-8 mt-2">
+                        <ul className="list-disc">
+                            <li>
+                                <div className="flex items-center justify-between">
+                                    <div className="text-[13px] text-[#525866]">One-off services billed on proposal acceptance date</div>
+                                    <div className="flex items-center gap-2"><span className="text-[13px] text-[#868C98]">(minimum)</span>{`$${getOneOffAcceptanceBills(validServices)}`}</div>
+                                </div>
+                            </li>
+                            <li className="mt-1">
+                                <div className="flex items-center justify-between">
+                                    <div className="text-[13px] text-[#525866]">Deposits billed on proposal acceptance date</div>
+                                    <div className="flex items-center gap-2"><span className="text-[13px] text-[#868C98]">(minimum)</span>{`$${getDepositAcceptanceBills(validServices)}`}</div>
+                                </div>
+                            </li>
+                            <li className="mt-1">
+                                <div className="flex items-center justify-between">
+                                    <div className="text-[13px] text-[#525866]">First cycle of recurring services starting on proposal acceptance</div>
+                                    <div className="flex items-center gap-2"><span className="text-[13px] text-[#868C98]">(minimum)</span>{`$${getReccAcceptanceBills(validServices)}`}</div>
+                                </div>
+                            </li>
+                        </ul>
+                    </div>
                 </div>
                 <div className="mt-4 text-[12px] text-[#7B7D85]">Minimum price exclude prices charged per unit and use the minimum values of price ranges.</div>
             </div>

@@ -55,35 +55,42 @@ export const PackageCards = ({
                 <div
                     key={idx}
                     className={`border border-[#E2E4E9] bg-white rounded-[10px] border-t-[8px] shadow-[0_10px_18px_#171e2526,0_0_1px_#171e254f] transform duration-500 hover:-translate-y-[15px] h-full
-                    ${selectedPackage?.package_name === card?.package_name ? '-translate-y-[15px]' : ''}`}
-                    style={{ borderTopColor: proposalDetails?.proposal_theme_data?.theme_color }}
+                    ${selectedPackage?.package_name === card?.package_name ? '-translate-y-[15px] border' : ''}`}
+                    style={selectedPackage?.package_name === card?.package_name
+                        ? {borderColor: proposalDetails?.proposal_theme_data?.theme_color,
+                            borderTopColor: proposalDetails?.proposal_theme_data?.theme_color
+                        } 
+                        : {borderTopColor: proposalDetails?.proposal_theme_data?.theme_color}
+                }
                     onClick={() => handlePackageSelect(card)}
                 >
-                    <div className="text-[18px] font-[500] p-4">{card?.package_name}</div>
-                    {proposalDetails?.engagement_data?.every((item: any) => item?.signed_at) ?
-                    proposalDetails?.selected_package_name == card?.package_name && 
-                    <div className="px-4 pb-4 border-b border-[#E2E4E9]">
-                        <Button
-                            variant="default"
-                            style={{ backgroundColor: proposalDetails?.proposal_theme_data?.theme_color }}
-                            className="w-[100%] my-4"
-                            size="sm"
-                        >
-                            {selectedPackage?.package_name === card?.package_name ? 'Selected' : 'Select'}
-                        </Button>
+                    <div className="flex justify-between items-center">
+                        <div className="text-[18px] font-[500] p-4">{card?.package_name}</div>
+                        {proposalDetails?.engagement_data?.every((item: any) => item?.signed_at) ?
+                        proposalDetails?.selected_package_name == card?.package_name && 
+                        <div className="px-4 pb-4 border-b border-[#E2E4E9]">
+                            <Button
+                                variant="default"
+                                style={{ backgroundColor: proposalDetails?.proposal_theme_data?.theme_color }}
+                                className="w-[100%] my-4"
+                                size="sm"
+                            >
+                                {selectedPackage?.package_name === card?.package_name ? 'Selected' : 'Select'}
+                            </Button>
+                        </div>
+                        :
+                        <div className="px-4 pb-4 border-b border-[#E2E4E9]">
+                            <Button
+                                variant="default"
+                                style={{ backgroundColor: proposalDetails?.proposal_theme_data?.theme_color }}
+                                className="w-[100%] my-4"
+                                size="sm"
+                            >
+                                {selectedPackage?.package_name === card?.package_name ? 'Selected' : 'Select'}
+                            </Button>
+                        </div>
+                        }
                     </div>
-                    :
-                    <div className="px-4 pb-4 border-b border-[#E2E4E9]">
-                        <Button
-                            variant="default"
-                            style={{ backgroundColor: proposalDetails?.proposal_theme_data?.theme_color }}
-                            className="w-[100%] my-4"
-                            size="sm"
-                        >
-                            {selectedPackage?.package_name === card?.package_name ? 'Selected' : 'Select'}
-                        </Button>
-                    </div>
-                    }
                     {getGroupedData(card?.services) && Object.keys(getGroupedData(card?.services)).map((cardId: any, idx: number) => (
                         <div key={idx} className="p-4">
                             <div className="bg-[#F2F3F9] p-3 mt-3 flex justify-between">

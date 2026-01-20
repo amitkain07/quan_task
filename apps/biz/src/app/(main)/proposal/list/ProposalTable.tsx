@@ -18,7 +18,8 @@ export default function ProposalTable({
   pagination,
   handlePageChange,
   onEditProposal,
-  onDeleteProposal
+  onDeleteProposal,
+  handlePreviewProposal
 }: {
   data: any[];
   loading: boolean;
@@ -26,6 +27,7 @@ export default function ProposalTable({
   handlePageChange: (data: any) => void;
   onEditProposal: (proposalId: string) => void;
   onDeleteProposal: (proposalId: string) => void;
+  handlePreviewProposal: any;
 }) {
   if (loading) {
     return (
@@ -106,7 +108,7 @@ export default function ProposalTable({
                 actions={[
                   {
                     label: "Preview",
-                    onClick: () => console.log("Preview", item.id),
+                    onClick: () => handlePreviewProposal(item),
                     icon: <Eye size={16} />,
                     visible: true,
                   },

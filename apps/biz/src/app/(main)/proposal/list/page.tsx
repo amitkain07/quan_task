@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import ProposalTabs from "./ProposalTabs";
 import ProposalTable from "./ProposalTable";
 import { apiDelete, apiGet } from "@/app/helper/api";
+import Cookies from 'js-cookie';
 
 export type proposalStatuses = "All" | "DRAFT" | "AWAITING_ACCEPTANCE" | "ACCEPTED" | "LOST" | "WON" | "WORK_STARTED" | "ENDING_SOON" | "EXPIRED";
 
@@ -120,6 +121,11 @@ export default function ProposalListPage() {
         }
     }
 
+    const handlePreviewProposal = (proposalData: any) => {
+        let token = Cookies.get('__session') || Cookies.get('__org_session') || Cookies.get('clerk_session');
+        window.open(`${process.env.NEXT_PUBLIC_CLIENT_PORTAL_URL}/client-portal?client_id=${proposalData?.client?.id}&proposal_id=${proposalData?.id}&token=${token}&is_preview=true`, '_blank');
+    }
+
     return (
         <>
             <Dialog open={openDeleteDialog}>
@@ -163,7 +169,7 @@ export default function ProposalListPage() {
                 </div>
                 <div className="space-y-4 pt-8">
                     <ProposalTabs status={status} onChange={setStatus} statusCounts={statusCounts} />
-                    <div className={`bg-[#F2F3F9] rounded-[22px] p-4 h-[80vh] ${proposalList?.data?.length === 0 || proposalList.loading ? "flex items-center justify-center" : ""}`} data-testid={`proposal-list-${proposalList?.data?.length}`}>
+                    <div className={`bg-[#F2F3F9] rounded-[22px] p-4 h-[80vh] overflow-y-auto ${proposalList?.data?.length === 0 || proposalList.loading ? "flex items-center justify-center" : ""}`} data-testid={`proposal-list-${proposalList?.data?.length}`}>
                         {proposalList.loading && (
                             <div className="text-center text-[#8A8F98]">
                                 Loading proposals...
@@ -177,6 +183,7 @@ export default function ProposalListPage() {
                                 handlePageChange={handlePageChange}
                                 onEditProposal={handleEditProposal}
                                 onDeleteProposal={handleDeleteModalOpen}
+                                handlePreviewProposal={handlePreviewProposal}
                             />
                             :
                             !proposalList.loading && (
