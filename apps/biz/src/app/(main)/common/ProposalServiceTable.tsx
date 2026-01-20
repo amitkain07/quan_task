@@ -499,6 +499,7 @@ const ProposalServiceTable = ({
                     </DndContext>
                 {data?.length > 0 && 
                     <div className="flex items-center justify-end bg-[#F6F8FA] p-4">
+                      
                         <div className="flex flex-col items-end">
                             <div className="me-5 mb-2">
                                 {serviceData?.services?.some((service: any) => parseFloat(service?.discount) > 0) && 

@@ -47,9 +47,9 @@ export function TableContent<T>({
       {headerContent && (
         <div className={headerContainerClass}>{headerContent}</div>
       )}
-      <div className="bg-white border border-white overflow-hidden w-full">
-      <table className="w-full text-sm border rounded-md bg-white">
-        <thead className="bg-[#FAFAFA]">
+      <div className="bg-white border border-[#E5E5E5] shadow-md overflow-hidden w-full rounded-b-md">
+      <table className="w-full text-sm  ">
+        <thead className="bg-[#FAFAFA]  border-b  border-[#E5E5E5]">
           <tr>
             {checkBox && (
               <th className="px-5 py-3 w-10">
@@ -74,7 +74,7 @@ export function TableContent<T>({
           </tr>
         </thead>
 
-        <tbody className="divide-y divide-[#F5F5F5]">
+        <tbody className="">
           {data.length === 0 ? (
             <tr>
               <td
@@ -89,12 +89,12 @@ export function TableContent<T>({
           )}
         </tbody>
       </table>
-      </div>
               {footerContent && (
           <div className={footerContainerClass}>
             {footerContent}
           </div>
         )}
+      </div>
 
       {/* Pagination - Simplified to match Modal view */}
       {enablePagination && (

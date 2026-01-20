@@ -1021,3 +1021,27 @@ pre::-webkit-scrollbar-thumb {
   font-family: var(--font-moon-dance), cursive;
   font-size: 24px !important;
 }
+
+/* scrollbar sytle */
+::-webkit-scrollbar {
+  width: 6px;
+ 
+}
+
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+
+::-webkit-scrollbar-thumb {
+  background-color: #c1c1c1;
+  border-radius: 20px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: #a8a8a8;
+}

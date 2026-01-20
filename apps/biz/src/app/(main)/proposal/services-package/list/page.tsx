@@ -45,7 +45,7 @@ export default function PackageListPage() {
 
   const handlePreviewPackage = (pkg: any) => {
     const pkgData = PackageList.data.find((item: any) => item.id === pkg.id);
-
+   
     if (!pkgData) return;
 
     const serviceGroups = pkgData.service_groups;
@@ -63,10 +63,11 @@ export default function PackageListPage() {
       service_tag: format(group.type, "tag"),
       services: formatService(group.services),
       tax_rate_enabled: group.tax_rate_enabled,
+      service_subtotal : group.service_subtotal
     }));
 
     setSelectedPackage({
-      name: pkgData.name,
+      name: pkgData.package,
       service_groups: previewGroups,
     });
     // reset view index when previewing a package
@@ -187,11 +188,11 @@ export default function PackageListPage() {
 
       <Dialog open={showPackageInfo} onOpenChange={setShowPackageInfo}>
         <DialogContent className="w-[800px] p-0">
-          <DialogHeader className="pt-6 px-5 flex items-center gap-1">
+          <DialogHeader className="pt-6 px-5 flex items-center gap-1 ">
             <DialogTitle>{selectedPackage?.name}</DialogTitle>
           </DialogHeader>
           <div>
-            <div className="px-6 py-2">
+            <div className="px-6 py-2 ">
               <ServiceTable
                 // if multiple views are enabled, show only the current service_group view
                 data={

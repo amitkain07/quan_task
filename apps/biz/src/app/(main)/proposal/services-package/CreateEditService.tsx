@@ -677,9 +677,9 @@ export default function CreateEditService({
         )}
       </div>
       <div className="space-y-4 pt-4">
-        <div className="bg-[#F2F3F9] rounded-[15px] p-4 ">
+        <div className="bg-[#F2F3F9] rounded-[10px] overflow-y-auto p-4 min-h-[calc(100vh-180px)]  max-h-[calc(100vh-180px)]  ">
           {selectedServiceData.length == 0 ? (
-            <div className="min-h-[calc(100vh-270px)]  flex items-center justify-center">
+            <div className="   flex items-center justify-center">
               <div className="flex flex-col items-center justify-center text-center w-[45%] m-auto gap-1">
                 <img
                   src="/assets/components/no-service.svg"
@@ -709,7 +709,7 @@ export default function CreateEditService({
             selectedServiceData?.map((item: any, index: any) => (
               <div
                 key={`${index}`}
-                className="bg-white border border-[#E2E4E9] rounded-[14px] mt-4 py-4 pt-0"
+                className="bg-white    border border-[#E2E4E9] rounded-[14px] mt-4 py-4  "
               >
                 <div className="py-4 px-10 flex items-center justify-between">
                   <div className="flex items-center gap-2">
@@ -722,7 +722,6 @@ export default function CreateEditService({
                       Services
                     </span>
                     <div className="flex items-center gap-2">
-                      <Dot size={18} />
                       <span className="text-[#525866]">
                         {getServiceBillingLabel(item)}
                       </span>
@@ -937,7 +936,7 @@ export default function CreateEditService({
                     </div>
                   </div>
                   <div className="flex items-center gap-4">
-                    <span className="capitalize border border-[#C2D6FF] bg-[#EBF1FF] text-[#375DFB] p-2 text-[12px] rounded-[6px]">
+                    <span className="capitalize border border-[#C2D6FF] bg-[#EBF1FF] text-[#375DFB] px-2 py-1  text-[12px] rounded-lg font-semibold">
                       {item?.type?.toLowerCase() === "recurring"
                         ? "Recurring"
                         : item?.type?.toLowerCase() === "one_off"
@@ -968,18 +967,18 @@ export default function CreateEditService({
                       >
                         <DropdownMenuItem
                           onClick={() => handleServiceSetting(true, index)}
-                          className={`rounded-[8px] py-2 px-3`}
+                          className={`rounded-[8px] py-2 px-3 cursor-pointer`}
                         >
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-2 ">
                             <PencilIcon size={16} />
                             <span>Edit</span>
                           </div>
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           onClick={() => removeServiceCard(index)}
-                          className={`rounded-[8px] py-2 px-3`}
+                          className={`rounded-[8px] py-2 px-3 cursor-pointer`}
                         >
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-2 ">
                             <Trash2 color="#DF1C41" size={16} />
                             <span className="text-[#DF1C41]">Remove</span>
                           </div>
@@ -1012,7 +1011,7 @@ export default function CreateEditService({
                   calcIndividualServiceTotal={calcIndividualServiceTotal}
                 />
 
-                <div className="pt-4 px-8">
+                <div className="py-4 px-8">
                   <Button
                     variant="secondaryoutline"
                     size="sm"
@@ -1039,7 +1038,7 @@ export default function CreateEditService({
               Add More Services to be billed in a different cycle
             </Button>
           </div>
-           {/* <div className="flex flex-col gap-3 w-[320px] float-right right-0 sticky bottom-0 p-4 bg-white border border-[#E5E5E5] rounded-[16px]"> 
+          {/* <div className="flex flex-col gap-3 w-[320px] float-right right-0 sticky bottom-0 p-4 bg-white border border-[#E5E5E5] rounded-[16px]"> 
             <span className="text-[17px] font-[450] mb-4">Summary</span>
             <div className="flex items-center justify-between">
               <span className="text-[#525866] text-[13px]">
@@ -1068,7 +1067,7 @@ export default function CreateEditService({
               </span>
             </div>
           </div>    */}
-        </div> 
+        </div>
       </div>
     </div>
   );
