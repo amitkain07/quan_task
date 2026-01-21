@@ -48,7 +48,7 @@ const items = [
     //     hasChild: false
     // },
     {
-        title: "Documents",
+        title: "Docs",
         url: "/documents",
         icon: DocumentHubIcon,
         hasChild: false

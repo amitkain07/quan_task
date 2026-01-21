@@ -9,6 +9,8 @@ interface DataTableProps<T> {
   renderRow: (item: T) => React.ReactNode;
   pagination: { page: number; limit: number; totalPage: number };
   onPageChange: (page: number) => void;
+  checkbox?: boolean;
+  actionColumn?: boolean;
 }
 
 export function ListTable<T>({
@@ -17,6 +19,8 @@ export function ListTable<T>({
   renderRow,
   pagination,
   onPageChange,
+  checkbox = true,
+  actionColumn = true,
 }: DataTableProps<T>) {
   return (
     <div className="bg-white rounded-xl border border-[#E5E5E5] overflow-hidden">
@@ -24,18 +28,23 @@ export function ListTable<T>({
         <thead className="bg-[#FAFAFA] border-b border-b-[#E5E5E5] text-[#525866]">
           <tr>
             {/* Checkbox */}
-            <th className="px-4 py-3">
-              <Checkbox />
-            </th>
+            {checkbox && (
+              <th className="px-4 py-3">
+                <Checkbox />
+              </th>
+            )}
 
-            {columns.map(col => (
-              <th key={col} className="px-4 py-3 text-left font-[400] text-[12px] text-[#737373]">
+            {columns.map((col) => (
+              <th
+                key={col}
+                className="px-4 py-3 text-left font-[500] text-[12px] text-[#737373]"
+              >
                 {col}
               </th>
             ))}
 
             {/* Action column */}
-            <th className="px-4 py-3"></th>
+            {actionColumn && <th className="px-4 py-3"></th>}
           </tr>
         </thead>
 

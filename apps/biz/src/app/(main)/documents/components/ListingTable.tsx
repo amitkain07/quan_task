@@ -1,0 +1,224 @@
+"use client";
+import {
+  ListTable,
+  Button,
+  Input,
+  RowActionMenu,
+} from "@spmfrontend/ui-components";
+import { useState, useMemo } from "react";
+import {
+  LayoutGrid,
+  List,
+  ListFilter,
+  Search,
+  Upload,
+  Eye,
+  PencilLine,
+  Trash2,
+  MoreVertical,
+} from "lucide-react";
+import { documents } from "../dummyData";
+import Image from "next/image";
+import DocumentsGridView from "./DocumentGridVeiw";
+const columns = [
+  "Document Name",
+  "Assign to Client",
+  "Assign to Job",
+  "Status",
+  "Uploaded Date & Time",
+  "Uploaded By",
+  "Action",
+];
+
+export default function ListingTable() {
+  const [pagination, setPagination] = useState<{
+    page: number;
+    limit: number;
+    totalPage: number;
+  }>({
+    page: 1,
+    limit: 8,
+    totalPage: Math.ceil(documents.length / 8),
+  });
+  const [view, setView] = useState<"list" | "grid">("list");
+
+  const handlePageChange = (data: any) => {
+    setPagination((prev) => ({
+      ...prev,
+      page: data?.page || 1,
+    }));
+  };
+
+  const paginatedDocuments = useMemo(() => {
+    const start = (pagination.page - 1) * pagination.limit;
+    return documents.slice(start, start + pagination.limit);
+  }, [pagination.page, pagination.limit]);
+  return (
+    <div className="flex flex-col gap-3 ">
+      <div className="flex justify-between items-center">
+        <h3 className="font-semibold text-base text-[#0A0D14] px-1">
+          Recent Added
+        </h3>
+        <div className="px-3 flex gap-3">
+          <div className="relative w-[320px]">
+            <Search
+              size={16}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-[#0A0A0A]"
+            />
+            <Input
+              placeholder="Search  documents"
+              className="w-full pl-10 bg-white"
+            />
+          </div>
+          <Button
+            variant="secondary"
+            className="bg-white border border-gray-200 "
+          >
+            <ListFilter />
+          </Button>
+          <div className="bg-white rounded-xl border border-gray-200">
+            <Button
+              onClick={() => setView("list")}
+              variant="secondary"
+              className={`bg-white rounded-r-none border border-transparent border-r-gray-200 hover:border-transparent hover:border-r hover:border-r-gray-200 ${
+                view === "list" ? "bg-gray-100" : ""
+              }`}
+            >
+              <List />
+            </Button>
+            <Button
+              onClick={() => setView("grid")}
+              variant="secondary"
+              className={`bg-white  border-none rounded-l-none ${
+                view === "grid" ? "bg-gray-100" : ""
+              }`}
+            >
+              <LayoutGrid />
+            </Button>
+          </div>
+          <Button className="bg-[#375DFB] text-white font-medium hover:bg-[#1e49f5] ">
+            <Upload size={16} />
+            Upload Document
+          </Button>
+        </div>
+      </div>
+      {view === "list" && (
+        <div className={`pr-3 pl-1 h-[45vh] overflow-y-auto `}>
+          <ListTable
+            columns={columns}
+            data={paginatedDocuments}
+            pagination={pagination}
+            onPageChange={handlePageChange}
+            checkbox={false}
+            actionColumn={false}
+            renderRow={(item: any) => (
+              <tr
+                key={item.id}
+                className="hover:bg-gray-50 border-b border-[#E5E5E5] "
+              >
+                <td className="py-3 px-2 text-sm font-medium text-[#0A0A0A] whitespace-nowrap">
+                  <div className="flex items-center gap-2">
+                    <Image
+                      src="./assets/components/pdf_format.svg"
+                      alt="file"
+                      width={20}
+                      height={20}
+                    />
+                    {item.name}
+                  </div>
+                </td>
+
+                <td className="py-3 px-2 text-sm font-medium text-[#0A0A0A] whitespace-nowrap">
+                  <div className="flex items-center gap-2">
+                    <Image
+                      src="./assets/components/avatar.svg"
+                      alt={item.assignedClient.name}
+                      width={24}
+                      height={24}
+                      className="rounded-full"
+                    />
+                    {item.assignedClient.name}
+                  </div>
+                </td>
+
+                <td className="py-3 px-2 text-sm font-medium text-center text-[#0A0A0A]">
+                  {item.assignedJob}
+                </td>
+
+                <td className="py-3 px-2 text-sm">
+                  <p
+                    className={`px-2 py-1 flex items-center justify-center rounded-md text-xs font-medium ${
+                      item.status === "Approved"
+                        ? "bg-green-50 text-green-700 border border-green-700"
+                        : item.status === "Pending"
+                        ? "bg-yellow-50 text-yellow-700 border  border-yellow-700"
+                        : "bg-red-50 text-red-700 border border-red-700"
+                    }`}
+                  >
+                    {item.status}
+                  </p>
+                </td>
+
+                <td className="py-3 px-2 text-sm font-medium text-[#0A0A0A] text-center">
+                  {new Date(item.uploadedAt).toLocaleDateString()}{" "}
+                  {new Date(item.uploadedAt).toLocaleTimeString([], {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}
+                </td>
+
+                <td className="py-2 px-2 text-sm font-medium text-center text-[#0A0A0A]">
+                  {item.uploadedBy}
+                </td>
+
+                <td className="py-3 px-2 flex gap-2">
+                  <Button
+                    variant="ghost"
+                    className="h-8 w-8 rounded-md border flex items-center justify-center border-[#525866]"
+                  >
+                    <Eye size={16} className="text-[#525866]" />
+                  </Button>
+                  <RowActionMenu
+                    trigger={
+                      <Button
+                        variant="ghost"
+                        className="h-8 w-8 rounded-md border flex items-center justify-center border-[#525866]"
+                      >
+                        <MoreVertical size={16} className="text-[#525866]" />
+                      </Button>
+                    }
+                    actions={[
+                      {
+                        label: "Edit",
+                        icon: <PencilLine size={16} />,
+                        onClick: () => console.log("Edit", item.id),
+                        visible: true,
+                      },
+                      {
+                        label: "Delete",
+                        icon: <Trash2 size={16} />,
+                        onClick: () => console.log("Delete", item.id),
+                        visible: true,
+                        variant: "danger",
+                        separatorBefore: true,
+                      },
+                    ]}
+                  />
+                </td>
+              </tr>
+            )}
+          />
+        </div>
+      )}
+      {view === "grid" && (
+        <div className="pr-3 pl-1 h-[45vh] overflow-y-auto ">
+          <DocumentsGridView
+            data={paginatedDocuments}
+            pagination={pagination}
+            onPageChange={handlePageChange}
+          />
+        </div>
+      )}
+    </div>
+  );
+}

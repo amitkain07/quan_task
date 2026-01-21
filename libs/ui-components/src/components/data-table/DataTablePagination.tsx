@@ -80,7 +80,7 @@ export function DataTablePagination({
               >
                 {p}
               </button>
-            )
+            ),
           )}
         </div>
 
