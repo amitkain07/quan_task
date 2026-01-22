@@ -24,7 +24,7 @@ export default function ViewFileModal({
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm " />
 
-        <Dialog.Content className="fixed right-0 top-0 z-50 h-[95vh] mt-4 rounded-2xl  mx-4 w-[420px] bg-white shadow-xl outline-none flex flex-col">
+        <Dialog.Content className="fixed right-0 top-0 z-50 h-[97vh] mt-4 rounded-2xl  mx-4 max-w-[420px] min-w-[420px] bg-white shadow-xl outline-none flex flex-col">
           <div className="flex items-start justify-between  p-4">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 ">
@@ -54,50 +54,50 @@ export default function ViewFileModal({
               <Image
                 src="/assets/components/SAPimage.png"
                 alt="preview"
-                width={260}
-                height={100}
+                width={360}
+                height={140}
               />
             </div>
 
-            <div className=" text-sm flex flex-col gap-3 pl-1">
+            <div className="  flex flex-col gap-3 pl-1">
               <div className=" w-3/4 flex justify-between">
-                <span className="text-[#525866] font-normal text-sm">
+                <span className="text-[#525866] font-normal text-base ">
                   Assigned to :{" "}
                 </span>
-                <span className="text-[#0A0D14] font-medium text-sm ">
+                <span className="text-[#0A0D14] font-medium text-base ">
                   {doc?.assignedClient?.name}
                 </span>
               </div>
               <div className=" w-3/4 flex justify-between">
-                <span className="text-[#525866] font-normal text-sm">
+                <span className="text-[#525866] font-normal text-base">
                   Job :{" "}
                 </span>
-                <span className="text-[#0A0D14] font-medium text-sm ">
+                <span className="text-[#0A0D14] font-medium text-base ">
                   {doc?.assignedJob}
                 </span>
               </div>
               <div className=" w-3/4 flex justify-between">
-                <span className="text-[#525866] font-normal text-sm">
+                <span className="text-[#525866] font-normal text-base">
                   Uploaded Date :{" "}
                 </span>
-                <span className="text-[#0A0D14] font-medium text-sm ">
+                <span className="text-[#0A0D14] font-medium text-base ">
                   {new Date(doc.uploadedAt).toLocaleDateString()}
                 </span>
               </div>
               <div className=" w-3/4 flex justify-between">
-                <span className="text-[#525866] font-normal text-sm">
+                <span className="text-[#525866] font-normal text-base">
                   Upload By :{" "}
                 </span>
-                <span className="text-[#0A0D14] font-medium text-sm ">
+                <span className="text-[#0A0D14] font-medium text-base ">
                   {doc?.uploadedBy?.name}
                 </span>
               </div>
               <div className=" w-3/4 flex justify-between">
-                <span className="text-[#525866] font-normal text-sm">
+                <span className="text-[#525866] font-normal text-base">
                   Status :{" "}
                 </span>
                 <span
-                  className={`px-2 py-1 flex items-center justify-center rounded-md text-xs font-medium ${
+                  className={`px-2 py-1 flex items-center justify-center rounded-md text-sm font-medium ${
                     doc?.status === "Approved"
                       ? "bg-green-50 text-green-700 border border-green-700"
                       : doc?.status === "Pending"
@@ -142,13 +142,13 @@ export default function ViewFileModal({
                 </Tab>
               </div>
 
-              <div className="mt-3 text-sm">
+              <div className="mt-3 ">
                 {activeTab === "activity" && (
-                  <div className="flex flex-col gap-3  border border-[#E2E4E9] rounded-lg p-2">
+                  <div className="flex flex-col h-56 w-full gap-3 overflow-auto border border-[#E2E4E9] rounded-lg p-2">
                     {doc.activity.map((item) => (
                       <ActivityItem
                         key={item.id}
-                        time={`${new Date(item.at).toLocaleString()}  - `}
+                        time={`${new Date(item.at).toLocaleString()}   `}
                         text={`  ${item.by}  ${item.action}`}
                       />
                     ))}
@@ -156,7 +156,7 @@ export default function ViewFileModal({
                 )}
 
                 {activeTab === "note" && (
-                  <div className="flex flex-col gap-3 border border-[#E2E4E9] rounded-lg p-3">
+                  <div className="flex relative flex-col h-56 w-full gap-3 overflow-auto border border-[#E2E4E9] rounded-lg p-3">
                     <div className="flex flex-col gap-3 max-h-[200px] overflow-y-auto">
                       {doc.notes?.length ? (
                         doc.notes.map((note) => (
@@ -171,7 +171,7 @@ export default function ViewFileModal({
                               <span className="text-xs font-medium text-[#0A0D14]">
                                 {note.by}
                               </span>
-                              <p className="text-sm text-[#525866]">
+                              <p className="text-xs text-[#525866]">
                                 {note.message}
                               </p>
                             </div>
@@ -184,10 +184,10 @@ export default function ViewFileModal({
                       )}
                     </div>
 
-                    <div className="  flex items-center gap-2  pt-2">
+                    <div className=" absolute bottom-6 w-full flex items-center gap-2  pt-2">
                       <Input
                         placeholder="Type notes...."
-                        className="w-[87%] pl-3 text-[#868C98] rounded-full"
+                        className="w-[82%] pl-3 text-[#868C98] rounded-full"
                       />
                       <button className="h-12 w-12 flex items-center justify-center rounded-full bg-[#4F46E5] text-white">
                         <SendHorizonal size={18} />
@@ -197,11 +197,11 @@ export default function ViewFileModal({
                 )}
 
                 {activeTab === "version" && (
-                  <div className="flex flex-col gap-3  border border-[#E2E4E9] rounded-lg p-2">
+                  <div className="flex flex-col gap-3 h-56 w-full overflow-auto border border-[#E2E4E9] rounded-lg p-2">
                     {doc?.version.map((item) => (
                       <ActivityItem
                         key={item.id}
-                        time={`${new Date(item.at).toLocaleString()}  - `}
+                        time={`${new Date(item.at).toLocaleString()}  `}
                         text={`  ${item.by}  ${item.action}`}
                       />
                     ))}
@@ -225,7 +225,7 @@ function ActionButton({
 }) {
   return (
     <button
-      className={`flex items-center justify-center gap-2 rounded-md border border-[#E2E4E9] text-[#525866] px-3 py-2 w-32 text-sm hover:bg-gray-50 `}
+      className={`flex items-center justify-center gap-2 rounded-md border border-[#E2E4E9] text-[#525866] px-3 py-2 w-32 text-base hover:bg-gray-50 `}
     >
       {icon}
       {label}
@@ -258,8 +258,9 @@ function Tab({
 
 function ActivityItem({ time, text }: { time: string; text: string }) {
   return (
-    <div className="flex items-center  gap-4 text-[#525866] pl-2 ">
+    <div className="flex items-center w-full justify-between text-[#525866] pl-2 ">
       <span className="text-xs font-medium">{time}</span>
+      <p>-</p>
       <div className="flex items-center gap-3">
         <Image
           src="/assets/components/avatar.svg"

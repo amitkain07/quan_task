@@ -54,7 +54,7 @@ export default function DocumentsTableView<T>({
               return (
                 <th
                   key={col}
-                  className="px-4 py-3 text-left font-medium text-[12px] text-[#737373]"
+                  className="px-2 py-2 text-left font-medium text-[12px] text-[#737373]"
                 >
                   <div
                     className={`flex items-center gap-1 ${

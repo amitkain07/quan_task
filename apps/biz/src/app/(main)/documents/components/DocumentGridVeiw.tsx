@@ -85,7 +85,7 @@ export default function DocumentsGridView({
         ))}
       </div>
 
-      {pagination.totalPage > 1 && (
+      {data.length > 1 && (
         <DataTablePagination
           page={pagination.page}
           totalPages={pagination.totalPage}

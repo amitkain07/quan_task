@@ -114,7 +114,7 @@ export default function CreateFolder() {
         </Dialog>
 
         <div className="flex flex-col w-full">
-          <div className="flex gap-5 ">
+          <div className="flex gap-4 ">
             {hasFolders &&
               paginatedFolders?.map((folder: any) => (
                 <div

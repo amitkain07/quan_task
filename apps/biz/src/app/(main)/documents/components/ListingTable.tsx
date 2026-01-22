@@ -104,7 +104,7 @@ export default function ListingTable() {
           </div>
         </div>
         {view === "list" && (
-          <div className={`pr-3 pl-1 h-[45vh] overflow-y-auto `}>
+          <div className={`pr-3 pl-1 h-[46vh] overflow-y-auto `}>
             <DocumentsTableView
               columns={columns}
               data={paginatedDocuments}

@@ -175,6 +175,39 @@ export const documents = [
     size: "1.7 MB",
     type: "pdf",
   },
+  
+
+  {
+    id: "doc_11",
+    name: "Payroll September.pdf",
+    folderId: "folder_4",
+    assignedClient: {
+      name: "Kristin Watson",
+      avatar: "/avatars/kristin.png",
+    },
+    assignedJob: "Payroll",
+    status: "Approved",
+    uploadedAt: "2025-09-20T08:00:00Z",
+    uploadedBy: "Lisa",
+    size: "900 KB",
+    type: "pdf",
+  },
+
+  {
+    id: "doc_12",
+    name: "Payroll September.pdf",
+    folderId: "folder_4",
+    assignedClient: {
+      name: "Kristin Watson",
+      avatar: "/avatars/kristin.png",
+    },
+    assignedJob: "Payroll",
+    status: "Approved",
+    uploadedAt: "2025-09-20T08:00:00Z",
+    uploadedBy: "Lisa",
+    size: "900 KB",
+    type: "pdf",
+  }
 ];
 
 // mockDocumentDetails

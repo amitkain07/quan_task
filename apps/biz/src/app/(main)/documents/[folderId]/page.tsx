@@ -48,8 +48,8 @@ export default function FolderPage() {
     totalPage: number;
   }>({
     page: 1,
-    limit: 8,
-    totalPage: Math.ceil(documents.length / 8),
+    limit: 12,
+    totalPage: Math.ceil(documents.length / 12),
   });
 
   const handlePageChange = (data: any) => {
@@ -134,7 +134,7 @@ export default function FolderPage() {
               </div>
             </div>
             {view === "list" && (
-              <div className={` overflow-y-auto h-[62vh] `}>
+              <div className={`pr-3 pl-1 overflow-y-auto h-[65vh] `}>
                 <DocumentsTableView
                   columns={columns}
                   data={paginatedDocuments}
@@ -246,7 +246,7 @@ export default function FolderPage() {
               </div>
             )}
             {view === "grid" && (
-              <div className="overflow-y-auto h-[62vh]">
+              <div className="overflow-y-auto h-[65vh]">
                 <DocumentsGridView
                   data={paginatedDocuments}
                   pagination={pagination}
