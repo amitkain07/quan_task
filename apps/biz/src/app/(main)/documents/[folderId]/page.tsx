@@ -134,7 +134,7 @@ export default function FolderPage() {
               </div>
             </div>
             {view === "list" && (
-              <div className={`pr-3 pl-1 overflow-y-auto h-[65vh] `}>
+              <div className={`pr-3 pl-1 overflow-y-auto h-[62vh] `}>
                 <DocumentsTableView
                   columns={columns}
                   data={paginatedDocuments}
@@ -246,7 +246,7 @@ export default function FolderPage() {
               </div>
             )}
             {view === "grid" && (
-              <div className="overflow-y-auto h-[65vh]">
+              <div className="overflow-y-auto h-[62vh]">
                 <DocumentsGridView
                   data={paginatedDocuments}
                   pagination={pagination}

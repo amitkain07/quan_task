@@ -54,46 +54,46 @@ export default function ViewFileModal({
               <Image
                 src="/assets/components/SAPimage.png"
                 alt="preview"
-                width={360}
-                height={140}
+                width={200}
+                height={100}
               />
             </div>
 
             <div className="  flex flex-col gap-3 pl-1">
               <div className=" w-3/4 flex justify-between">
-                <span className="text-[#525866] font-normal text-base ">
+                <span className="text-[#525866] font-normal text-sm ">
                   Assigned to :{" "}
                 </span>
-                <span className="text-[#0A0D14] font-medium text-base ">
+                <span className="text-[#0A0D14] font-medium text-sm ">
                   {doc?.assignedClient?.name}
                 </span>
               </div>
               <div className=" w-3/4 flex justify-between">
-                <span className="text-[#525866] font-normal text-base">
+                <span className="text-[#525866] font-normal text-sm">
                   Job :{" "}
                 </span>
-                <span className="text-[#0A0D14] font-medium text-base ">
+                <span className="text-[#0A0D14] font-medium text-sm ">
                   {doc?.assignedJob}
                 </span>
               </div>
               <div className=" w-3/4 flex justify-between">
-                <span className="text-[#525866] font-normal text-base">
+                <span className="text-[#525866] font-normal text-sm">
                   Uploaded Date :{" "}
                 </span>
-                <span className="text-[#0A0D14] font-medium text-base ">
+                <span className="text-[#0A0D14] font-medium text-sm ">
                   {new Date(doc.uploadedAt).toLocaleDateString()}
                 </span>
               </div>
               <div className=" w-3/4 flex justify-between">
-                <span className="text-[#525866] font-normal text-base">
+                <span className="text-[#525866] font-normal text-sm">
                   Upload By :{" "}
                 </span>
-                <span className="text-[#0A0D14] font-medium text-base ">
+                <span className="text-[#0A0D14] font-medium text-sm ">
                   {doc?.uploadedBy?.name}
                 </span>
               </div>
               <div className=" w-3/4 flex justify-between">
-                <span className="text-[#525866] font-normal text-base">
+                <span className="text-[#525866] font-normal text-sm">
                   Status :{" "}
                 </span>
                 <span
@@ -144,7 +144,7 @@ export default function ViewFileModal({
 
               <div className="mt-3 ">
                 {activeTab === "activity" && (
-                  <div className="flex flex-col h-56 w-full gap-3 overflow-auto border border-[#E2E4E9] rounded-lg p-2">
+                  <div className="flex flex-col h-44 w-full gap-3 overflow-auto border border-[#E2E4E9] rounded-lg p-2">
                     {doc.activity.map((item) => (
                       <ActivityItem
                         key={item.id}
@@ -156,7 +156,7 @@ export default function ViewFileModal({
                 )}
 
                 {activeTab === "note" && (
-                  <div className="flex relative flex-col h-56 w-full gap-3 overflow-auto border border-[#E2E4E9] rounded-lg p-3">
+                  <div className="flex relative flex-col h-44 w-full gap-3 overflow-auto border border-[#E2E4E9] rounded-lg p-3">
                     <div className="flex flex-col gap-3 max-h-[200px] overflow-y-auto">
                       {doc.notes?.length ? (
                         doc.notes.map((note) => (
@@ -197,7 +197,7 @@ export default function ViewFileModal({
                 )}
 
                 {activeTab === "version" && (
-                  <div className="flex flex-col gap-3 h-56 w-full overflow-auto border border-[#E2E4E9] rounded-lg p-2">
+                  <div className="flex flex-col gap-3 h-44 w-full overflow-auto border border-[#E2E4E9] rounded-lg p-2">
                     {doc?.version.map((item) => (
                       <ActivityItem
                         key={item.id}
