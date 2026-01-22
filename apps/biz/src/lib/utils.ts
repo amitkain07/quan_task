@@ -97,3 +97,5 @@ export const getFirstNameInitials = (name: string) => {
   initials += names[0][0];
   return initials;
 }
+
+

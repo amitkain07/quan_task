@@ -12,10 +12,12 @@ export default function DocumentsGridView({
   data,
   pagination,
   onPageChange,
+  setOpen,
 }: {
   data: any[];
   pagination: { page: number; limit: number; totalPage: number };
   onPageChange: (data: any) => void;
+  setOpen: React.Dispatch<React.SetStateAction<boolean>>;
 }) {
   return (
     <div className="flex flex-col gap-4">
@@ -37,7 +39,7 @@ export default function DocumentsGridView({
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Image
-                  src="./assets/components/pdf_format.svg"
+                  src="/assets/components/pdf_format.svg"
                   alt="pdf"
                   width={18}
                   height={18}
@@ -58,7 +60,7 @@ export default function DocumentsGridView({
                     {
                       label: "view",
                       icon: <Eye size={16} />,
-                      onClick: () => console.log("view", item.id),
+                      onClick: () => setOpen(true),
                       visible: true,
                     },
                     {

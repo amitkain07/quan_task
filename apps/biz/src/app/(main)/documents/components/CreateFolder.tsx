@@ -17,6 +17,7 @@ import {
 import { Plus, Upload } from "lucide-react";
 import Image from "next/image";
 import ListingTable from "./ListingTable";
+import { useRouter } from "next/navigation";
 
 export default function CreateFolder() {
   const [folders, setFolders] = useState(foldersData);
@@ -25,6 +26,7 @@ export default function CreateFolder() {
   const [page, setPage] = useState(1);
   const toast = useToast();
   const ITEMS_PER_PAGE = 4;
+  const router = useRouter();
 
   const totalPages = Math.ceil(folders.length / ITEMS_PER_PAGE);
 
@@ -51,6 +53,9 @@ export default function CreateFolder() {
   };
 
   const hasFolders = paginatedFolders.length > 0;
+  const handleRoute = (id: any, name: string) => {
+    router.push(`/documents/${id}?name=${name}`);
+  };
 
   return (
     <>
@@ -111,8 +116,9 @@ export default function CreateFolder() {
         <div className="flex flex-col w-full">
           <div className="flex gap-5 ">
             {hasFolders &&
-              paginatedFolders.map((folder: any) => (
+              paginatedFolders?.map((folder: any) => (
                 <div
+                  onClick={() => handleRoute(folder.id, folder.name)}
                   key={folder.id}
                   className="flex h-32 w-56 flex-shrink-0 flex-col items-center justify-center gap-1 rounded-xl bg-white shadow-sm cursor-pointer hover:bg-[#F9FAFB]"
                 >
@@ -131,17 +137,20 @@ export default function CreateFolder() {
                 </div>
               ))}
           </div>
-
-          <DataTablePagination
-            page={page}
-            totalPages={totalPages}
-            onChange={(data) => setPage(data.page)}
-          />
+          {hasFolders && (
+            <DataTablePagination
+              page={page}
+              totalPages={totalPages}
+              onChange={(data) => setPage(data.page)}
+            />
+          )}
         </div>
       </div>
-      <div className="mt-4 ">
-        <ListingTable />
-      </div>
+      {hasFolders && (
+        <div className="mt-4 ">
+          <ListingTable />
+        </div>
+      )}
       {!hasFolders && (
         <div className="min-h-80 mt-8 flex  justify-center items-center">
           <div className="flex flex-col gap-3 items-center">

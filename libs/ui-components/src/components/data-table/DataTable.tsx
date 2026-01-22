@@ -3,14 +3,13 @@
 import { Checkbox } from "../ui/checkbox";
 import { DataTablePagination } from "./DataTablePagination";
 
+
 interface DataTableProps<T> {
   columns: string[];
   data: T[];
   renderRow: (item: T) => React.ReactNode;
   pagination: { page: number; limit: number; totalPage: number };
   onPageChange: (page: number) => void;
-  checkbox?: boolean;
-  actionColumn?: boolean;
 }
 
 export function ListTable<T>({
@@ -19,20 +18,15 @@ export function ListTable<T>({
   renderRow,
   pagination,
   onPageChange,
-  checkbox = true,
-  actionColumn = true,
 }: DataTableProps<T>) {
   return (
     <div className="bg-white rounded-xl border border-[#E5E5E5] overflow-hidden">
       <table className="w-full text-sm">
         <thead className="bg-[#FAFAFA] border-b border-b-[#E5E5E5] text-[#525866]">
           <tr>
-            {/* Checkbox */}
-            {checkbox && (
-              <th className="px-4 py-3">
-                <Checkbox />
-              </th>
-            )}
+            <th className="px-4 py-3">
+              <Checkbox />
+            </th>
 
             {columns.map((col) => (
               <th
@@ -44,7 +38,7 @@ export function ListTable<T>({
             ))}
 
             {/* Action column */}
-            {actionColumn && <th className="px-4 py-3"></th>}
+            <th className="px-4 py-3"></th>
           </tr>
         </thead>
 

@@ -174,7 +174,7 @@ export const documents = [
     uploadedBy: "Mark",
     size: "1.7 MB",
     type: "pdf",
-  }
+  },
 ];
 
 // mockDocumentDetails
@@ -218,6 +218,27 @@ export const documentDetails = {
     {
       id: "act_3",
       action: "Viewed document",
+      by: "Dianne Russell",
+      at: "2025-09-23T06:10:00Z",
+    },
+  ],
+
+  version: [
+    {
+      id: "act_1",
+      action: "Updated By",
+      by: "Lisa",
+      at: "2025-09-23T04:29:00Z",
+    },
+    {
+      id: "act_2",
+      action: "Updated By",
+      by: "Admin",
+      at: "2025-09-23T05:00:00Z",
+    },
+    {
+      id: "act_3",
+      action: "Updated By",
       by: "Dianne Russell",
       at: "2025-09-23T06:10:00Z",
     },
