@@ -59,49 +59,48 @@ export default function ViewFileModal({
               />
             </div>
 
-            <div className="  flex flex-col gap-3 pl-1">
-              <div className=" w-3/4 flex justify-between">
-                <span className="text-[#525866] font-normal text-sm ">
-                  Assigned to :{" "}
-                </span>
-                <span className="text-[#0A0D14] font-medium text-sm ">
+            <div className="flex flex-col gap-3 pl-1 ">
+              <div className="grid grid-cols-[160px_10px_1fr]  items-center">
+                <span className="text-[#525866] text-sm">Assigned to</span>
+                <span className="text-[#525866] text-sm">:</span>
+                <span className="text-[#0A0D14] font-medium text-sm">
                   {doc?.assignedClient?.name}
                 </span>
               </div>
-              <div className=" w-3/4 flex justify-between">
-                <span className="text-[#525866] font-normal text-sm">
-                  Job :{" "}
-                </span>
-                <span className="text-[#0A0D14] font-medium text-sm ">
+
+              <div className="grid  grid-cols-[160px_10px_1fr] items-center">
+                <span className="text-[#525866] text-sm">Job</span>
+                <span className="text-[#525866] text-sm">:</span>
+                <span className="text-[#0A0D14] font-medium text-sm">
                   {doc?.assignedJob}
                 </span>
               </div>
-              <div className=" w-3/4 flex justify-between">
-                <span className="text-[#525866] font-normal text-sm">
-                  Uploaded Date :{" "}
-                </span>
-                <span className="text-[#0A0D14] font-medium text-sm ">
+
+              <div className="grid  grid-cols-[160px_10px_1fr] items-center">
+                <span className="text-[#525866] text-sm">Uploaded Date</span>
+                <span className="text-[#525866] text-sm">:</span>
+                <span className="text-[#0A0D14] font-medium text-sm">
                   {new Date(doc.uploadedAt).toLocaleDateString()}
                 </span>
               </div>
-              <div className=" w-3/4 flex justify-between">
-                <span className="text-[#525866] font-normal text-sm">
-                  Upload By :{" "}
-                </span>
-                <span className="text-[#0A0D14] font-medium text-sm ">
+
+              <div className="grid grid-cols-[160px_10px_1fr] items-center">
+                <span className="text-[#525866] text-sm">Upload By</span>
+                <span className="text-[#525866] text-sm">:</span>
+                <span className="text-[#0A0D14] font-medium text-sm">
                   {doc?.uploadedBy?.name}
                 </span>
               </div>
-              <div className=" w-3/4 flex justify-between">
-                <span className="text-[#525866] font-normal text-sm">
-                  Status :{" "}
-                </span>
+
+              <div className="grid grid-cols-[160px_10px_1fr] items-center">
+                <span className="text-[#525866] text-sm">Status </span>
+                <span className="text-[#525866] text-sm">:</span>
                 <span
-                  className={`px-2 py-1 flex items-center justify-center rounded-md text-sm font-medium ${
+                  className={`inline-flex px-2 py-1 rounded-md text-sm font-medium w-fit ${
                     doc?.status === "Approved"
                       ? "bg-green-50 text-green-700 border border-green-700"
                       : doc?.status === "Pending"
-                      ? "bg-yellow-50 text-yellow-700 border  border-yellow-700"
+                      ? "bg-yellow-50 text-yellow-700 border border-yellow-700"
                       : "bg-red-50 text-red-700 border border-red-700"
                   }`}
                 >
@@ -160,7 +159,10 @@ export default function ViewFileModal({
                     <div className="flex flex-col gap-3 max-h-[200px] overflow-y-auto">
                       {doc.notes?.length ? (
                         doc.notes.map((note) => (
-                          <div key={note.id} className="flex gap-2  items-center">
+                          <div
+                            key={note.id}
+                            className="flex gap-2  items-center"
+                          >
                             <Image
                               src="/assets/components/avatar.svg"
                               alt="profilepic"
@@ -225,7 +227,7 @@ function ActionButton({
 }) {
   return (
     <button
-      className={`flex items-center justify-center gap-2 rounded-md border border-[#E2E4E9] text-[#525866] px-3 py-2 w-32 text-base hover:bg-gray-50 `}
+      className={`flex items-center justify-center gap-2 rounded-md border border-[#E2E4E9] text-[#525866] px-3 py-1 w-32 text-base hover:bg-gray-50 `}
     >
       {icon}
       {label}
@@ -255,18 +257,20 @@ function Tab({
     </button>
   );
 }
-
 function ActivityItem({ time, text }: { time: string; text: string }) {
   return (
-    <div className="flex items-center w-full justify-between text-[#525866] pl-2 ">
+    <div className="grid grid-cols-[140px_20px_1fr] items-center pl-2 text-[#525866]">
       <span className="text-xs font-medium">{time}</span>
-      <p>-</p>
+
+      <span className="text-xs font-medium text-center">-</span>
+
       <div className="flex items-center gap-3">
         <Image
           src="/assets/components/avatar.svg"
           alt="profilepic"
           width={20}
           height={20}
+          className="rounded-full"
         />
         <span className="text-xs font-medium">{text}</span>
       </div>

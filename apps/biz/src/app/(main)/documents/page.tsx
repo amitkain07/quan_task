@@ -11,7 +11,7 @@ export default function DocumentsPage() {
           Securely store, share, and manage all client documents in one place.
         </p>
       </div>
-      <div className="bg-[#F2F3F9] rounded-lg h-[84vh] mt-6 px-2 py-4">
+      <div className="bg-[#F2F3F9] rounded-lg h-[82vh] xl:h-[86vh] mt-6 px-2 py-4">
         <CreateFolder />
         
       </div>
