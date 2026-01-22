@@ -499,10 +499,13 @@ export default function ClientPortalContent() {
     const getProposalData = async (proposalId: any, showLoading: boolean = true) => {
         try {
             setIsPageLoading(showLoading);
-            await apiGet<any>(`/proposal/details?proposal_id=${proposalId}`).then((res) => {
+            await apiGet<any>(`/proposal/details?proposal_id=${proposalId}`).then(async (res) => {
                 if (res.data.success) {
                     let newData = res.data.data;
-                    setProposalDetails(res.data.data);
+                    if(newData?.status == 'AWAITING_ACCEPTANCE') {
+                        await updateProposalStatus(proposalId);
+                    }
+                    setProposalDetails(newData);
                     setIsPageLoading(false);
                     let addedAddOns = newData?.proposal_services?.filter((item: any) => item.is_optional && item.add_on_included);
                     let currentAddedAddons = [...selectedAddon];
@@ -550,6 +553,23 @@ export default function ClientPortalContent() {
         } catch (error) {
             setIsPageLoading(false);
             console.log('error in getting proposal data', error);
+        }
+    }
+
+    const updateProposalStatus = async (proposalId: any) => {
+        try {
+            setIsPageLoading(true);
+            await apiPost(`/proposal/update/status`, { proposal_ids: [proposalId], status: 'VIEWED' })
+            .then((res) => {
+                setIsPageLoading(false);
+            })
+            .catch((err) => {
+                setIsPageLoading(false);
+                console.log('error in updating proposal status', err);
+            })
+        } catch (error) {
+            setIsPageLoading(false);
+            console.log('error in updating proposal status', error);
         }
     }
 
