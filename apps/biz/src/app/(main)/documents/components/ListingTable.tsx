@@ -27,15 +27,15 @@ const columns = [
   "Action",
 ];
 
-export default function ListingTable() {
+export default function ListingTable({setOpenUploadFile}: any) {
   const [pagination, setPagination] = useState<{
     page: number;
     limit: number;
     totalPage: number;
   }>({
     page: 1,
-    limit: 8,
-    totalPage: Math.ceil(documents.length / 8),
+    limit: 12,
+    totalPage: Math.ceil(documents.length / 12),
   });
   const [view, setView] = useState<"list" | "grid">("list");
   const [sort, setSort] = useState<"asc" | "desc">("asc");
@@ -97,14 +97,14 @@ export default function ListingTable() {
                 <LayoutGrid />
               </Button>
             </div>
-            <Button className="bg-[#375DFB] text-white font-medium hover:bg-[#1e49f5] ">
+            <Button onClick={() => setOpenUploadFile(true)} className="bg-[#375DFB] text-white font-medium hover:bg-[#1e49f5] ">
               <Upload size={16} />
               Upload Document
             </Button>
           </div>
         </div>
         {view === "list" && (
-          <div className={`pr-3 pl-1 h-[45vh] overflow-y-auto `}>
+          <div className={`pr-3 pl-1 h-[calc(100vh-365px)] overflow-y-auto `}>
             <DocumentsTableView
               columns={columns}
               data={paginatedDocuments}
@@ -217,7 +217,7 @@ export default function ListingTable() {
           </div>
         )}
         {view === "grid" && (
-          <div className="pr-3 pl-1 h-[45vh] overflow-y-auto ">
+          <div className="pr-3 pl-1 h-[calc(100vh-365px)] overflow-y-auto ">
             <DocumentsGridView
               data={paginatedDocuments}
               pagination={pagination}

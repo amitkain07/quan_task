@@ -22,9 +22,9 @@ export default function ViewFileModal({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm " />
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/80 " />
 
-        <Dialog.Content className="fixed right-0 top-0 z-50 h-[97vh] mt-4 rounded-2xl  mx-4 max-w-[420px] min-w-[420px] bg-white shadow-xl outline-none flex flex-col">
+        <Dialog.Content className="fixed right-0 top-0 z-50  my-4 rounded-2xl  mx-4 max-w-[420px] min-w-[420px] bg-white shadow-xl outline-none flex flex-col">
           <div className="flex items-start justify-between  p-4">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 ">
@@ -143,7 +143,7 @@ export default function ViewFileModal({
 
               <div className="mt-3 ">
                 {activeTab === "activity" && (
-                  <div className="flex flex-col h-44 w-full gap-3 overflow-auto border border-[#E2E4E9] rounded-lg p-2">
+                  <div className="flex flex-col h-[calc(100vh-490px)] w-full gap-3 overflow-auto border border-[#E2E4E9] rounded-lg p-2">
                     {doc.activity.map((item) => (
                       <ActivityItem
                         key={item.id}
@@ -155,7 +155,7 @@ export default function ViewFileModal({
                 )}
 
                 {activeTab === "note" && (
-                  <div className="flex relative flex-col h-44 w-full gap-3 overflow-auto border border-[#E2E4E9] rounded-lg p-3">
+                  <div className="flex relative flex-col h-[calc(100vh-490px)]  w-full gap-3 overflow-auto border border-[#E2E4E9] rounded-lg p-3">
                     <div className="flex flex-col gap-3 max-h-[200px] overflow-y-auto">
                       {doc.notes?.length ? (
                         doc.notes.map((note) => (
@@ -170,7 +170,7 @@ export default function ViewFileModal({
                               height={20}
                             />
                             <div className="flex flex-col">
-                              <span className="text-xs font-medium text-[#0A0D14]">
+                              <span className="text-sm font-medium text-[#0A0D14]">
                                 {note.by}
                               </span>
                               <p className="text-xs text-[#525866]">
@@ -199,7 +199,7 @@ export default function ViewFileModal({
                 )}
 
                 {activeTab === "version" && (
-                  <div className="flex flex-col gap-3 h-44 w-full overflow-auto border border-[#E2E4E9] rounded-lg p-2">
+                  <div className="flex flex-col gap-3 h-[calc(100vh-490px)] w-full overflow-auto border border-[#E2E4E9] rounded-lg p-2">
                     {doc?.version.map((item) => (
                       <ActivityItem
                         key={item.id}

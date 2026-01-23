@@ -18,10 +18,12 @@ import { Plus, Upload } from "lucide-react";
 import Image from "next/image";
 import ListingTable from "./ListingTable";
 import { useRouter } from "next/navigation";
+import UploadFileModal from "./UploadFileModal";
 
 export default function CreateFolder() {
   const [folders, setFolders] = useState(foldersData);
   const [open, setOpen] = useState(false);
+  const [opneUploadFile, setOpenUploadFile] = useState(false)
   const [folderName, setFolderName] = useState("");
   const [page, setPage] = useState(1);
   const toast = useToast();
@@ -59,7 +61,9 @@ export default function CreateFolder() {
 
   return (
     <>
+
       <div className="flex  gap-5">
+        <UploadFileModal open={opneUploadFile} onOpenChange={setOpenUploadFile}/>
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
             <button className="flex h-32 w-56 flex-shrink-0 flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[#E5E7EB] bg-white text-sm font-semibold text-[#525866] hover:bg-[#F9FAFB]">
@@ -148,7 +152,7 @@ export default function CreateFolder() {
       </div>
       {hasFolders && (
         <div className="mt-4 ">
-          <ListingTable />
+          <ListingTable setOpenUploadFile={setOpenUploadFile} />
         </div>
       )}
       {!hasFolders && (
@@ -168,7 +172,7 @@ export default function CreateFolder() {
                 No documents uploaded yet. Start by uploading your first file.
               </p>
             </div>
-            <Button className="bg-[#375DFB] text-white font-medium hover:bg-[#1e49f5]">
+            <Button onClick = {() => setOpenUploadFile(true)} className="bg-[#375DFB] text-white font-medium hover:bg-[#1e49f5]">
               <Upload size={16} />
               Upload Document
             </Button>

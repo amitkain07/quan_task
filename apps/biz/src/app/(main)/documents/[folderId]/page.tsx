@@ -19,6 +19,7 @@ import { documents } from "../dummyData";
 import Image from "next/image";
 import DocumentsTableView from "../components/DocumentsTableView";
 import ViewFileModal from "../components/ViewFileModal";
+import UploadFileModal from "../components/UploadFileModal";
 const columns = [
   "Document Name",
   "Assign to Client",
@@ -41,6 +42,7 @@ export default function FolderPage() {
   const [view, setView] = useState<"list" | "grid">("list");
   const [sort, setSort] = useState<"asc" | "desc">("asc");
   const [open, setOpen] = useState(false);
+  const [opneUploadFile, setOpenUploadFile] = useState(false)
 
   const [pagination, setPagination] = useState<{
     page: number;
@@ -66,6 +68,7 @@ export default function FolderPage() {
 
   return (
     <>
+      <UploadFileModal open={opneUploadFile} onOpenChange={setOpenUploadFile}/>
       <ViewFileModal open={open} onOpenChange={setOpen} />
       <div className="px-8 py-6">
         <div className="flex flex-col gap-1">
@@ -127,14 +130,14 @@ export default function FolderPage() {
                     <LayoutGrid />
                   </Button>
                 </div>
-                <Button className="bg-[#375DFB] text-white font-medium hover:bg-[#1e49f5] ">
+                <Button onClick={() => setOpenUploadFile(true)} className="bg-[#375DFB] text-white font-medium hover:bg-[#1e49f5] ">
                   <Upload size={16} />
                   Upload Document
                 </Button>
               </div>
             </div>
             {view === "list" && (
-              <div className={`pr-3 pl-1 overflow-y-auto h-[62vh] `}>
+              <div className={`pr-3 pl-1 overflow-y-auto h-[calc(100vh-275px)] `}>
                 <DocumentsTableView
                   columns={columns}
                   data={paginatedDocuments}
@@ -246,7 +249,7 @@ export default function FolderPage() {
               </div>
             )}
             {view === "grid" && (
-              <div className="overflow-y-auto h-[62vh]">
+              <div className="overflow-y-auto h-[calc(100vh-275px)]">
                 <DocumentsGridView
                   data={paginatedDocuments}
                   pagination={pagination}

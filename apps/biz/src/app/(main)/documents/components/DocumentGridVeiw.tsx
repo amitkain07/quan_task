@@ -58,7 +58,7 @@ export default function DocumentsGridView({
                   }
                   actions={[
                     {
-                      label: "view",
+                      label: "View",
                       icon: <Eye size={16} />,
                       onClick: () => setOpen(true),
                       visible: true,
