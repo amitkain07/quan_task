@@ -56,7 +56,7 @@ const items = [
     {
         title: "Proposal",
         url: '/proposal',
-        innerRoutes: ['/proposal/overview', '/proposal/list', '/proposal/create', '/proposal/deals', '/proposal/services'],
+        innerRoutes: ['/proposal/overview', '/proposal/list', '/proposal/create', '/proposal/deals', '/proposal/services', '/proposal/services/create', '/proposal/services/details'],
         icon: ProposalIcon,
         hasChild: true,
         children: [
@@ -80,7 +80,7 @@ const items = [
             },
             {
                 title: "Services",
-                url: "/proposal/services",
+                url: "/proposal/services/list",
                 innerRoutes: [],
                 hasChild: false
             }
