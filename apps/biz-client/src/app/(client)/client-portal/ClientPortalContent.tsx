@@ -4,7 +4,7 @@ import { useClerk, useUser } from "@clerk/nextjs";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import Cookies from 'js-cookie';
-import { ChevronLeft, ChevronRight, CircleX, Download, Info, Loader2, Mail, MessageCircleQuestionMark, Phone, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, CircleX, Download, Info, Loader2, Mail, MessageCircleQuestionMark, Phone, RefreshCcw, X } from "lucide-react";
 import { apiGet, apiPost, apiPut } from "@/app/helper/api";
 import { SplashScreenStep } from "./ProposalSteps/SplashScreenStep";
 import { getFirstNameInitials, lightenHex } from "@/lib/utils";
@@ -74,9 +74,8 @@ export default function ClientPortalContent() {
     const { setActive } = useClerk();
     const { isLoaded } = useUser();
     const searchParams = useSearchParams();
-    const [isPageLoading, setIsPageLoading] = useState(false);
+    const [isPageLoading, setIsPageLoading] = useState(true);
     const [previewMode, setPreviewMode] = useState(false);
-    console.log('previewMode', previewMode)
     const [currentUserEmail, setCurrentUserEmail] = useState('');
     const [proposalSteps, setProposalSteps] = useState(ALL_STEPS);
     const [currentProposalStep, setCurrentProposalStep] = useState('Splash Screen');
@@ -116,7 +115,7 @@ export default function ClientPortalContent() {
     const handleCurrentThemeStep = (step: any) => {
         if (step == 'Next Step') {
             let currentUserSignData = proposalDetails?.engagement_data?.find((item: any) => item?.email == currentUserEmail);
-            if (currentUserSignData?.signed_at) {
+            if (currentUserSignData?.signed_at || previewMode) {
                 setCurrentProposalStep('Next Step');
             }
         } else {
@@ -150,6 +149,11 @@ export default function ClientPortalContent() {
                 return {};
         }
     };
+
+    const handleRefreshPage = () => {
+        setIsPageLoading(true);
+        window.location.reload();
+    }
 
     const handleViewEngagementPdf = () => {
         window.open(proposalDetails?.engagement_data?.find((item: any) => item?.email == currentUserEmail)?.pdf_url, '_blank');
@@ -187,13 +191,31 @@ export default function ClientPortalContent() {
         services?.map((item: any) => {
             switch (item?.price_type) {
                 case 'FIXED':
-                    total += item.price * item.quantity;
+                    let currentTotal = item.price * item.quantity;
+                    if (item.service_billing_type === 'RECURRING') {
+                        currentTotal = currentTotal * item.service_duration;
+                        total += currentTotal;
+                    } else {
+                        total += item.price * item.quantity;
+                    }
                     break;
                 case 'MINIMUM_PRICE':
-                    total += item.price ? parseFloat(item.price) : 0;
+                    let minPrice = item.price ? parseFloat(item.price) : 0;
+                    if (item.service_billing_type === 'RECURRING') {
+                        minPrice = minPrice * item.service_duration;
+                        total += minPrice;
+                    } else {
+                        total += item.price ? parseFloat(item.price) : 0;
+                    }
                     break;
                 case 'PRICE_RANGE':
-                    total += item.price_range_start ? parseFloat(item.price_range_start) : 0;
+                    let minRangePrice = item.price_range_start ? parseFloat(item.price_range_start) : 0;
+                    if (item.service_billing_type === 'RECURRING') {
+                        minRangePrice = minRangePrice * item.service_duration;
+                        total += minRangePrice;
+                    } else {
+                        total += item.price_range_start ? parseFloat(item.price_range_start) : 0;
+                    }
                     break;
                 default:
                     break;
@@ -216,12 +238,16 @@ export default function ClientPortalContent() {
         let discountedPrice = 0;
         services?.map((item: any) => {
             if (item?.deposit_amount) {
-                totalDiposit += item.deposit_amount
+                if (item?.service_billing_type == 'RECURRING') {
+                    totalDiposit += item.deposit_amount * item.service_duration
+                } else {
+                    totalDiposit += item.deposit_amount
+                }
             }
             if (item?.service_billing_type == 'DEPOSIT') {
                 switch (item?.price_type) {
                     case 'FIXED':
-                        total = item.price * item.quantity;
+                        total += item.price * item.quantity;
                         if (item?.discount) {
                             if (item?.discount_type == 'PERCENTAGE') {
                                 discountedPrice = (total * item.discount) / 100
@@ -346,6 +372,9 @@ export default function ClientPortalContent() {
                         } else {
                             totalDiscount += service.discount;
                         }
+                        if (service.service_billing_type == 'RECURRING') {
+                            totalDiscount = totalDiscount * parseInt(service?.service_duration);
+                        }
                     }
                     break;
                 case 'UNIT_PRICE':
@@ -356,6 +385,9 @@ export default function ClientPortalContent() {
                         } else {
                             totalDiscount += service.discount;
                         }
+                        if (service.service_billing_type == 'RECURRING') {
+                            totalDiscount = totalDiscount * parseInt(service?.service_duration);
+                        }
                     }
                     break;
                 case 'PRICE_RANGE':
@@ -364,6 +396,9 @@ export default function ClientPortalContent() {
                             totalDiscount += (service.price_range_start * service.discount) / 100;
                         } else {
                             totalDiscount += service.discount;
+                        }
+                        if (service.service_billing_type == 'RECURRING') {
+                            totalDiscount = totalDiscount * parseInt(service?.service_duration);
                         }
                     }
                     break;
@@ -387,6 +422,14 @@ export default function ClientPortalContent() {
     const handlePackageSelect = (service: any) => {
         if (proposalDetails?.engagement_data?.find((item: any) => item?.email == currentUserEmail)?.signed_at) return;
         setSelectedPackage(service);
+        const hasAddOns = service?.services?.some((item: any) => item.is_optional);
+        const visibleSteps = ALL_STEPS.filter((step) => {
+            if (step === "Add-ons") return hasAddOns;
+            return true;
+        });
+        if (visibleSteps?.length > 0) {
+            setProposalSteps(visibleSteps);
+        }
         setSelectedAddon([]);
     }
 
@@ -456,10 +499,13 @@ export default function ClientPortalContent() {
     const getProposalData = async (proposalId: any, showLoading: boolean = true) => {
         try {
             setIsPageLoading(showLoading);
-            await apiGet<any>(`/proposal/details?proposal_id=${proposalId}`).then((res) => {
+            await apiGet<any>(`/proposal/details?proposal_id=${proposalId}`).then(async (res) => {
                 if (res.data.success) {
                     let newData = res.data.data;
-                    setProposalDetails(res.data.data);
+                    if(newData?.status == 'AWAITING_ACCEPTANCE') {
+                        await updateProposalStatus(proposalId);
+                    }
+                    setProposalDetails(newData);
                     setIsPageLoading(false);
                     let addedAddOns = newData?.proposal_services?.filter((item: any) => item.is_optional && item.add_on_included);
                     let currentAddedAddons = [...selectedAddon];
@@ -510,6 +556,23 @@ export default function ClientPortalContent() {
         }
     }
 
+    const updateProposalStatus = async (proposalId: any) => {
+        try {
+            setIsPageLoading(true);
+            await apiPost(`/proposal/update/status`, { proposal_ids: [proposalId], status: 'VIEWED' })
+            .then((res) => {
+                setIsPageLoading(false);
+            })
+            .catch((err) => {
+                setIsPageLoading(false);
+                console.log('error in updating proposal status', err);
+            })
+        } catch (error) {
+            setIsPageLoading(false);
+            console.log('error in updating proposal status', error);
+        }
+    }
+
     const handleThumbnailType = (type: string) => {
         setThumbnailType(type);
     }
@@ -521,13 +584,13 @@ export default function ClientPortalContent() {
 
     const handleNextStep = async () => {
         try {
-            if (currentProposalStep === 'Review agreement' && !isCurrentUserSigned()) {
+            if (currentProposalStep === 'Review agreement' && !isCurrentUserSigned() && !previewMode) {
                 setShowEngagementLetter(!showEngagementLetter);
                 const params = new URLSearchParams(searchParams.toString());
                 params.set('step', 'Engagement Letter');
                 router.replace(`?${params.toString()}`, { scroll: false });
             } else {
-                if (currentProposalStep == 'Add-ons' && !isCurrentUserSigned()) {
+                if (currentProposalStep == 'Add-ons' && !isCurrentUserSigned() && !previewMode) {
                     setAddonSaveLoading(true);
                     let allServices = proposalDetails?.proposal_services?.map((item: any) => {
                         if (selectedAddon.includes(item.id)) {
@@ -561,7 +624,7 @@ export default function ClientPortalContent() {
                         setAddonSaveLoading(false);
                         console.log('error in next step', err);
                     })
-                } else if (currentProposalStep === 'Packages' && !isCurrentUserSigned()) {
+                } else if (currentProposalStep === 'Packages' && !isCurrentUserSigned() && !previewMode) {
                     setPackageSaveLoading(true);
                     let payload = {
                         proposal_id: proposalDetails?.id,
@@ -1007,6 +1070,153 @@ export default function ClientPortalContent() {
         return currentUserSignData;
     }
 
+    const getOneOffAcceptanceBills = (validServices: any) => {
+        let acceptanceServiceList: any = [];
+        let totalBill = 0;
+        validServices?.map((item: any) => {
+            if (item.service_billing_on == 'ACCEPTANCE' && item.service_billing_type == 'ONE_OFF') {
+                acceptanceServiceList.push(item);
+            }
+        })
+        acceptanceServiceList?.map((item: any) => {
+            switch (item?.price_type) {
+                case 'FIXED':
+                    totalBill += item.price * item.quantity;
+                    if (item?.discount) {
+                        if (item?.discount_type == 'PERCENTAGE') {
+                            totalBill -= (totalBill * item.discount) / 100;
+                        } else {
+                            totalBill -= item.discount;
+                        }
+                    }
+                    break;
+                case 'MINIMUM_PRICE':
+                    totalBill += item.price;
+                    if (item?.discount) {
+                        if (item?.discount_type == 'PERCENTAGE') {
+                            totalBill -= (totalBill * item.discount) / 100;
+                        } else {
+                            totalBill -= item.discount;
+                        }
+                    }
+                    break;
+                case 'PRICE_RANGE':
+                    totalBill += item.price_range_start;
+                    if (item?.discount) {
+                        if (item?.discount_type == 'PERCENTAGE') {
+                            totalBill -= (totalBill * item.discount) / 100;
+                        } else {
+                            totalBill -= item.discount;
+                        }
+                    }
+                    break;
+                default:
+                    break;
+            }
+        })
+        return totalBill;
+    }
+
+    const getDepositAcceptanceBills = (validServices: any) => {
+        let acceptanceServiceList: any = [];
+        let totalBill = 0;
+        let depositInServices = 0;
+        validServices?.map((item: any) => {
+            if (item.service_billing_on == 'ACCEPTANCE') {
+                acceptanceServiceList.push(item);
+            }
+        })
+        acceptanceServiceList?.map((item: any) => {
+            switch (item?.price_type) {
+                case 'FIXED':
+                    totalBill += item.price * item.quantity;
+                    if (item?.discount) {
+                        if (item?.discount_type == 'PERCENTAGE') {
+                            totalBill -= (totalBill * item.discount) / 100;
+                        } else {
+                            totalBill -= item.discount;
+                        }
+                    }
+                    break;
+                case 'MINIMUM_PRICE':
+                    totalBill += item.price;
+                    if (item?.discount) {
+                        if (item?.discount_type == 'PERCENTAGE') {
+                            totalBill -= (totalBill * item.discount) / 100;
+                        } else {
+                            totalBill -= item.discount;
+                        }
+                    }
+                    break;
+                case 'PRICE_RANGE':
+                    totalBill += item.price_range_start;
+                    if (item?.discount) {
+                        if (item?.discount_type == 'PERCENTAGE') {
+                            totalBill -= (totalBill * item.discount) / 100;
+                        } else {
+                            totalBill -= item.discount;
+                        }
+                    }
+                    break;
+                default:
+                    break;
+            }
+        })
+        acceptanceServiceList?.forEach((item: any) => {
+            item?.services?.forEach((service: any) => {
+                depositInServices += Number(service?.deposit_amount) || 0;
+            })
+        })
+        return Number(totalBill) + Number(depositInServices);
+    }
+
+    const getReccAcceptanceBills = (validServices: any) => {
+        let acceptanceServiceList: any = [];
+        let totalBill = 0;
+        validServices?.map((item: any) => {
+            if (item.service_billing_on == 'ACCEPTANCE' && item.service_billing_type == 'RECURRING') {
+                acceptanceServiceList.push(item);
+            }
+        })
+        acceptanceServiceList?.map((item: any) => {
+            switch (item?.price_type) {
+                case 'FIXED':
+                    totalBill += item.price * item.quantity;
+                    if (item?.discount) {
+                        if (item?.discount_type == 'PERCENTAGE') {
+                            totalBill -= (totalBill * item.discount) / 100;
+                        } else {
+                            totalBill -= item.discount;
+                        }
+                    }
+                    break;
+                case 'MINIMUM_PRICE':
+                    totalBill += item.price;
+                    if (item?.discount) {
+                        if (item?.discount_type == 'PERCENTAGE') {
+                            totalBill -= (totalBill * item.discount) / 100;
+                        } else {
+                            totalBill -= item.discount;
+                        }
+                    }
+                    break;
+                case 'PRICE_RANGE':
+                    totalBill += item.price_range_start;
+                    if (item?.discount) {
+                        if (item?.discount_type == 'PERCENTAGE') {
+                            totalBill -= (totalBill * item.discount) / 100;
+                        } else {
+                            totalBill -= item.discount;
+                        }
+                    }
+                    break;
+                default:
+                    break;
+            }
+        })
+        return totalBill;
+    }
+
     useEffect(() => {
         if (!isLoaded) return;
         const params = new URLSearchParams(searchParams.toString());
@@ -1019,6 +1229,7 @@ export default function ClientPortalContent() {
         setPreviewMode(isPreview == "true");
         let storedToken = Cookies.get("__client_session");
         if (storedToken) {
+            setIsPageLoading(true);
             setActive({ session: storedToken })
                 .then(() => {
                     if (proposal_id) {
@@ -1150,16 +1361,41 @@ export default function ClientPortalContent() {
 
                                 <div></div>
                             </div>
-                            {isAgrementSigned() &&
+                            {isAgrementSigned() && !previewMode &&
                                 <div className="p-3 bg-[#E8FDF6] border-b border-[#08A674] flex items-center gap-2">
                                     <span>This proposal has been accepted!</span>
                                     <span onClick={() => handleViewEngagementPdf()} className="text-[#5A51E7] cursor-pointer hover:text-[#423CAA]">View engagement letter.</span>
+                                </div>
+                            }
+                            {previewMode &&
+                                <div 
+                                    className="p-3 flex items-center gap-2 border-b"
+                                    style={{
+                                        backgroundColor: lightenHex(proposalDetails?.proposal_theme_data?.theme_color || '#375dfb', 0.1),
+                                        borderBottomColor: proposalDetails?.proposal_theme_data?.theme_color || '#375dfb'
+                                    }}
+                                >
+                                    <span className="font-[450] text-[13px]">Proposal Preview</span>
+                                    <span className="text-[13px]">You are previewing what your client will see once this proposal has been sent.</span>
                                 </div>
                             }
                             <div
                                 style={applyBgStyle()}
                                 className="h-[92vh] relative"
                             >
+                                {previewMode && 
+                                    <div className="absolute right-[20px] top-[10px]">
+                                        <Button
+                                            variant="default"
+                                            size='sm'
+                                            className="bg-[#E4E7F5] hover:bg-[#CED2E0] flex items-center gap-2 text-black group"
+                                            onClick={() => handleRefreshPage()}
+                                        >
+                                            <RefreshCcw size={16} className="transform duration-500 ease-in-out group-hover:rotate-180" />
+                                            <span className="text-[13px]">Refresh to see changes</span>
+                                        </Button>
+                                    </div>
+                                }
                                 <div className="py-10 px-[10rem] flex gap-6">
                                     <div className={`${currentProposalStep === 'Packages' ? 'w-[100%]' : 'w-[70%]'}`}>
                                         {currentProposalStep === 'Packages' ? 
@@ -1209,6 +1445,7 @@ export default function ClientPortalContent() {
                                                         getIndivisualServicePriceValue={getIndivisualServicePriceValue}
                                                         handleSelectAddon={handleSelectAddon}
                                                         selectedAddon={selectedAddon}
+                                                        previewMode={previewMode}
                                                     />
                                                 }
                                                 {currentProposalStep === 'Pricing' &&
@@ -1226,6 +1463,9 @@ export default function ClientPortalContent() {
                                                         getDepositAmount={getDepositAmount}
                                                         getTotalDiscount={getTotalDiscount}
                                                         getOffedMinimumPrice={getOffedMinimumPrice}
+                                                        getOneOffAcceptanceBills={getOneOffAcceptanceBills}
+                                                        getDepositAcceptanceBills={getDepositAcceptanceBills}
+                                                        getReccAcceptanceBills={getReccAcceptanceBills}
                                                     />
                                                 }
                                                 {currentProposalStep === 'Review agreement' &&
@@ -1248,6 +1488,7 @@ export default function ClientPortalContent() {
                                                         proposalDetails={proposalDetails}
                                                         isAgrementSigned={isAgrementSigned}
                                                         isAgrementDeclined={isAgrementDeclined}
+                                                        previewMode={previewMode}
                                                     />
                                                 }
                                             </div>
@@ -1298,7 +1539,7 @@ export default function ClientPortalContent() {
                                                         onClick={() => handleNextStep()}
                                                     >
                                                         {(addonSaveLoading || packageSaveLoading) && <Loader2 className="animate-spin" />}
-                                                        {(currentProposalStep === 'Review agreement' && !isCurrentUserSigned()) ? 'Review Agreement' : 'Next'}
+                                                        {(currentProposalStep === 'Review agreement' && !isCurrentUserSigned() && !previewMode) ? 'Review Agreement' : 'Next'}
                                                         <ChevronRight size={14} />
                                                     </Button>
                                                 }
