@@ -1,5 +1,5 @@
 'use client'
-import { Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTrigger, Label, LabelInput, SearchableSelect, Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue, Separator, Spinner } from '@spmfrontend/ui-components'
+import { Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTrigger, Label, LabelInput, MultiSelect, SearchableSelect, Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue, Separator, Spinner } from '@spmfrontend/ui-components'
 import { ArrowLeft, Clock, Copy, Dot, Edit, MessageCircleQuestionMark, Minus, Plus, RefreshCcw } from 'lucide-react'
 import React, { useEffect, useRef } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
@@ -7,16 +7,18 @@ import Editor from '@/app/(main)/common/LexicalEditor'
 import { DialogTitle } from '@radix-ui/react-dialog'
 import { PriceWithCountryCodeInput } from '../common/PriceInputComponent'
 import { initialFormData } from './services/ServiceFormData'
+import { CurrencySelectInput } from '../common/PriceInputComponent/CurrencySelectInput'
+import { apiGet } from '@/app/helper/api'
 
 export default function AddService({
     loading,
     setLoading,
     formData,
+    errors,
     setFormData,
     preFilledLimits,
     setPreFilledLimits,
     hasServiceLimits,
-    editorValue,
     openDialog,
     setOpenDialog,
     openEditDialog,
@@ -24,11 +26,16 @@ export default function AddService({
     tagOptions,
     deliveryOptions,
     priceTypeOptions,
+    priceChargeTypeOptions,
     billingTypeOptions,
     taxRateOptions,
     updateForm,
+    updatedSelectedValues,
     updatePricing,
+    updatePricingRange,
+    validatePriceRange,
     handleOpenChange,
+    handleServiceLimitChange,
     handleSaveServiceLimit,
     getDeliveryValue,
     handleSave,
@@ -36,11 +43,11 @@ export default function AddService({
     loading: any;
     setLoading: any;
     formData: any;
+    errors: any;
     setFormData: any;
     preFilledLimits: any;
     setPreFilledLimits: any
     hasServiceLimits: any;
-    editorValue: any;
     openDialog: any;
     setOpenDialog: any;
     openEditDialog: any;
@@ -48,11 +55,16 @@ export default function AddService({
     tagOptions: any;
     deliveryOptions: any;
     priceTypeOptions: any;
+    priceChargeTypeOptions: any;
     billingTypeOptions: any;
     taxRateOptions: any;
     updateForm: any;
+    updatedSelectedValues: any;
     updatePricing: any;
+    updatePricingRange: any;
+    validatePriceRange: any;
     handleOpenChange: any;
+    handleServiceLimitChange: any;
     handleSaveServiceLimit: any
     handleSave: any;
     getDeliveryValue: any;
@@ -62,6 +74,55 @@ export default function AddService({
     const router = useRouter();
     const pathname = usePathname();
     const scrollRef = useRef<HTMLDivElement | null>(null);
+
+    const getServiceDetails = async () => {
+        setLoading(true);
+        await apiGet<any>(`/services?service_id=${id}`)
+            .then(res => {
+                if (res?.data?.data && res.data.success) {
+                    setLoading(false);
+                    const serviceData = res.data.data
+                    setFormData({
+                        id: id,
+                        serviceName: serviceData?.service_name,
+                        tags: serviceData?.tags,
+                        description: { json: serviceData?.description, html: serviceData?.description_html },
+                        serviceTerms: { json: serviceData?.service_terms_lexical, html: serviceData?.service_terms_html },
+
+                        priceType: serviceData?.price_type,
+                        priceChargeType: serviceData?.price_charge_type || 'PER_DAY',
+                        taxRate: serviceData?.tax_rate || '0',
+                        taxCustomRate: serviceData?.tax_custom_rate || '0',
+                        billingType: serviceData?.billing_type || 'RECURRING',
+
+                        serviceLimits: {
+                            revisionLimit: serviceData?.revision_limit || 0,
+                            deliveryTime: serviceData?.delivery_time || '',
+                            supportPeriod: serviceData?.support_period || '',
+                        },
+
+                        pricing: {
+                            currency: serviceData?.currency || 'USD',
+                            amount: serviceData?.price || '0',
+                        },
+
+                        pricingRange: {
+                            minAmount: serviceData?.price_range_start || 0,
+                            maxAmount: serviceData?.price_range_end || 0,
+                        }
+                    })
+                    setPreFilledLimits({
+                        revisionLimit: serviceData?.revision_limit || 0,
+                        deliveryTime: serviceData?.delivery_time || '',
+                        supportPeriod: serviceData?.support_period || '',
+                    })
+                }
+            })
+            .catch(err => {
+                setLoading(false);
+                console.log('err in proposal list', err)
+            })
+    }
 
     useEffect(() => {
         window.scrollTo(0, 0);
@@ -79,24 +140,7 @@ export default function AddService({
             return;
         }
 
-        setLoading(true);
-
-        setTimeout(() => {
-            setFormData({
-                ...initialFormData,
-                id,
-                serviceName: "Website Design",
-                tags: 'design',
-                pricing: { currency: "USD", amount: "2500" },
-                serviceLimits: {
-                    revisionLimit: 3,
-                    deliveryTime: "1_week",
-                    supportPeriod: "2_days",
-                },
-            });
-
-            setLoading(false);
-        }, 500);
+        getServiceDetails();
     }, [id]);
 
     const handleBack = () => {
@@ -114,7 +158,7 @@ export default function AddService({
                 </div>
             )}
 
-            <div className="flex flex-col " >
+            <div className="flex flex-col">
                 <div className="py-4 px-10 flex justify-between items-center w-full">
                     <div className="flex items-center gap-2">
                         <div onClick={() => handleBack()} className="rounded-full bg-[#F6F8FA] p-3 cursor-pointer hover:bg-[#e5e5e7]">
@@ -146,10 +190,10 @@ export default function AddService({
                         </Button>
                     </div>
                 </div>
-                <div className="px-8 py-3 ">
+                <div className="px-8 py-3">
                     <div className={`bg-[#F2F3F9] rounded-[22px] h-[85vh]`}>
                         <div ref={scrollRef} className='p-4 flex gap-5 items-start h-[83vh] overflow-y-auto'>
-                            <div className="flex flex-col gap-5">
+                            <div className="flex flex-col gap-5 w-[70%]">
                                 <div className="flex-1 flex-col gap-3 bg-white border border-[#E2E4E9] p-6 items-start w-full rounded-[12px]">
                                     <div className="flex flex-col justify-center items-start gap-2 border-b border-[#E2E4E9] pb-6">
                                         <Label className='text-[16px] font-semibold'>Service Details</Label>
@@ -162,30 +206,34 @@ export default function AddService({
                                             value={formData?.serviceName ?? ""}
                                             onChange={(e) => updateForm('serviceName', e.target.value)}
                                             inputLabel='Service Name'
-                                            labelClassName="text-[14px]"
+                                            inputClassName={`${errors?.serviceName && 'border-red-500'}`}
+                                            labelClassName="text-[13px]"
                                         />
+                                        {errors?.serviceName && <span className="text-[12px] text-red-500">{errors.serviceName}</span>}
                                     </div>
                                     <div className="mt-4 flex flex-col gap-1">
-                                        <Label className="text-[14px]">Tags</Label>
-                                        <SearchableSelect
-                                            options={tagOptions}
-                                            value={formData?.tags ?? ''}
-                                            onValueChange={(value) => updateForm('tags', value)}
-                                            placeholder="Select Tags"
-                                            selectClassName={`w-full`}
-                                            showAsDropdown={true}
+                                        <Label className="text-[13px]">Tags</Label>
+                                        <MultiSelect
+                                            selectList={tagOptions}
+                                            searchPlaceholder="Search..."
+                                            listPlaceholder="Select Tags"
+                                            emptyOptionsMessage="No tags found."
+                                            selectedValues={formData?.tags ?? []}
+                                            updatedSelectedValues={updatedSelectedValues}
                                         />
+                                        {errors?.tags && <span className="text-[12px] text-red-500">{errors.tags}</span>}
                                     </div>
                                     <div className="mt-4 flex flex-col">
-                                        <Label className="text-[14px]">Description</Label>
+                                        <Label className="text-[13px]">Description</Label>
                                         <div className="border border-[#E2E4E9] mt-2 rounded-[10px] h-full">
                                             <Editor
                                                 placeholder="Enter descriptions"
                                                 onChange={(value) => updateForm("description", value)}
-                                                initialValue={editorValue}
+                                                initialValue={formData?.description?.json}
                                                 showAttrButton={false}
                                             />
                                         </div>
+                                        {errors?.description && <span className="text-[12px] text-red-500">{errors.description}</span>}
                                     </div>
                                 </div>
                                 <div className="flex-1 flex-col gap-3 bg-white border border-[#E2E4E9] p-6 items-start w-full rounded-[12px]">
@@ -194,15 +242,16 @@ export default function AddService({
                                         <span className='text-[14px] text-[#525866]'>Define any specific terms or conditions that apply to this service, such as requirements, inclusions, exclusions, or client obligations</span>
                                     </div>
                                     <div className="mt-4 flex flex-col">
-                                        <Label className="text-[14px]">Description</Label>
+                                        <Label className="text-[13px]">Description</Label>
                                         <div className="border border-[#E2E4E9] mt-2 rounded-[10px] h-full">
                                             <Editor
                                                 placeholder="Enter descriptions"
                                                 onChange={(value) => updateForm("serviceTerms", value)}
-                                                initialValue={editorValue}
+                                                initialValue={formData?.serviceTerms?.json}
                                                 showAttrButton={false}
                                             />
                                         </div>
+                                        {errors?.serviceTerms && <span className="text-[12px] text-red-500">{errors.serviceTerms}</span>}
                                     </div>
                                     <Dialog open={openDialog} onOpenChange={handleOpenChange}>
                                         <DialogTrigger asChild>
@@ -229,27 +278,22 @@ export default function AddService({
                                                 <div className="flex items-center justify-between text-[#525866] border border-[#E2E4E9] rounded-[10px] px-3 h-11">
                                                     <Minus
                                                         className={`cursor-pointer ${preFilledLimits.revisionLimit === 0 ? "opacity-50 cursor-not-allowed" : ""}`}
-                                                        onClick={() => setPreFilledLimits((prev: any) => ({
-                                                            ...prev, revisionLimit: Math.max(0, prev.revisionLimit - 1),
-                                                        }))}
+                                                        onClick={() => handleServiceLimitChange("revisionLimit", preFilledLimits.revisionLimit - 1)}
                                                     />
                                                     <span>{preFilledLimits?.revisionLimit ?? 0}</span>
                                                     <Plus
                                                         className="cursor-pointer"
-                                                        onClick={() => setPreFilledLimits((prev: any) => ({
-                                                            ...prev, revisionLimit: prev.revisionLimit + 1
-                                                        }))}
+                                                        onClick={() => handleServiceLimitChange("revisionLimit", preFilledLimits.revisionLimit + 1)}
                                                     />
                                                 </div>
+                                                {errors?.revisionLimit && <span className="text-[12px] text-red-500">{errors.revisionLimit}</span>}
                                             </div>
 
                                             <div className='mt-4 space-y-2'>
                                                 <Label className='text-[14px] font-medium'>Delivery Time</Label>
                                                 <Select
                                                     value={preFilledLimits?.deliveryTime ?? ""}
-                                                    onValueChange={(value) => setPreFilledLimits((prev: any) => ({
-                                                        ...prev, deliveryTime: value,
-                                                    }))}>
+                                                    onValueChange={(value) => handleServiceLimitChange("deliveryTime", value)}>
                                                     <SelectTrigger className="w-full rounded-[10px] data-[state=open]:shadow-[0px_0px_0px_4px_#4D4DFF33] data-[state=open]:border-[#4D4DFF]">
                                                         <Clock className="mr-2" size={16} />
                                                         <div className='flex flex-1'>
@@ -264,15 +308,14 @@ export default function AddService({
                                                         </SelectGroup>
                                                     </SelectContent>
                                                 </Select>
+                                                {errors?.deliveryTime && <span className="text-[12px] text-red-500">{errors.deliveryTime}</span>}
                                             </div>
 
                                             <div className='mt-4 space-y-2'>
                                                 <Label className='text-[14px] font-medium'>Support Period</Label>
                                                 <Select
                                                     value={preFilledLimits?.supportPeriod ?? ""}
-                                                    onValueChange={(value) => setPreFilledLimits((prev: any) => ({
-                                                        ...prev, supportPeriod: value,
-                                                    }))}
+                                                    onValueChange={(value) => handleServiceLimitChange("supportPeriod", value)}
                                                 >
                                                     <SelectTrigger className="w-full rounded-[10px] data-[state=open]:shadow-[0px_0px_0px_4px_#4D4DFF33] data-[state=open]:border-[#4D4DFF]">
                                                         <Clock className="mr-2" size={16} />
@@ -288,6 +331,7 @@ export default function AddService({
                                                         </SelectGroup>
                                                     </SelectContent>
                                                 </Select>
+                                                {errors?.supportPeriod && <span className="text-[12px] text-red-500">{errors.supportPeriod}</span>}
                                             </div>
                                             <Separator className="my-2" />
                                             <DialogFooter>
@@ -324,13 +368,13 @@ export default function AddService({
 
                                             <div className='flex items-center gap-3'>
                                                 <div className='flex items-center gap-2'>
-                                                    <RefreshCcw size={20} />
-                                                    <Label className='text-[14px]'>{formData?.serviceLimits?.revisionLimit ?? 0} Revisions</Label>
+                                                    <RefreshCcw size={18} />
+                                                    <Label className='text-[13px]'>{formData?.serviceLimits?.revisionLimit ?? 0} Revisions</Label>
                                                 </div>
                                                 <Dot size={26} />
                                                 <div className='flex items-center gap-2'>
-                                                    <Clock size={20} />
-                                                    <Label className='text-[14px]'>{
+                                                    <Clock size={18} />
+                                                    <Label className='text-[13px]'>{
                                                         formData?.serviceLimits?.deliveryTime
                                                             ? getDeliveryValue(formData?.serviceLimits?.deliveryTime)
                                                             : "Not set"
@@ -338,8 +382,8 @@ export default function AddService({
                                                 </div>
                                                 <Dot size={26} />
                                                 <div className='flex items-center gap-2'>
-                                                    <Clock size={20} />
-                                                    <Label className='text-[14px]'>{formData?.serviceLimits?.supportPeriod ? getDeliveryValue(formData?.serviceLimits?.supportPeriod) : "Not Set"}</Label>
+                                                    <Clock size={18} />
+                                                    <Label className='text-[13px]'>{formData?.serviceLimits?.supportPeriod ? getDeliveryValue(formData?.serviceLimits?.supportPeriod) : "Not Set"}</Label>
                                                 </div>
                                             </div>
                                         </div>
@@ -348,14 +392,14 @@ export default function AddService({
 
                                 </div>
                             </div>
-                            <div className="flex justify-center items-center">
+                            <div className="flex justify-center items-center w-[30%]">
                                 <div className="flex-1 flex-col gap-3 bg-white border border-[#E2E4E9] p-6 items-start w-full rounded-[12px]">
                                     <div className="flex flex-col justify-center items-start gap-2 border-b border-[#E2E4E9] pb-6">
                                         <Label className='text-[16px] font-semibold'>Pricing</Label>
                                         <span className='text-[14px] text-[#525866]'>Set the billing method and pricing structure for this service.</span>
                                     </div>
                                     <div className="mt-4 flex flex-col gap-1">
-                                        <Label className="text-[14px]">Price Type</Label>
+                                        <Label className="text-[13px]">Price Type</Label>
                                         <SearchableSelect
                                             options={priceTypeOptions}
                                             value={formData?.priceType ?? ''}
@@ -365,23 +409,81 @@ export default function AddService({
                                             showAsDropdown={true}
                                         />
                                     </div>
+                                    {formData?.priceType !== 'PRICE_RANGE' ? 
+                                        formData?.priceType !== 'INCLUDED' && <div className="mt-4 flex flex-col gap-1">
+                                            <Label className="text-[13px]">Price Amount</Label>
+                                            <PriceWithCountryCodeInput
+                                                id="price"
+                                                label="Price"
+                                                currency={formData?.pricing?.currency ?? ''}
+                                                onCurrencyChange={(value) =>
+                                                    updatePricing('currency', value ?? '')
+                                                }
+                                                price={formData?.pricing?.amount ?? ''}
+                                                onPriceChange={(value) =>
+                                                    updatePricing('amount', value)
+                                                }
+                                            />
+                                            {errors?.amount && <span className="text-[#FF3D3D] text-[12px]">{errors.amount}</span>}
+                                        </div>
+                                    :
+                                    <>
+                                        <div className="mt-4 flex flex-col gap-1">
+                                            <Label className="text-[13px]">Price Range</Label>
+                                            <div className='flex items-center'>
+                                                <div className='flex items-center gap-2 w-full border border-[#E2E4E9] rounded-l-[12px] overflow-hidden h-[40px]'>
+                                                    <div className='relative'>
+                                                        <span className='text-[13px] absolute top-2 left-1'>$</span>
+                                                        <input
+                                                            id="price"
+                                                            type='number'
+                                                            value={formData?.pricingRange?.minAmount ?? ''}
+                                                            onChange={(e) =>
+                                                                updatePricingRange('minAmount', e?.target?.value)
+                                                            }
+                                                            className='w-full border-0 p-2 focus:outline-none ps-4'
+                                                            onBlur={validatePriceRange}
+                                                        />
+                                                    </div>
+                                                    <span>-</span>
+                                                    <div className='relative'>
+                                                        <span className='text-[13px] absolute top-2 left-1'>$</span>
+                                                        <input
+                                                            id="price"
+                                                            type='number'
+                                                            value={formData?.pricingRange?.maxAmount ?? ''}
+                                                            onChange={(e) =>
+                                                                updatePricingRange('maxAmount', e?.target?.value)
+                                                            }
+                                                            className='w-full border-0 p-2 focus:outline-none ps-4'
+                                                            onBlur={validatePriceRange}
+                                                        />
+                                                    </div>
+                                                </div>
+                                                <CurrencySelectInput
+                                                    value={formData?.pricing?.currency ?? ''}
+                                                    onChange={(value) => updatePricing('currency', value ?? '')}
+                                                />
+                                            </div>
+                                            {(errors?.minAmount || errors?.maxAmount) && <span className="text-[#FF3D3D] text-[12px]">{errors.minAmount || errors.maxAmount}</span>}
+                                        </div>
+                                    </>
+                                    }
+                                    {formData?.priceType === 'UNIT_PRICE' && (
+                                        <div className="mt-4 flex flex-col gap-1">
+                                            <Label className="text-[13px]">Price Charge</Label>
+                                            <SearchableSelect
+                                                options={priceChargeTypeOptions}
+                                                value={formData?.priceChargeType ?? ''}
+                                                onValueChange={(value) => updateForm('priceChargeType', value)}
+                                                placeholder="Select Price Charge"
+                                                selectClassName={`w-full`}
+                                                showAsDropdown={true}
+                                            />
+                                        </div>
+                                    )}
                                     <div className="mt-4 flex flex-col gap-1">
-                                        <Label className="text-[14px]">Price Amount</Label>
-                                        <PriceWithCountryCodeInput
-                                            id="price"
-                                            label="Price"
-                                            currency={formData?.pricing?.currency ?? ''}
-                                            onCurrencyChange={(value) =>
-                                                updatePricing('currency', value ?? '')
-                                            }
-                                            price={formData?.pricing?.amount ?? ''}
-                                            onPriceChange={(value) =>
-                                                updatePricing('amount', value)
-                                            }
-                                        />
-                                    </div>
-                                    <div className="mt-4 flex flex-col gap-1">
-                                        <Label className="text-[14px]">Tax rate</Label>
+                                        <Label className="text-[13px]">Tax rate</Label>
                                         <SearchableSelect
                                             options={taxRateOptions}
                                             value={formData?.taxRate ?? ''}
@@ -391,8 +493,19 @@ export default function AddService({
                                             showAsDropdown={true}
                                         />
                                     </div>
+                                    {formData?.taxRate && formData?.taxRate == 'custom' && (
+                                        <div className="mt-4 flex flex-col gap-1">
+                                            <LabelInput
+                                                type='number'
+                                                inputLabel="Custom Tax Rate"
+                                                value={formData?.taxCustomRate ?? ''}
+                                                onChange={(e) => updateForm('taxCustomRate', e.target.value)}
+                                            />
+                                            {errors?.taxCustomRate && <span className="text-[#FF3D3D] text-[12px]">{errors.taxCustomRate}</span>}
+                                        </div>
+                                    )}
                                     <div className="mt-4 flex flex-col gap-1">
-                                        <Label className="text-[14px]">Billing Type</Label>
+                                        <Label className="text-[13px]">Billing Type</Label>
                                         <SearchableSelect
                                             options={billingTypeOptions}
                                             value={formData?.billingType ?? ''}

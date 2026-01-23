@@ -5,6 +5,7 @@ import { DataTablePagination } from "./DataTablePagination";
 
 interface DataTableProps<T> {
   columns: string[];
+  showCheckBox?: boolean;
   data: T[];
   renderRow: (item: T) => React.ReactNode;
   pagination: { page: number; limit: number; totalPage: number };
@@ -13,6 +14,7 @@ interface DataTableProps<T> {
 
 export function ListTable<T>({
   columns,
+  showCheckBox = true,
   data,
   renderRow,
   pagination,
@@ -24,9 +26,9 @@ export function ListTable<T>({
         <thead className="bg-[#FAFAFA] border-b border-b-[#E5E5E5] text-[#525866]">
           <tr>
             {/* Checkbox */}
-            <th className="px-4 py-3">
+            {showCheckBox && <th className="px-4 py-3">
               <Checkbox />
-            </th>
+            </th>}
 
             {columns.map(col => (
               <th key={col} className="px-4 py-3 text-left font-[400] text-[12px] text-[#737373]">

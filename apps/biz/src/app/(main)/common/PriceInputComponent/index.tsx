@@ -7,6 +7,7 @@ export type Props = {
     id: string;
     label?: string;
     currency: string;
+    showCode?: boolean;
     onCurrencyChange: (value: string) => void;
     price: string;
     onPriceChange: (value: string) => void;
@@ -16,6 +17,7 @@ export const PriceWithCountryCodeInput: FC<Props> = ({
     id,
     label = 'Price Amount',
     currency,
+    showCode = true,
     onCurrencyChange,
     price,
     onPriceChange,
@@ -23,20 +25,16 @@ export const PriceWithCountryCodeInput: FC<Props> = ({
 
     return (
         <Field className="flex flex-col gap-1">
-            <label className="cursor-pointer text-[14px] font-medium" htmlFor={id}>
-                {/* {label} */}
-            </label>
-
             <div className="flex w-full">
                 <PriceInput
                     id={id}
                     value={price}
                     onChange={onPriceChange}
                 />
-                <CurrencySelectInput
+                {showCode && <CurrencySelectInput
                     value={currency}
                     onChange={onCurrencyChange}
-                />
+                />}
             </div>
         </Field>
     );

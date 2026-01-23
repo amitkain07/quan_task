@@ -40,8 +40,8 @@ export const CurrencySelectInput: FC<Props> = ({
     return (
         <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
-                <button className="flex items-center gap-2 border border-[#E2E4E9] px-3 h-[40px] rounded-r-md">
-                    <span>{value || 'Select'}</span>
+                <button className="flex items-center gap-2 border border-[#E2E4E9] px-3 h-[40px] rounded-r-[10px]">
+                    <span className='text-[13px]'>{value || 'Select'}</span>
                     <ChevronDown size={16} />
                 </button>
             </PopoverTrigger>

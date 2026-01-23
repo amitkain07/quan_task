@@ -1,5 +1,5 @@
 import { Button, Checkbox, ListTable } from '@spmfrontend/ui-components';
-import { Copy, Eye } from 'lucide-react';
+import { Eye } from 'lucide-react';
 import React from 'react'
 import StatusBadge from '../../list/StatusBadge';
 

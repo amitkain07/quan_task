@@ -1,15 +1,15 @@
 export const initialFormData = {
     id: '',
     serviceName: '',
-    tags: '',
-    description: '',
-    serviceTerms: '',
+    tags: [],
+    description: {json: '', html: ''},
+    serviceTerms: {json: '', html: ''},
 
     priceType: 'FIXED',
-    priceAmount: 0,
+    priceChargeType: 'PER_DAY',
     taxRate: '0',
+    taxCustomRate: '0',
     billingType: 'RECURRING',
-    frequency: 'MONTHLY',
 
     serviceLimits: {
         revisionLimit: 0,
@@ -20,5 +20,10 @@ export const initialFormData = {
     pricing: {
         currency: 'USD',
         amount: '',
+    },
+
+    pricingRange: {
+        minAmount: '',
+        maxAmount: '',
     }
 };
