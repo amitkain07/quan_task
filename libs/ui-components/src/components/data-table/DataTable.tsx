@@ -1,5 +1,6 @@
 "use client";
 
+import { Minus } from "lucide-react";
 import { Checkbox } from "../ui/checkbox";
 import { DataTablePagination } from "./DataTablePagination";
 
@@ -10,6 +11,10 @@ interface DataTableProps<T> {
   renderRow: (item: T) => React.ReactNode;
   pagination: { page: number; limit: number; totalPage: number };
   onPageChange: (page: number) => void;
+  loading?: boolean;
+  handleSelectAll?: any;
+  allRowSelected?: boolean;
+  selectedProposals?: any[];
 }
 
 export function ListTable<T>({
@@ -19,6 +24,10 @@ export function ListTable<T>({
   renderRow,
   pagination,
   onPageChange,
+  loading = false,
+  handleSelectAll,
+  allRowSelected = false,
+  selectedProposals = [],
 }: DataTableProps<T>) {
   return (
     <div className="bg-white rounded-xl border border-[#E5E5E5] overflow-hidden">
@@ -27,7 +36,15 @@ export function ListTable<T>({
           <tr>
             {/* Checkbox */}
             {showCheckBox && <th className="px-4 py-3">
-              <Checkbox />
+              {allRowSelected ? 
+                <Checkbox checked={allRowSelected} onCheckedChange={handleSelectAll} />
+              :
+                selectedProposals.length > 0 ? 
+                <div onClick={() => handleSelectAll(true)} className="bg-[#4D4DFF] flex items-center justify-center rounded-[4px] cursor-pointer w-[15px]">
+                  <Minus className="text-white" size={14} />
+                </div>
+                : <Checkbox checked={allRowSelected} onCheckedChange={handleSelectAll} />
+              }
             </th>}
 
             {columns.map(col => (
@@ -40,20 +57,18 @@ export function ListTable<T>({
             <th className="px-4 py-3"></th>
           </tr>
         </thead>
-
         <tbody>
-          {data.length === 0 ? (
+          {loading ? (
             <tr>
-              <td
-                colSpan={columns.length + 2}
-                className="text-center py-10 text-[#8A8F98]"
-              >
-                No records found
+              <td colSpan={columns.length + 2} className="text-center py-10 text-[#8A8F98]">
+                Loading...
               </td>
             </tr>
-          ) : (
-            data.map(renderRow)
-          )}
+          )
+            :
+            data?.length > 0 && (
+              data.map(renderRow)
+            )}
         </tbody>
       </table>
       <DataTablePagination
