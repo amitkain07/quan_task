@@ -1,13 +1,17 @@
 "use client";
 
-import { Button, Dialog, DialogContent, DialogFooter, DialogTitle, DialogTrigger, ExportIcon, useToast } from "@spmfrontend/ui-components";
-import { Plus, Trash2 } from "lucide-react";
+import { Badge, Button, Dialog, DialogContent, DialogFooter, DialogTitle, DialogTrigger, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, ExportIcon, Input, Label, MultiSelect, RangeCalender, SearchableSelect, useToast } from "@spmfrontend/ui-components";
+import { ChevronDown, FunnelX, ListFilter, Loader2, Plus, Repeat, Search, Trash2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import ProposalTabs from "./ProposalTabs";
 import ProposalTable from "./ProposalTable";
-import { apiDelete, apiGet } from "@/app/helper/api";
+import { apiDelete, apiGet, apiPost } from "@/app/helper/api";
 import Cookies from 'js-cookie';
+import { useDataStore } from "@/app/store/data.store";
+import { faker } from "@faker-js/faker";
+import { format } from "date-fns";
+import { capitalizeFirstLetter, formatUSD } from "@/lib/utils";
 
 export type proposalStatuses = "All" | "DRAFT" | "AWAITING_ACCEPTANCE" | "ACCEPTED" | "LOST" | "WON" | "WORK_STARTED" | "ENDING_SOON" | "EXPIRED";
 
@@ -23,25 +27,170 @@ const defaultStatusCounts = {
     EXPIRED: 0
 };
 
+const amountRangeOptions = [
+    { label: '$0-$500', value: '0-500' },
+    { label: '$500-$1000', value: '500-1000' },
+    { label: '$1000-$2000', value: '1000-2000' },
+    { label: '$2000-$5000', value: '2000-5000' },
+    { label: '$5000-$10000', value: '5000-10000' },
+    { label: '>$10000', value: '>10000' }
+]
+
+const PROPOSAL_EXPORT_HEADERS = [
+    { label: "Client", key: "client_id" },
+    { label: "Proposal Name", key: "proposal_name" },
+    { label: "Status", key: "status" },
+    { label: "Date Created", key: "created_at" },
+    { label: "Contract Start", key: "contract_start_date" },
+    { label: "Amount", key: "amount" },
+]
+
 export default function ProposalListPage() {
     const router = useRouter();
     const toast = useToast();
+    const customfetch = useDataStore((s: any) => s.fetch);
+    const cache = useDataStore((s: any) => s.cache);
+    const orgClientList = cache["clientList"];
     const [status, setStatus] = useState<proposalStatuses>("All");
     const [proposalList, setProposalList] = useState<any>({ data: null, loading: false, error: null });
     const [statusCounts, setStatusCounts] = useState<any>(defaultStatusCounts);
     const [pagination, setPagination] = useState<{ page: number; limit: number, totalPage: number }>({ page: 1, limit: 10, totalPage: 1 });
     const [openDeleteDialog, setOpenDeleteDialog] = useState(false);
     const [currentProposal, setCurrentProposal] = useState<any>(null);
+    const [showFilters, setShowFilters] = useState<boolean>(false);
+    const [filterApplied, setFilterApplied] = useState<boolean>(false);
+    const [filterData, setFilterData] = useState<any>({
+        client_id: [],
+        created_from: "",
+        created_to: "",
+        contract_start_from: "",
+        contract_start_to: "",
+        amount: "",
+    })
+    const [calendarOpen, setCalendarOpen] = useState<any>({
+        created: false,
+        contract: false
+    });
+    const [createdRange, setCreatedRange] = useState<any>({
+        from: '',
+        to: '',
+        month: '',
+    });
+    const [contStartRange, setContStartRange] = useState<any>({
+        from: '',
+        to: '',
+        month: '',
+    })
+    const [clientListOptions, setClientListOptions] = useState<any>([]);
+    const [allRowSelected, setAllRowSelected] = useState(false);
+    const [selectedProposals, setSelectedProposals] = useState<any>([]);
+    const [showRenewModal, setShowRenewModal] = useState(false);
+    const [renewLoading, setRenewLoading] = useState(false);
+    const [showBulkDeleteDialog, setShowBulkDeleteDialog] = useState(false);
+    const [exportLoading, setExportLoading] = useState(false);
+
+    const now = new Date();
+    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+
+    const from = faker.date.between({
+        from: startOfMonth,
+        to: new Date(now.getFullYear(), now.getMonth(), 15),
+    });
+    const to = faker.date.between({
+        from: new Date(now.getFullYear(), now.getMonth(), 16),
+        to: endOfMonth,
+    });
 
     const addNewProposal = () => {
         router.push("/proposal/create");
     }
 
-    const fetchProposals = async () => {
+    const convertToCSV = (data: any[]) => {
+        if (!data.length) return "";
+
+        const headerRow = PROPOSAL_EXPORT_HEADERS
+            .map(h => `"${h.label}"`)
+            .join(",");
+        const rows = data.map(item =>
+            PROPOSAL_EXPORT_HEADERS.map(h => {
+                let value = item[h.key];
+
+                if (h.key === "client_id") {
+                    value = item?.client?.client_name || "";
+                }
+
+                if (h.key === 'status') {
+                    value = capitalizeFirstLetter(item[h.key]?.toLowerCase());
+                }
+
+                if (h.key === 'created_at' || h.key === 'contract_start_date') {
+                    value = item[h.key] ? format(new Date(item[h.key]), "dd MMM yyyy") : "";
+                }
+
+                if (h.key === 'amount') {
+                    value = item?.service_total_amount ? formatUSD(item?.service_total_amount) : "";
+                }
+
+                if (typeof value === "boolean") {
+                    value = value ? "Yes" : "No";
+                }
+
+                if (value === null || value === undefined) {
+                    value = "";
+                }
+
+                return `"${String(value).replace(/"/g, '""')}"`;
+            }).join(",")
+        );
+        return [headerRow, ...rows].join("\n");
+    };
+
+    const downloadCSV = (csv: string, fileName: string) => {
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+
+        const link = document.createElement("a");
+        link.href = url;
+        link.setAttribute("download", fileName);
+        document.body.appendChild(link);
+        link.click();
+
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+    };
+
+    const exportProposals = async () => {
+        setExportLoading(true);
+        await apiGet<any>(`/proposal/list?is_export=${true}&status=${status}`)
+            .then(res => {
+                const data = res?.data?.data || res?.data || [];
+                if (!data.length) {
+                    toast.push({ message: "No data to export", type: "error" });
+                    return;
+                }
+                const csv = convertToCSV(data);
+                downloadCSV(csv, `${status}_proposal_list_${format(new Date(), "yyyy-MM-dd_HH-mm")}.csv`);
+                setExportLoading(false);
+            }).catch(err => {
+                console.log('err in proposal list', err)
+                toast.push({ message: err?.message?.[0] || "Failed to export proposals", type: "error" });
+                setExportLoading(false);
+            });
+    }
+
+    const fetchProposals = async (applyFilter: boolean = false) => {
         setProposalList({ data: null, loading: true , error: null });
-        await apiGet<any>(`/proposal/list?page=${pagination.page}&limit=${pagination.limit}&status=${status}`)
+        let apiUrl = `/proposal/list?page=${pagination.page}&limit=${pagination.limit}&status=${status}`;
+        if (applyFilter) {
+            apiUrl = `${apiUrl}&client_id=${filterData?.client_id?.join(',')}&created_from=${filterData.created_from}&created_to=${filterData.created_to}&contract_start_from=${filterData.contract_start_from}&contract_start_to=${filterData.contract_start_to}&amount=${filterData.amount}`
+        }
+        await apiGet<any>(apiUrl)
         .then(res => {
             if(res?.data?.data && res.data.success) {
+                if (applyFilter) {
+                    setFilterApplied(true);
+                }
                 setProposalList({ data: res.data.data, loading: false, error: null });
                 setStatusCounts(res.data.statusCounts);
                 setPagination({ page: res.data.pagination.currentPage || 1, limit: res.data.pagination.limit || 10, totalPage: res.data.pagination.totalPages || 1 });
@@ -61,7 +210,7 @@ export default function ProposalListPage() {
     }
 
     useEffect(() => {
-        fetchProposals();
+        fetchProposals(isFilterApplied());
     }, [status]);
 
     const handlePageChange = (data: any) => {
@@ -85,6 +234,26 @@ export default function ProposalListPage() {
         } catch (error) {
             toast.push({ message: "Failed to fetch proposal", type: "error" });
         }
+    }
+
+    const handleCopyProposal = (proposalId: string) => {
+        router.push(`/proposal/create?copy_proposal_id=${proposalId}&create_type=copy`);
+    }
+
+    const handleMarkLostProposal = async (proposalId: string) => {
+        await apiPost<any>(`/proposal/update/status`, { proposal_ids: [proposalId], status: 'LOST' })
+        .then(res => {
+            if(res?.data?.success) {
+                toast.push({ message: "Proposal marked as lost successfully", type: "success" });
+                fetchProposals();
+            } else {
+                toast.push({ message: "Failed to mark proposal as lost", type: "error" });
+            }
+        })
+        .catch(err => {
+            console.log('err in proposal list', err)
+            toast.push({ message: "Failed to mark proposal as lost", type: "error" });
+        })
     }
 
     const handleDeleteModalOpen = (proposalId: string) => {
@@ -121,10 +290,249 @@ export default function ProposalListPage() {
         }
     }
 
+    const handleBulkDeleteProposal = async () => {
+        await apiPost<any>(`/proposal/bulk/delete`, { proposal_ids: selectedProposals })
+        .then(res => {
+            if(res?.data?.success) {
+                toast.push({ message: `${selectedProposals.length} proposals have been deleted.`, type: "success" });
+                fetchProposals(isFilterApplied());
+                handleClearSelection();
+                setShowBulkDeleteDialog(false);
+            } else {
+                toast.push({ message: "Failed to delete proposals", type: "error" });
+            }
+        })
+        .catch(err => {
+            console.log('err in proposal list', err)
+            toast.push({ message: "Failed to delete proposals", type: "error" });
+        })
+    }
+
     const handlePreviewProposal = (proposalData: any) => {
         let token = Cookies.get('__session') || Cookies.get('__org_session') || Cookies.get('clerk_session');
         window.open(`${process.env.NEXT_PUBLIC_CLIENT_PORTAL_URL}/client-portal?client_id=${proposalData?.client?.id}&proposal_id=${proposalData?.id}&token=${token}&is_preview=true`, '_blank');
     }
+
+    const handleSelectAll = (checked: boolean) => {
+        setAllRowSelected(checked);
+        setSelectedProposals(checked ? proposalList.data.map((proposal: any) => proposal.id) : []);
+    }
+
+    const handleSelectRow = (checked: boolean, proposalId: string) => {
+        if (checked) {
+            setSelectedProposals([...selectedProposals, proposalId]);
+        } else {
+            setAllRowSelected(false);
+            setSelectedProposals(selectedProposals.filter((item: any) => item !== proposalId));
+        }
+    }
+
+    const getOrgClientList = async () => {
+        customfetch("clientList", () => apiGet<any>("/clients/list").then((r) => r.data));
+    }
+
+    const updateFilterData = (key: string, value: any) => {
+        setFilterData({ ...filterData, [key]: value });
+    }
+
+    const handleDateChange = (date: any, key: string, type: string) => {
+        if (key == 'month') {
+            if (type === 'created') {
+                setCreatedRange((prev: any) => ({
+                    ...prev,
+                    month: date
+                }))
+            } else if (type === 'contract') {
+                setContStartRange((prev: any) => ({
+                    ...prev,
+                    month: date
+                }))
+            }
+        } else {
+            if (type === 'created') {
+                setCreatedRange((prev: any) => ({
+                    ...prev,
+                    from: date?.from,
+                    to: date?.to
+                }));
+            } else if (type === 'contract') {
+                setContStartRange((prev: any) => ({
+                    ...prev,
+                    from: date?.from,
+                    to: date?.to
+                }));
+            }
+        }
+    }
+
+    const applyDateRange = (key: string) => {
+        if (key === 'created') {
+            setFilterData((prev: any) => ({
+                ...prev,
+                created_from: createdRange.from,
+                created_to: createdRange.to
+            }))
+            setCalendarOpen((prev: any) => ({
+                ...prev,
+                created: false
+            }))
+        } else if (key === 'contract') {
+            setFilterData((prev: any) => ({
+                ...prev,
+                contract_start_from: contStartRange.from,
+                contract_to: contStartRange.to
+            }))
+            setCalendarOpen((prev: any) => ({
+                ...prev,
+                contract: false
+            }))
+        }
+    }
+
+    const handleResetFilter = () => {
+        setFilterData({
+            client_id: [],
+            created_from: "",
+            created_to: "",
+            contract_start_from: "",
+            contract_start_to: "",
+            amount: "",
+        })
+        setShowFilters(false);
+        fetchProposals();
+        setFilterApplied(false);
+    }
+
+    const handleApplyFilter = () => {
+        fetchProposals(true);
+        setShowFilters(false);
+    }
+
+    const handleCalenderOpen = (key: string) => {
+        setCalendarOpen((prev: any) => ({
+            ...prev,
+            [key]: true
+        }))
+    }
+
+    const cancelDateRange = (key: string) => {
+        if (key === 'created') {   
+            setCreatedRange({ from: from, to: to });
+            setCalendarOpen((prev: any) => ({
+                ...prev,
+                created: false
+            }))
+        } else if (key === 'contract') {
+            setContStartRange({ from: from, to: to });
+            setCalendarOpen((prev: any) => ({
+                ...prev,
+                contract: false
+            }))
+        }
+    }
+
+    const isFilterApplied = () => {
+        return filterApplied && (filterData.client_id?.length ||
+        filterData?.created_from !== '' ||
+        filterData?.created_to !== '' ||
+        filterData?.contract_start_from !== '' ||
+        filterData?.contract_start_to !== '' ||
+        filterData?.amount !== '')
+    }
+
+    const getAppliedFilterCount = () => {
+        let count = 0;
+        if (filterData?.client_id?.length) count++;
+        if (filterData?.created_from !== '') count++;
+        if (filterData?.contract_start_from !== '') count++;
+        if (filterData?.amount !== '') count++;
+        return count;
+    }
+
+    const handleClearSelection = () => {
+        setSelectedProposals([]);
+        setAllRowSelected(false);
+    }
+
+    const handleRenewModal = () => {
+        setShowRenewModal(true);
+    }
+
+    const handleRenewProposal = async () => {
+        setRenewLoading(true);
+        await apiPost<any>(`/proposal/update/status`, { proposal_ids: selectedProposals, status: 'DRAFT' })
+        .then(res => {
+            if(res?.data?.success) {
+                toast.push({ message: `${selectedProposals.length} proposals have been updated and saved as drafts.`, type: "success" });
+                fetchProposals(isFilterApplied());
+                handleClearSelection();
+                setRenewLoading(false);
+                setShowRenewModal(false);
+            } else {
+                toast.push({ message: "Failed to renew proposal(s)", type: "error" });
+                setRenewLoading(false);
+            }
+        })
+        .catch(err => {
+            console.log('err in proposal list', err)
+            toast.push({ message: "Failed to renew proposal(s)", type: "error" });
+            setRenewLoading(false);
+        })
+    }
+
+    const markasExpired = async () => {
+        setProposalList({ ...proposalList, loading: true });
+        await apiPost<any>(`/proposal/update/status`, { proposal_ids: selectedProposals, status: 'EXPIRED' })
+        .then(res => {
+            if(res?.data?.success) {
+                toast.push({ message: `${selectedProposals.length} proposals have been marked as expired`, type: "success" });
+                fetchProposals(isFilterApplied());
+                handleClearSelection();
+            } else {
+                toast.push({ message: "Failed to mark selected proposals as expired", type: "error" });
+            }
+        })
+        .catch(err => {
+            console.log('err in proposal list', err)
+            toast.push({ message: "Failed to mark selected proposals as expired", type: "error" });
+        })
+    }
+
+    const movetoDraft = async () => {
+        setProposalList({ ...proposalList, loading: true });
+        await apiPost<any>(`/proposal/update/status`, { proposal_ids: selectedProposals, status: 'DRAFT' })
+        .then(res => {
+            if(res?.data?.success) {
+                toast.push({ message: `${selectedProposals.length} proposals have been moved to draft`, type: "success" });
+                fetchProposals(isFilterApplied());
+                handleClearSelection();
+            } else {
+                toast.push({ message: "Failed to move selected proposals to draft", type: "error" });
+            }
+        })
+        .catch(err => {
+            console.log('err in proposal list', err)
+            toast.push({ message: "Failed to move selected proposals to draft", type: "error" });
+        })
+    }
+
+    const bulkDelete = () => {
+        setShowBulkDeleteDialog(true);
+    }
+
+    useEffect(() => {
+        getOrgClientList();
+    }, []);
+
+    useEffect(() => {
+        if (orgClientList?.data?.data?.length > 0) {
+            let clientList: any = [];
+            orgClientList?.data?.data?.forEach((client: any) => {
+                clientList.push({ label: client.client_name, value: client.id });
+            })
+            setClientListOptions(clientList);
+        }
+    }, [orgClientList])
 
     return (
         <>
@@ -150,6 +558,51 @@ export default function ProposalListPage() {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+            <Dialog open={showBulkDeleteDialog}>
+                <DialogContent isClosable={false} className="p-0 min-w-[25rem]">
+                    <DialogTitle></DialogTitle>
+                    <div className="flex flex-col items-center gap-2 px-6 pt-6">
+                        <div className="flex justify-center items-center w-10 h-10 rounded-lg bg-[#FDEDF0]">
+                            <Trash2 size={20} className="text-red-600" />
+                        </div>
+                        <h3 className="text-base font-[600] text-center">Remove Proposals?</h3>
+                    </div>
+                    <div className="flex flex-col items-center px-6 max-w-[25rem]">
+                        <span className="text-[12px] text-[#525866] ">{`Are you sure you want to remove these ${selectedProposals?.length} proposals?`}</span>
+                    </div>
+                    <DialogFooter className="border-t border-t-[#E2E4E9] py-4 px-6 justify-center">
+                        <DialogTrigger asChild>
+                            <Button variant="secondaryoutline" className="w-full" onClick={() => setShowBulkDeleteDialog(false)}>Cancel</Button>
+                        </DialogTrigger>
+                        <DialogTrigger asChild>
+                            <Button variant="danger" className="w-full" onClick={() => handleBulkDeleteProposal()}>Remove</Button>
+                        </DialogTrigger>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+            <Dialog open={showRenewModal} onOpenChange={setShowRenewModal}>
+                <DialogContent className="p-0 min-w-[25rem]">
+                    <DialogTitle></DialogTitle>
+                    <div className="flex flex-col items-center gap-2 px-6 pt-6">
+                        <h3 className="text-base font-[600] text-center">Renew proposals</h3>
+                    </div>
+                    <div className="flex flex-col gap-4 items-center text-center px-6 max-w-[25rem]">
+                        <span className="text-[12px] text-[#525866]">{`${selectedProposals.length} proposals were selected. Only proposals with statuses of Won, Accepted, and Expired will be extended.`}</span>
+                        <span className="text-[12px] text-[#525866]">Proposals that do not meet the requirements will be automatically skipped.</span>
+                    </div>
+                    <DialogFooter className="border-t border-t-[#E2E4E9] py-4 px-6 justify-center">
+                        <DialogTrigger asChild>
+                            <Button disabled={renewLoading} variant="secondaryoutline" className="w-full" onClick={() => setShowRenewModal(false)}>Cancel</Button>
+                        </DialogTrigger>
+                        <DialogTrigger asChild>
+                            <Button disabled={renewLoading} variant='primary' className="w-full" onClick={() => handleRenewProposal()}>
+                                {renewLoading && <Loader2 className="mr-1 animate-spin" size="sm" />}
+                                Renew proposals
+                            </Button>
+                        </DialogTrigger>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
             <div className="px-8 py-6">
                 <div className="flex justify-between items-center">
                     <div className="flex flex-col">
@@ -157,11 +610,11 @@ export default function ProposalListPage() {
                         <span className="text-[#525866] text-[12px]">Create, send, and track client proposals with ease </span>
                     </div>
                     <div className="flex items-center gap-2">
-                        <Button variant="outline" className="group border-[#E2E4E9] text-[#525866] hover:shadow-[0px_1px_2px_0px_#5258660F] hover:border-[#375DFB] hover:text-[#375DFB]">
-                            <ExportIcon className="fill-[#525866] group-hover:fill-[#375DFB]" />
+                        <Button disabled={exportLoading} onClick={() => exportProposals()} variant="outline" className="group border-[#E2E4E9] text-[#525866] hover:shadow-[0px_1px_2px_0px_#5258660F] hover:border-[#375DFB] hover:text-[#375DFB]">
+                            {exportLoading ? <Loader2 className="mr-1 animate-spin" size="sm" /> : <ExportIcon className="fill-[#525866] group-hover:fill-[#375DFB]" />}
                             Export
                         </Button>
-                        <Button onClick={() => addNewProposal()} variant="primary" className="bg-[#375DFB] hover:shadow-[0px_1px_2px_0px_#375DFB14] hover:bg-[#2d4ed7]">
+                        <Button disabled={exportLoading} onClick={() => addNewProposal()} variant="primary" className="bg-[#375DFB] hover:shadow-[0px_1px_2px_0px_#375DFB14] hover:bg-[#2d4ed7]">
                             <Plus size={16} strokeWidth={2} color="white" />
                             Add Proposal
                         </Button>
@@ -169,24 +622,184 @@ export default function ProposalListPage() {
                 </div>
                 <div className="space-y-4 pt-8">
                     <ProposalTabs status={status} onChange={setStatus} statusCounts={statusCounts} />
-                    <div className={`bg-[#F2F3F9] rounded-[22px] p-4 h-[80vh] overflow-y-auto ${proposalList?.data?.length === 0 || proposalList.loading ? "flex items-center justify-center" : ""}`} data-testid={`proposal-list-${proposalList?.data?.length}`}>
-                        {proposalList.loading && (
-                            <div className="text-center text-[#8A8F98]">
-                                Loading proposals...
+                    {/* Search + Filter */}
+                    <div className="bg-[#F2F3F9] rounded-[22px] p-4 h-[80vh] overflow-y-auto">
+                        <div className="flex gap-3 pb-4 items-center justify-between">
+                            <div className="flex gap-3 items-center">
+                                <div className="relative w-[320px]">
+                                    <Search
+                                        size={16}
+                                        className="absolute left-3 top-1/2 -translate-y-1/2 text-[#0A0A0A]"
+                                    />
+                                    <Input
+                                        placeholder="Search proposals"
+                                        className="w-full pl-10 bg-white"
+                                    />
+                                </div>
+                                <div className="flex items-center gap-3">
+                                    {isFilterApplied() && (
+                                        <Button
+                                            variant='secondaryoutline'
+                                            className="flex items-center gap-2 bg-white relative"
+                                            onClick={handleResetFilter}
+                                        >
+                                            <FunnelX size={16} />
+                                            Clear Filter
+                                            <Badge className="-top-1 -right-2 absolute z-10 h-5 min-w-5 rounded-full px-1 text-xs">
+                                                {getAppliedFilterCount()}
+                                            </Badge>
+                                        </Button>
+                                    )}
+                                    <DropdownMenu open={showFilters} onOpenChange={setShowFilters}>
+                                        <DropdownMenuTrigger asChild>
+                                            {!isFilterApplied() && <Button variant="secondaryoutline" className="bg-white h-[40px] border border-[#E5E5E5] relative">
+                                                <ListFilter size={16} />
+                                                Filter
+                                            </Button>}
+                                        </DropdownMenuTrigger>
+                                        <DropdownMenuContent align="end" className="w-[360px] border rounded-[10px] border-[#E2E4E9] p-0">
+                                            <div className="flex items-center justify-between border-b border-[#E2E4E9] p-4">
+                                                <span className="text-[13px] font-[450]">Filter</span>
+                                                <X size={16} className="" />
+                                            </div>
+                                            <div className="px-4 mt-4">
+                                                <Label className="text-[13px]">Client</Label>
+                                                <MultiSelect
+                                                    selectList={clientListOptions}
+                                                    selectedValues={filterData?.client_id ?? []}
+                                                    updatedSelectedValues={(value) => updateFilterData('client_id', value)}
+                                                    listPlaceholder="Select Client"
+                                                    className="mt-1"
+                                                    showSearch={false}
+                                                />
+                                            </div>
+                                            <div className="px-4 mt-4">
+                                                <Label className="text-[13px]">Created Date</Label>
+                                                <RangeCalender
+                                                    calendarOpen={calendarOpen?.created}
+                                                    handleCalenderOpen={() => handleCalenderOpen('created')}
+                                                    cancelDateRange={() => cancelDateRange('created')}
+                                                    handleDateChange={(value: any, key: string) => handleDateChange(value, key, 'created')}
+                                                    applyDateRange={() => applyDateRange('created')}
+                                                    date={createdRange}
+                                                />
+                                            </div>
+                                            <div className="px-4 mt-4">
+                                                <Label className="text-[13px]">Contract Start Date</Label>
+                                                <RangeCalender
+                                                    calendarOpen={calendarOpen?.contract}
+                                                    handleCalenderOpen={() => handleCalenderOpen('contract')}
+                                                    cancelDateRange={() => cancelDateRange('contract')}
+                                                    handleDateChange={(value: any, key: string) => handleDateChange(value, key, 'contract')}
+                                                    applyDateRange={() => applyDateRange('contract')}
+                                                    date={contStartRange}
+                                                />
+                                            </div>
+                                            <div className="px-4 mt-4">
+                                                <Label className="text-[13px]">Amount Range</Label>
+                                                <SearchableSelect
+                                                    options={amountRangeOptions}
+                                                    value={filterData?.amount ?? ''}
+                                                    onValueChange={(value) => updateFilterData('amount', value)}
+                                                    placeholder="Select Amount Range"
+                                                    selectClassName="mt-1 w-full"
+                                                    showAsDropdown={true}
+                                                    showSearch={false}
+                                                />
+                                            </div>
+                                            <div className="p-4 flex items-center justify-between gap-2 w-full">
+                                                <Button
+                                                    variant="secondaryoutline"
+                                                    size='sm'
+                                                    className="w-full"
+                                                    onClick={handleResetFilter}
+                                                >
+                                                    Reset Filter
+                                                </Button>
+                                                <Button
+                                                    variant='primary'
+                                                    size='sm'
+                                                    className="w-full"
+                                                    onClick={handleApplyFilter}
+                                                >
+                                                    Apply Filter
+                                                </Button>
+                                            </div>
+                                        </DropdownMenuContent>
+                                    </DropdownMenu>
+                                </div>
+                                {selectedProposals?.length > 0 && <div className="flex items-center gap-2">
+                                    <span className="text-[13px]">{selectedProposals?.length} Selected</span>
+                                    <span className="text-[#4D4DFF] cursor-pointer text-[13px]" onClick={() => handleClearSelection()}>Clear</span>
+                                </div>}
                             </div>
-                        )}
-                        {proposalList?.data?.length > 0 ?
-                            <ProposalTable 
-                                data={proposalList?.data ?? []} 
-                                loading={proposalList.loading} 
-                                pagination={pagination}
-                                handlePageChange={handlePageChange}
-                                onEditProposal={handleEditProposal}
-                                onDeleteProposal={handleDeleteModalOpen}
-                                handlePreviewProposal={handlePreviewProposal}
-                            />
-                            :
-                            !proposalList.loading && (
+                            {selectedProposals?.length > 0 && <div className="flex items-center gap-3">
+                                <Button
+                                    variant="secondaryoutline"
+                                    className="flex items-center gap-2 bg-white hover:bg-white hover:shadow-[0px_1px_2px_0px_#5258660F] hover:border-[#375DFB] hover:text-[#375DFB]"
+                                    onClick={() => handleRenewModal()}
+                                >
+                                    <Repeat size={16} strokeWidth={2} />
+                                    Renew
+                                </Button>
+                                {/* <Button
+                                    variant="secondaryoutline"
+                                    className="flex items-center gap-2 bg-white hover:bg-white hover:shadow-[0px_1px_2px_0px_#5258660F] hover:border-[#375DFB] hover:text-[#375DFB]"
+                                >
+                                    <Send size={16} strokeWidth={2} />
+                                    Send
+                                </Button> */}
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                        <Button
+                                            variant="secondaryoutline"
+                                            className="flex items-center gap-2 bg-white hover:bg-white hover:shadow-[0px_1px_2px_0px_#5258660F] hover:border-[#375DFB] hover:text-[#375DFB]"
+                                        >
+                                            More
+                                            <ChevronDown size={16} strokeWidth={2} />
+                                        </Button>
+                                    </DropdownMenuTrigger>
+
+                                    <DropdownMenuContent
+                                        align="end"
+                                        sideOffset={8}
+                                        className="w-48 rounded-xl p-2 shadow-lg border-[#E2E4E9]"
+                                    >
+                                        <React.Fragment>
+                                            <DropdownMenuItem
+                                                onClick={() => markasExpired()}
+                                                className={`gap-3 cursor-pointer py-2`}
+                                            >
+                                                <span className="w-5"><Trash2 size={16} strokeWidth={2} /></span>
+                                                Mark as Expired
+                                            </DropdownMenuItem>
+                                        </React.Fragment>
+                                        <React.Fragment>
+                                            <DropdownMenuItem
+                                                onClick={() => movetoDraft()}
+                                                className={`gap-3 cursor-pointer py-2`}
+                                            >
+                                                <span className="w-5"><Trash2 size={16} strokeWidth={2} /></span>
+                                                Move to Draft
+                                            </DropdownMenuItem>
+                                        </React.Fragment>
+                                        <React.Fragment>
+                                            <DropdownMenuSeparator />
+
+                                            <DropdownMenuItem
+                                                onClick={() => bulkDelete()}
+                                                className={`gap-3 cursor-pointer text-red-600 focus:text-red-600`}
+                                            >
+                                                <span className="w-5"><Trash2 size={16} strokeWidth={2} /></span>
+                                                Delete
+                                            </DropdownMenuItem>
+                                        </React.Fragment>
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
+                            </div>}
+                        </div>
+                        <div className={`h-[60vh] ${proposalList?.data?.length === 0 ? "flex items-center justify-center" : ""}`} data-testid={`proposal-list-${proposalList?.data?.length}`}>
+                            {(!proposalList.loading && proposalList?.data?.length == 0) ? (
                                 <div className="text-center max-w-[30vw]">
                                     <div>
                                         <img src="/assets/components/empty_proposal.svg" alt="No Proposals" className="mx-auto mb-4" />
@@ -201,7 +814,26 @@ export default function ProposalListPage() {
                                     </Button>
                                 </div>
                             )
-                        }
+                                :
+                                <>
+                                    <ProposalTable
+                                        data={proposalList?.data ?? []}
+                                        loading={proposalList.loading}
+                                        pagination={pagination}
+                                        handlePageChange={handlePageChange}
+                                        onEditProposal={handleEditProposal}
+                                        copyProposal={handleCopyProposal}
+                                        markLostProposal={handleMarkLostProposal}
+                                        onDeleteProposal={handleDeleteModalOpen}
+                                        handlePreviewProposal={handlePreviewProposal}
+                                        handleSelectAll={handleSelectAll}
+                                        allRowSelected={allRowSelected}
+                                        handleSelectRow={handleSelectRow}
+                                        selectedProposals={selectedProposals}
+                                    />
+                                </>
+                            }
+                        </div>
                     </div>
                 </div>
             </div>

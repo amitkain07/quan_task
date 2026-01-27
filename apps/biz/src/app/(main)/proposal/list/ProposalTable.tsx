@@ -1,7 +1,9 @@
-import { Button, Checkbox, Input, RowActionMenu, ListTable } from "@spmfrontend/ui-components";
+import { Button, Checkbox, RowActionMenu, ListTable } from "@spmfrontend/ui-components";
 import StatusBadge from "./StatusBadge";
 import { MoreVertical } from "lucide-react";
-import { Search, ListFilter, Eye, PencilLine, Plus, Copy, CircleX, Trash2 } from "lucide-react";
+import { Eye, PencilLine, Plus, Copy, CircleX, Trash2 } from "lucide-react";
+import { format } from "date-fns";
+import { formatUSD } from "@/lib/utils";
 
 const columns = [
   "Client",
@@ -18,84 +20,75 @@ export default function ProposalTable({
   pagination,
   handlePageChange,
   onEditProposal,
+  copyProposal,
+  markLostProposal,
   onDeleteProposal,
-  handlePreviewProposal
+  handlePreviewProposal,
+  handleSelectAll,
+  allRowSelected,
+  handleSelectRow,
+  selectedProposals
 }: {
   data: any[];
   loading: boolean;
   pagination: { page: number; limit: number, totalPage: number };
   handlePageChange: (data: any) => void;
+  copyProposal: (proposalId: string) => void;
+  markLostProposal: (proposalId: string) => void;
   onEditProposal: (proposalId: string) => void;
   onDeleteProposal: (proposalId: string) => void;
   handlePreviewProposal: any;
+  handleSelectAll?: (checked: boolean) => void;
+  allRowSelected?: boolean;
+  handleSelectRow: (checked: boolean, proposalId: string) => void;
+  selectedProposals?: any[];
 }) {
-  if (loading) {
-    return (
-      <div className="bg-white rounded-xl p-6 text-sm text-gray-500">
-        Loading proposals...
-      </div>
-    );
-  }
 
   return (
     <>
-      {/* Search + Filter */}
-      <div className="flex gap-3 pb-4 items-center">
-        <div className="relative w-[320px]">
-          <Search
-            size={16}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-[#0A0A0A]"
-          />
-          <Input
-            placeholder="Search proposals"
-            className="w-full pl-10 bg-white"
-          />
-        </div>
-        <Button variant="secondary" className="bg-white h-[40px] border border-[#E5E5E5]">
-          <ListFilter size={16} />
-          Filter
-        </Button>
-      </div>
-
       <ListTable
         columns={columns}
         data={data}
         pagination={pagination}
         onPageChange={handlePageChange}
+        loading={loading}
+        handleSelectAll={handleSelectAll}
+        allRowSelected={allRowSelected}
+        selectedProposals={selectedProposals}
         renderRow={(item: any) => (
           <tr key={item.id} className="hover:bg-gray-50 border border-[#E5E5E5]">
-            <td className="px-4 py-3">
-              <Checkbox />
+            <td className={`px-4 py-3 ${selectedProposals?.includes(item.id) ? 'bg-[#EDF3FF]' : ''}`}>
+              <Checkbox checked={selectedProposals?.includes(item.id)} onCheckedChange={(checked: any) => handleSelectRow(checked, item.id)} />
             </td>
 
-            <td className="px-4 py-3 font-medium">
+            <td className={`px-4 py-3 font-medium ${selectedProposals?.includes(item.id) ? 'bg-[#EDF3FF]' : ''}`}>
               {item.client?.client_name}
             </td>
 
-            <td className="px-4 py-3">
+            <td className={`px-4 py-3 ${selectedProposals?.includes(item.id) ? 'bg-[#EDF3FF]' : ''}`}>
               <div className="font-medium">{item.proposal_name}</div>
               <div className="text-xs text-gray-400">
                 {item.id.slice(0, 8)}
               </div>
             </td>
 
-            <td className="px-4 py-3">
+            <td className={`px-4 py-3 ${selectedProposals?.includes(item.id) ? 'bg-[#EDF3FF]' : ''}`}>
               <StatusBadge status={item.status} />
             </td>
 
-            <td className="px-4 py-3 text-center">
-              {new Date(item.created_at).toLocaleDateString()}
+            <td className={`px-4 py-3 text-center ${selectedProposals?.includes(item.id) ? 'bg-[#EDF3FF]' : ''}`}>
+              {item.created_at ? format(item.created_at, 'dd MMM yyyy') : '-'}
             </td>
 
-            <td className="px-4 py-3 text-center">
-              {new Date(item.contract_start_date).toLocaleDateString()}
+            <td className={`px-4 py-3 text-center ${selectedProposals?.includes(item.id) ? 'bg-[#EDF3FF]' : ''}`}>
+              {item.contract_start_date ? format(item.contract_start_date, 'dd MMM yyyy') : '-'}
             </td>
 
-            <td className="px-4 py-3 text-right font-medium">
-              ${item.service_total_amount ? item.service_total_amount.toFixed(2) : 0}
+            <td className={`px-4 py-3 text-right font-medium ${selectedProposals?.includes(item.id) ? 'bg-[#EDF3FF]' : ''}`}>
+              {item.service_total_amount ? formatUSD(item.service_total_amount) : 0}
             </td>
 
-            <td className="px-4 py-3 text-center">
+            <td className={`px-4 py-3 text-center ${selectedProposals?.includes(item.id) ? 'bg-[#EDF3FF]' : ''}`}>
               <RowActionMenu
                 trigger={
                   <Button
@@ -126,13 +119,13 @@ export default function ProposalTable({
                   },
                   {
                     label: "Duplicate",
-                    onClick: () => console.log("Duplicate", item.id),
+                    onClick: () => copyProposal(item.id),
                     icon: <Copy size={16} />,
                     visible: true,
                   },
                   {
                     label: "Mark as Lost",
-                    onClick: () => console.log("Mark as Lost", item.id),
+                    onClick: () => markLostProposal(item.id),
                     icon: <CircleX size={16} />,
                     visible: true,
                   },

@@ -2692,7 +2692,7 @@ export default function ProposalCreatePage() {
 
     }
 
-    const getProposalData = async (proposalId: any) => {
+    const getProposalData = async (proposalId: any, copy_proposal: boolean = false) => {
         if (!proposalId) {
             setIntroEditorValue((prevData: any) => ({
                 ...prevData,
@@ -2721,7 +2721,7 @@ export default function ProposalCreatePage() {
                 setProposalStartDate(proposalData?.contract_start_date ? new Date(proposalData?.contract_start_date) : new Date());
                 setGeneralData((prevData) => ({
                     ...prevData,
-                    proposal_name: proposalData?.proposal_name,
+                    proposal_name: copy_proposal ? `${proposalData?.proposal_name} (Copy)` : proposalData?.proposal_name,
                     client_id: proposalData?.client_id,
                     is_auto_expire: proposalData?.is_auto_expire,
                     expire_in_days: proposalData?.auto_expire_days,
@@ -2881,11 +2881,20 @@ export default function ProposalCreatePage() {
         }
     }
 
+    const handleApplyCopyData = (copy_proposal_id: any) => {
+        getProposalData(copy_proposal_id, true);
+    }
+
     useEffect(() => {
         const params = new URLSearchParams(searchParams.toString());
         const newProposalId: any = params.get("proposalId");
         setProposalId(newProposalId);
         const step: any = params.get("step");
+        const copy_proposal_id = params.get('copy_proposal_id');
+        const create_type = params.get('create_type');
+        if (copy_proposal_id && create_type == 'copy') {
+            handleApplyCopyData(copy_proposal_id);
+        }
         if (newProposalId && step) {
             setCurrentStep(step);
             setProposalStatus('Draft');
