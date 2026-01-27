@@ -800,7 +800,7 @@ export default function ServicesStep({
                                 </div>
                                 <div className="flex items-center gap-1 cursor-pointer">
                                     <span className="text-[13px] text-[#868C98] font-[600]">(minimum)</span>
-                                    <span className="font-[600]">${getOneTimeServices()?.map((item: any) => item?.service_subtotal).reduce((a: any, b: any) => a + b)}</span>  
+                                    <span className="font-[600]">${getOneTimeServices()?.length ? getOneTimeServices()?.map((item: any) => item?.service_subtotal)?.reduce((a: any, b: any) => a + b) : 0}</span>  
                                 </div>
                             </div>
                             {summaryExpend?.upcoming && <div className="ms-8 mt-2">

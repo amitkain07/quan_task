@@ -5,6 +5,8 @@ const STATUS_STYLES: any = {
   ACCEPTED: "bg-blue-100 text-blue-600",
   AWAITING_ACCEPTANCE: "bg-[#FFF1ED] text-[#FF784B] border border-[#FFE4DB]",
   COMPLETED: "bg-green-100 text-green-600",
+  WON: "bg-green-100 text-green-600",
+  LOST: "bg-red-100 text-red-600",
   EXPIRED: "bg-red-100 text-red-600",
 };
 

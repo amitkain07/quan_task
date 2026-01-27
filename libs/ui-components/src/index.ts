@@ -43,6 +43,9 @@ export * from './components/data-table/DataTable';
 export * from './components/data-table/DataTablePagination';
 export * from './components/data-table/RowActionMenu';
 export * from './components/ui/tagInput';
+export * from './components/ui/badge';
+export * from './components/multi-select';
+export * from './components/range-calender';
 
 // Export hooks
 export * from './hooks/use-mobile';
