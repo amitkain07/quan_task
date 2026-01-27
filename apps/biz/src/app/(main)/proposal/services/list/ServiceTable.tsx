@@ -39,13 +39,7 @@ export default function ServiceTable({
     getBillingMode: (billingMode: string) => string;
     getPriceData: (priceData: any) => string;
 }) {
-    if (loading) {
-        return (
-            <div className="bg-white rounded-xl p-6 text-sm text-gray-500">
-                Loading services...
-            </div>
-        );
-    }
+
     return (
         <>
             <div className="w-full overflow-x-auto ">
@@ -56,6 +50,7 @@ export default function ServiceTable({
                         data={data}
                         pagination={pagination}
                         onPageChange={handlePageChange}
+                        loading={loading}
                         renderRow={(item: any) => (
                             <tr key={item.id} className="hover:bg-gray-50 border border-[#E5E5E5] ">
                                 {/* <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>

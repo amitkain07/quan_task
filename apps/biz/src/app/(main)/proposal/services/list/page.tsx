@@ -1,5 +1,5 @@
 'use client';
-import { Badge, Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, ExportIcon, Input, Label, MultiSelect, SearchableSelect, Separator, Spinner, useToast } from "@spmfrontend/ui-components";
+import { Badge, Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, ExportIcon, Input, Label, MultiSelect, SearchableSelect, Separator, useToast } from "@spmfrontend/ui-components";
 import { FunnelX, ListFilter, Loader2, Plus, Search, Trash2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -64,7 +64,7 @@ export default function ServiceListPage() {
     const customfetch = useDataStore((s: any) => s.fetch);
     const cache = useDataStore((s: any) => s.cache);
     const bussinessUserList = cache["userList"];
-    const [serviceList, setServiceList] = useState<any>({ data: null, loading: false, error: null });
+    const [serviceList, setServiceList] = useState<any>({ data: [], loading: false, error: null });
     const [pagination, setPagination] = useState<{ page: number; limit: number, totalPage: number }>({ page: 1, limit: 10, totalPage: 1 });
     const [deleteServiceDialog, setDeleteServiceDialog] = useState<boolean>(false);
     const [deleteServiceLoading, setDeleteServiceLoading] = useState<boolean>(false);
@@ -287,8 +287,6 @@ export default function ServiceListPage() {
         URL.revokeObjectURL(url);
     };
 
-
-
     const exportServices = async () => {
         setExportLoading(true);
         await apiGet<any>(`/services/list?is_export=${true}`)
@@ -302,7 +300,7 @@ export default function ServiceListPage() {
                 downloadCSV(csv, `service_list_${format(new Date(), "yyyy-MM-dd_HH-mm")}.csv`);
                 setExportLoading(false);
             }).catch(err => {
-                console.log('err in proposal list', err)
+                console.log('err in service list', err)
                 toast.push({ message: err?.message?.[0] || "Failed to export services", type: "error" });
                 setExportLoading(false);
             })
@@ -367,14 +365,6 @@ export default function ServiceListPage() {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
-            {serviceList.loading && (
-                <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/30">
-                    <div className="absolute left-[55%] flex flex-col items-center gap-3 rounded-2xl bg-white px-6 py-5 shadow-lg">
-                        <Spinner />
-                        <p className="text-sm text-gray-600">Loading...</p>
-                    </div>
-                </div>
-            )}
             <div className="px-8 py-6">
                 <div className="flex justify-between items-center">
                     <div className="flex flex-col gap-2">
@@ -523,23 +513,21 @@ export default function ServiceListPage() {
                             </div>
 
                         </div>
-                        {(serviceList?.data?.length > 0) ?
-                            <div className="w-full overflow-y-auto">
-                                <ServiceTable
-                                    data={serviceList?.data}
-                                    loading={serviceList?.loading}
-                                    pagination={pagination}
-                                    handlePageChange={handlePageChange}
-                                    onEditService={handleEditService}
-                                    onDeleteService={handleDeleteService}
-                                    duplicateService={handleDuplicateService}
-                                    getPriceType={getPriceType}
-                                    getBillingMode={getBillingMode}
-                                    getPriceData={getPriceData}
-                                />
-                            </div>
-                            :
-                            !serviceList.loading && <div className="flex justify-center items-center h-full">
+                        <div className="w-full overflow-y-auto">
+                            <ServiceTable
+                                data={serviceList?.data}
+                                loading={serviceList?.loading}
+                                pagination={pagination}
+                                handlePageChange={handlePageChange}
+                                onEditService={handleEditService}
+                                onDeleteService={handleDeleteService}
+                                duplicateService={handleDuplicateService}
+                                getPriceType={getPriceType}
+                                getBillingMode={getBillingMode}
+                                getPriceData={getPriceData}
+                            />
+                        </div>
+                        {!serviceList.loading && serviceList?.data?.length === 0 && <div className="flex justify-center items-center h-full">
                                 <div className="text-center max-w-[30vw] px-4">
                                     <div>
                                         <img src="/assets/components/empty_proposal.svg" alt="No Proposals" className="mx-auto mb-4" />
