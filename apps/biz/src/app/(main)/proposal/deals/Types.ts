@@ -1,0 +1,93 @@
+export type Priority = 'Low' | 'Medium' | 'High';
+export type Status = 'New Lead' | 'Prospecting' | 'Qualified' | 'Proposal Sent' | 'Negotiating' | 'Won' | 'Lost';
+export type UploadStatus = "idle" | "uploading" | "success";
+export type DrawerTab = "contact" | "files" | "notes" | "activity";
+
+export interface Label {
+    id: string;
+    name: string;
+    color: string;
+}
+
+export interface Comment {
+    id: string;
+    author: string;
+    content: string;
+    timestamp: Date;
+}
+
+
+export type Deal = {
+    id: number | string;
+    dealName: string;
+    company: string;
+    client: string;
+    status: Status;
+    value: number;
+    owner: string;
+    proposal: string;
+    priority: Priority;
+    contactName: string;
+    email: string;
+    phone: string;
+    projectedCloseDate: Date;
+    createdAt: Date;
+    updatedAt: Date;
+};
+
+export interface Column {
+    id: Status;
+    title: string;
+    deals: Deal[];
+}
+
+export type DealForm = {
+    company: string;
+    contactName: string;
+    email: string;
+    phone: string;
+    contactCountryCode: string;
+    dealName: string;
+    status: Status | "";
+    clientId: string;
+    ownerId: string;
+    value: number;
+    projectedCloseDate: Date | "";
+    priority: Priority | "";
+    attachProposal: string;
+    attachDocs: File | null;
+    notes: { json: string, html: string };
+};
+
+export const initialDealForm: DealForm = {
+    company: "",
+    contactName: "",
+    contactCountryCode: "+61",
+    dealName: "",
+    email: "",
+    phone: "",
+    status: "",
+    clientId: "",
+    ownerId: "",
+    value: 0,
+    projectedCloseDate: new Date(),
+    priority: "",
+    attachProposal: "",
+    attachDocs: null,
+    notes: { json: '', html: '' },
+};
+
+export type DealDetails = Pick<
+  Deal,
+  | "dealName"
+  | "contactName"
+  | "company"
+  | "client"
+  | "status"
+  | "email"
+  | "phone"
+  | "owner"
+  | "value"
+  | "projectedCloseDate"
+  | "priority"
+>;

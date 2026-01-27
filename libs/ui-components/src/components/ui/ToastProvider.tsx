@@ -36,7 +36,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <div aria-live="polite" className="fixed top-6 right-6 z-50 flex flex-col gap-2">
+      <div aria-live="polite" className="fixed top-6 right-6 z-[1000] flex flex-col gap-2">
         {toasts.map((t) => (
           <div
             key={t.id}
