@@ -77,6 +77,7 @@ export default function UploadFileModal({
   const [status, setStatus] = useState<string | undefined>(undefined);
   const [minimized, setMinimized] = useState(true);
   const [loading, setLoading] = useState(false);
+  const [fileInputKey, setFileInputKey] = useState(0);
   const toast = useToast();
 
   const totalKB = file ? Math.ceil(file.size / 1024) : 0;
@@ -114,7 +115,7 @@ export default function UploadFileModal({
     if (!isFormValid) return;
     setLoading(true);
     try {
-      await new Promise((resolve) => setTimeout(resolve, 4000));
+      await new Promise((resolve) => setTimeout(resolve, 2000));
 
       toast.push({
         message: (
@@ -142,10 +143,17 @@ export default function UploadFileModal({
     setJob("");
     setStatus(undefined);
     setMinimized(true);
+    setFileInputKey((k) => k + 1);
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={(o) => {
+        onOpenChange(o);
+        if (!o) resetUpload(); //  ensures clean state on close
+      }}
+    >
       <DialogPortal>
         <DialogOverlay className="bg-black/30" />
         <DialogContent className="w-[700px]">
@@ -156,6 +164,7 @@ export default function UploadFileModal({
           <div>
             <div className="relative border-2 border-dashed border-[#CDD0D5] hover:border-gray-500 rounded-lg h-[160px] flex flex-col items-center justify-center gap-2">
               <input
+                key={fileInputKey}
                 type="file"
                 className="absolute inset-0 opacity-0 cursor-pointer"
                 onChange={(e) => {
@@ -262,7 +271,7 @@ export default function UploadFileModal({
                 </div>
 
                 {step === "uploading" && (
-                <Progress value={progress} className="h-1 mt-2" />
+                  <Progress value={progress} className="h-1 mt-2" />
                 )}
 
                 {step === "completed" && !minimized && (

@@ -51,6 +51,7 @@ const items = [
         title: "Docs",
         url: "/documents",
         icon: DocumentHubIcon,
+        innerRoutes: [],
         hasChild: false
     },
     {
