@@ -156,7 +156,7 @@ export default function ViewFileModal({
 
                 {activeTab === "note" && (
                   <div className="flex relative flex-col h-[calc(100vh-490px)]  w-full gap-3 overflow-auto border border-[#E2E4E9] rounded-lg p-3">
-                    <div className="flex flex-col gap-3 max-h-[200px] overflow-y-auto">
+                    <div className="flex flex-col gap-3 max-h-full  overflow-y-auto">
                       {doc.notes?.length ? (
                         doc.notes.map((note) => (
                           <div
@@ -186,7 +186,7 @@ export default function ViewFileModal({
                       )}
                     </div>
 
-                    <div className=" absolute bottom-6 w-full flex items-center gap-2  pt-2">
+                    <div className=" absolute bottom-4 w-[97%] flex items-center gap-4  pt-2  ">
                       <Input
                         placeholder="Type notes...."
                         className="w-[82%] pl-3 text-[#868C98] rounded-full"
