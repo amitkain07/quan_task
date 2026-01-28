@@ -94,10 +94,10 @@ const ProposalServiceTable = ({
             case 'service_name':
                 return (
                     <div className="flex items-center gap-1 max-w-[200px]">
-                        <div className="text-[13px] font-normal truncate">
+                        <div className="text-[13px] font-normal truncate w-[90%]">
                             {item.service_name}
                         </div>
-                        <PenLine size={16} className="ml-2 cursor-pointer" />
+                        <PenLine size={16} className="ml-2 cursor-pointer w-[10%]" />
                     </div>
                 )
             case 'billing_mode':
@@ -106,7 +106,7 @@ const ProposalServiceTable = ({
                         <DropdownMenu>
                             <DropdownMenuTrigger className={`${item?.price_type !== 'FIXED' && "cursor-not-allowed opacity-[0.5]"}`} asChild disabled={item?.price_type !== 'FIXED'}>
                                 <div className={`capitalize flex text-[13px] items-center gap-1 ${item?.price_type !== 'FIXED' ? "cursor-not-allowed opacity-[0.5]" : 'cursor-pointer'}`}>
-                                    {item?.billing_mode ? getBillingModeLabel(item?.billing_mode) : "N/A"}
+                                    {item?.billing_mode ? getBillingModeLabel(item?.billing_mode) : getBillingModeLabel("AUTOMATIC")}
                                     <ChevronDown size={14} />
                                 </div>
 

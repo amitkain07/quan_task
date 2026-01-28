@@ -1,10 +1,12 @@
+import { formatUSD } from "@/lib/utils";
 import { TableContent } from "./TableContent";
+import { Spinner } from "@spmfrontend/ui-components";
 
 const serviceColumns = [
   "Service",
   "Billing Mode",
   "Price Type",
-  "",
+  "Amount",
   "Discount",
   "Total",
 ];
@@ -23,57 +25,76 @@ export type Price = {
   quantity?: number;
 };
 
-const isUndef = (v: any) => v === undefined || v === null;
-
-const formatPrice = (item: any) => {
-  switch (item.price_type) {
-    case "Fixed Price":
-      if (isUndef(item.quantity) || isUndef(item.price)) return "---";
-      return `Qty:${item.quantity} x $${item.price}`;
-
-    case "Unit Price":
-      if (isUndef(item.price) || isUndef(item.quantity)) return "---";
-      return `$${item.price} / ${item.quantity}`;
-
-    case "Minimum Price":
-      if (isUndef(item.price)) return "---";
-      return `From:$${item.price}`;
-
-    case "Price Range":
-      if (isUndef(item.price)) return "---";
-      return `$${item.price}`;
-
-    case "Included":
-      if (isUndef(item.quantity)) return "---";
-      return `Qty:${item.quantity}`;
-
-    default:
-      return "---";
-  }
-};
-
 export default function ServiceTable({
   data,
   loading,
   pagination,
   handlePageChange,
-  multipleViews,
+  getPriceChargeType
 }: {
   data: any;
   loading: boolean;
   pagination: { page: number; limit: number; totalPage: number };
   handlePageChange: (data: any) => void;
-  multipleViews?: boolean;
+  getPriceChargeType: (priceChargeType: string) => string;
 }) {
+
+  const formatPrice = (item: any) => {
+    switch (item.price_type) {
+      case "Fixed Price":
+        return `Qty: ${item.quantity} X ${formatUSD(item.price)}`;
+
+      case "Unit Price":
+        return `${formatUSD(item?.price)}/${getPriceChargeType(item?.price_charge_type)}`;;
+
+      case "Minimum Price":
+        return `From: ${formatUSD(item.price)}`;
+
+      case "Price Range":
+        return `${formatUSD(item.price_range_start)} - ${formatUSD(item.price_range_end)}`;
+
+      case "Included":
+        return `Qty: ${item.quantity}`;
+
+      default:
+        return "---";
+    }
+  };
+
+  const getTotal = (item: any) => {
+    switch (item?.price_type) {
+      case "Fixed Price":
+        let total = 0;
+        total = item.quantity * item.price;
+        if (item.discount) {
+          if (item.discount_type === "PERCENTAGE") {
+            total = total - (total * item.discount) / 100;
+          } else if (item.discount_type === "FIXED") {
+            total = total - item.discount;
+          }
+        }
+        return `${formatUSD(total)}`;
+      case "Unit Price":
+        return '$0.00';
+      case "Minimum Price":
+        return `${formatUSD(item.price)}`;
+      case "Price Range":
+        return `${formatUSD(item.price_range_start)}`;
+      case "Included":
+        return `$0.00`;
+      default:
+        return `$0.00`
+    }
+  }
+
   if (loading) {
     return (
-      <div className="bg-white rounded-xl p-6 text-sm text-gray-500">
-        Loading packages...
+      <div className="bg-white rounded-xl p-6 text-sm text-gray-500 flex items-center gap-2 justify-center">
+        <Spinner className="" />
+        Loading...
       </div>
     );
   }
-
-  console.log(data.services , 'data service' ,data , 'this is data')
 
   return (
     <TableContent
@@ -120,9 +141,9 @@ export default function ServiceTable({
           <td className="px-5 py-4 text-sm text-[#525866]">
             {formatPrice(item)}
           </td>
-          <td className="px-5 py-4 text-sm text-[#525866]">{item.discount}%</td>
+          <td className="px-5 py-4 text-sm text-[#525866]">{item.discount || 0}%</td>
           <td className="px-5 py-4 text-sm text-[#525866] text-right">
-            ${item.total_price.toFixed(2)}
+            {getTotal(item)}
           </td>
         </tr>
       )}

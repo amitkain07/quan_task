@@ -345,7 +345,7 @@ export default function ProposalCreatePage() {
     const [summaryExpend, setSummaryExpend] = useState({
         recurring: false,
         upcoming: false,
-        varibale: false,
+        variable: false,
         payable: false
     });
 

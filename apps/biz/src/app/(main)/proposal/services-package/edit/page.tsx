@@ -9,43 +9,34 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-  ExportIcon,
   Input,
-  Label,
-  LabelInput,
   useToast,
 } from "@spmfrontend/ui-components";
-import { ArrowLeft, Plus, Search, Trash, Trash2 } from "lucide-react";
+import { Plus, Search, Trash2 } from "lucide-react";
 import { v4 as uuidv4 } from "uuid";
 import { useRouter, useSearchParams } from "next/navigation";
 import CreateEditService from "../CreateEditService";
-import { DUMMY_PACKAGE, DUMMY_SERVICE_LIST } from "../dummyData";
+import { useDataStore } from "@/app/store/data.store";
+import { apiDelete, apiGet } from "@/app/helper/api";
 
 export default function PackageCreatePage() {
   const router = useRouter();
   const params = useSearchParams();
   const toast = useToast();
+  const customfetch = useDataStore((s: any) => s.fetch);
+  const cache = useDataStore((s: any) => s.cache);
+  const servicesList = cache["serviceList"];
+  const packageList = cache["packageList"];
   const [openDeleteDialog, setOpenDeleteDialog] = useState(false);
-  const [currentPackage, setCurrentPackage] = useState<any>(null);
-  const [servicesList, setServicesList] = useState<any>([]);
   const [addServiceIndex, setAddServiceIndex] = useState(null);
   const [showServiceListModal, setShowServiceListModal] = useState(false);
   const [selectedServiceData, setSelectedServiceData] = useState<any>([]);
   const [currentSelectedService, setCurrentSelectedService] = useState<any>([]);
   const [showServiceTypeModal, setShowServiceTypeModal] = useState(false);
   const [currentPackageName, setCurrentPackageName] = useState("");
-  useEffect(() => {
-    const pkgId = params.get("packageId");
-    const pkg = DUMMY_PACKAGE.find((pkg: any) => pkg.id === Number(pkgId));
-    setCurrentPackage(pkg);
-    setSelectedServiceData(pkg?.service_groups || []);
-    setServicesList(DUMMY_SERVICE_LIST);
-    setCurrentPackageName(pkg?.package || "");
-    console.log("pkg", pkg);
-    console.log("pkgId", pkgId);
-    console.log("selectedServiceData", selectedServiceData);
-    console.log("currentPackageName", currentPackageName);
-  }, []);
+  const [detailsLoading, setDetailsLoading] = useState(false);
+  const [editMode, setEditMode] = useState(false);
+  const [currentPackageId, setCurrentPackageId] = useState<string | null>(null);
 
   const calculateServiceSubtotal = (services: any) => {
     let total = 0;
@@ -72,6 +63,9 @@ export default function PackageCreatePage() {
   const createSelectedService = (service: any) => ({
     ...service, // includes master id
     selected_service_id: uuidv4(), // UNIQUE per add
+    billing_mode: service?.price_type === "INCLUDED" ? "NOT_BILLED" : service?.price_type === "FIXED" ? "AUTOMATIC" : "MANUAL",
+    discount_type: "PERCENTAGE",
+    price_charge_type: 'PER_DAY',
   });
 
   const handleSelectService = (service: any) => {
@@ -91,9 +85,24 @@ export default function PackageCreatePage() {
     }
   };
 
-  const handleDeletePackage = () => {
-    setOpenDeleteDialog(false);
-    router.push("list");
+  const handleDeletePackage = async () => {
+    let packageId = params.get("packageId");
+    if (!packageId) {
+      router.push("/proposal/services-package/list");
+    } else {
+      await apiDelete<any>(`/package?package_id=${packageId}`)
+        .then((response) => {
+          if (response?.data?.success) {
+            toast.push({ type: "success", message: "Package deleted successfully." });
+            router.push("/proposal/services-package/list");
+            setOpenDeleteDialog(false);
+          }
+        })
+        .catch((err) => {
+          console.log('err in delete package', err);
+          toast.push({ type: "error", message: err?.message?.[0] || "Failed to delete package." });
+      })
+    }
   };
 
   const handleServiceClose = () => {
@@ -106,7 +115,7 @@ export default function PackageCreatePage() {
     if (currentServiceData.length == 0) {
       currentServiceData[0] = {
         type: type,
-        package: currentPackage ? currentPackage : "",
+        package: currentPackageName ? currentPackageName : "",
         service_subtotal: calculateServiceSubtotal([currentSelectedService]),
         service_duration_type: "MONTHS",
         service_duration: 1,
@@ -119,7 +128,7 @@ export default function PackageCreatePage() {
     } else {
       let newData = {
         type: type,
-        package: currentPackage ? currentPackage : "",
+        package: currentPackageName ? currentPackageName : "",
         service_subtotal: calculateServiceSubtotal([currentSelectedService]),
         service_duration_type: "MONTHS",
         service_duration: 1,
@@ -135,6 +144,78 @@ export default function PackageCreatePage() {
     setCurrentSelectedService(null);
     setShowServiceTypeModal(false);
   };
+
+  const getPackageList = async () => {
+    customfetch("packageList", () => apiGet<Credential[]>("/package/list").then((r) => r.data));
+  }
+
+  const getServicesList = async () => {
+    customfetch("serviceList", () => apiGet<Credential[]>("/services/list").then((r) => r.data));
+  }
+
+  const modifyServiceData = (services: any) => {
+    let modifiedServiceData: any = [];
+    services?.forEach((item: any) => {
+      if (modifiedServiceData?.some((data: any) => data.service_card_id == item.service_card_id)) {
+        modifiedServiceData = modifiedServiceData?.map((data: any) => {
+          if (data.service_card_id == item.service_card_id) {
+            return {
+              ...data,
+              services: [...data.services, item]
+            }
+          }
+          return data;
+        })
+      } else {
+        let newObj = {
+          type: item.service_billing_type,
+          package: item?.package_name ? item?.package_name : '',
+          package_id: item?.package_id ? item?.package_id : null,
+          service_subtotal: calculateServiceSubtotal(services || [item]),
+          service_duration_type: item?.service_duration_type,
+          service_duration: item?.service_duration,
+          service_billing_on: item?.service_billing_on,
+          service_billing_start_date: item?.service_billing_start_date,
+          service_card_id: item?.service_card_id ? item?.service_card_id : uuidv4(),
+          services: [item],
+          tax_rate_enabled: item?.tax_rate_enabled
+        }
+        modifiedServiceData.push(newObj);
+      }
+    })
+    setSelectedServiceData(modifiedServiceData);
+  }
+
+  const getPackageDetails = async (packageId: string) => {
+    setDetailsLoading(true);
+    await apiGet<any>(`/package?package_id=${packageId}`)
+      .then((response) => {
+        if (response?.data?.data && response?.data?.success) {
+          let packData = response.data.data;
+          setCurrentPackageName(packData.package_name);
+          modifyServiceData(packData?.package_services || []);
+          setDetailsLoading(false);
+        }
+      }).catch((err) => {
+        console.log('err in package details', err);
+        toast.push({type: "error", message: err?.message?.[0] || "Failed to fetch package details."});
+        setDetailsLoading(false);
+      })
+  }
+
+  useEffect(() => {
+    const packageId = params.get("packageId");
+    if (packageId) {
+      setCurrentPackageId(packageId);
+      setEditMode(true);
+      getPackageDetails(packageId);
+    }
+  }, [params]);
+
+  useEffect(() => {
+    getPackageList();
+    getServicesList();
+  }, []);
 
   return (
     <>
@@ -159,7 +240,7 @@ export default function PackageCreatePage() {
               </div>
             </DialogHeader>
             <div className="flex flex-col gap-3 px-3 max-h-[35vh] overflow-y-auto">
-              {servicesList.map((service: any, index: any) => (
+              {servicesList?.data?.data.map((service: any, index: any) => (
                 <span
                   key={`${index}_${service.service_name}`}
                   className="px-4 py-2 cursor-pointer hover:bg-[#f1f5f9] rounded-md"
@@ -193,11 +274,7 @@ export default function PackageCreatePage() {
               </h3>
             </div>
             <div className="flex flex-col items-center px-6 max-w-[25rem]">
-              <span className="text-[12px] text-[#525866] ">{`Are you sure you want to discard ${
-                currentPackage?.package
-                  ? `"${currentPackage.package}"`
-                  : "this package"
-              }?`}</span>
+              <span className="text-[12px] text-[#525866] ">{`Are you sure you want to discard ${currentPackageName} package?`}</span>
             </div>
             <DialogFooter className="border-t border-t-[#E2E4E9] py-4 px-6 justify-center">
               <DialogTrigger asChild>
@@ -293,15 +370,17 @@ export default function PackageCreatePage() {
         </Dialog>
         <CreateEditService
           mode="edit"
-          showServiceListModal={showServiceListModal}
           setShowServiceListModal={setShowServiceListModal}
-          addServiceIndex={addServiceIndex}
           setAddServiceIndex={setAddServiceIndex}
           selectedServiceData={selectedServiceData}
           setSelectedServiceData={setSelectedServiceData}
           setOpenDeleteDialog={setOpenDeleteDialog}
           currentPackageName={currentPackageName}
           setCurrentPackageName={setCurrentPackageName}
+          packageList={packageList?.data?.data || []}
+          loading={detailsLoading}
+          editMode={editMode}
+          currentPackageId={currentPackageId}
         />
       </div>
     </>

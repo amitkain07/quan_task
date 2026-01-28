@@ -9,33 +9,30 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-  ExportIcon,
-  Input,
-  Label,
-  LabelInput,
-  useToast,
+  Input
 } from "@spmfrontend/ui-components";
-import { ArrowLeft, Plus, Search, Trash, Trash2 } from "lucide-react";
+import { Plus, Search, Trash2 } from "lucide-react";
 import { v4 as uuidv4 } from "uuid";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import CreateEditService from "../CreateEditService";
-import { DUMMY_SERVICE_LIST } from "../dummyData";
+import { useDataStore } from "@/app/store/data.store";
+import { apiGet } from "@/app/helper/api";
 export default function PackageCreatePage() {
   const router = useRouter();
-  const toast = useToast();
+  const params = useSearchParams();
+  const customfetch = useDataStore((s: any) => s.fetch);
+  const cache = useDataStore((s: any) => s.cache);
+  const servicesList = cache["serviceList"];
+  const packageList = cache["packageList"];
   const [openDiscardDialog, setOpenDiscardDialog] = useState(false);
-  const [currentPackage, setCurrentPackage] = useState<any>(null);
-  const [servicesList, setServicesList] = useState<any>([]);
   const [addServiceIndex, setAddServiceIndex] = useState(null);
   const [showServiceListModal, setShowServiceListModal] = useState(false);
   const [selectedServiceData, setSelectedServiceData] = useState<any>([]);
   const [currentSelectedService, setCurrentSelectedService] = useState<any>([]);
   const [showServiceTypeModal, setShowServiceTypeModal] = useState(false);
+  const [copyPackageLoading, setCopyPackageLoading] = useState(false);
+  const [copyMode, setCopyMode] = useState(false);
   const [currentPackageName, setCurrentPackageName] = useState("");
-
-  useEffect(() => {
-    setServicesList(DUMMY_SERVICE_LIST);
-  }, []);
 
   const calculateServiceSubtotal = (services: any) => {
     let total = 0;
@@ -60,8 +57,11 @@ export default function PackageCreatePage() {
   };
 
   const createSelectedService = (service: any) => ({
-    ...service, // includes master id
-    selected_service_id: uuidv4(), // UNIQUE per add
+    ...service,
+    selected_service_id: uuidv4(),
+    billing_mode: service?.price_type === "INCLUDED" ? "NOT_BILLED" : service?.price_type === "FIXED" ? "AUTOMATIC" : "MANUAL",
+    discount_type: "PERCENTAGE",
+    price_charge_type: 'PER_DAY',
   });
 
   const handleSelectService = (service: any) => {
@@ -96,7 +96,7 @@ export default function PackageCreatePage() {
     if (currentServiceData.length == 0) {
       currentServiceData[0] = {
         type: type,
-        package: currentPackage ? currentPackage : "",
+        package: currentPackageName ? currentPackageName : "",
         service_subtotal: calculateServiceSubtotal([currentSelectedService]),
         service_duration_type: "MONTHS",
         service_duration: 1,
@@ -109,7 +109,7 @@ export default function PackageCreatePage() {
     } else {
       let newData = {
         type: type,
-        package: currentPackage ? currentPackage : "",
+        package: currentPackageName ? currentPackageName : "",
         service_subtotal: calculateServiceSubtotal([currentSelectedService]),
         service_duration_type: "MONTHS",
         service_duration: 1,
@@ -126,9 +126,79 @@ export default function PackageCreatePage() {
     setShowServiceTypeModal(false);
   };
 
+  const getServicesList = async () => {
+    customfetch("serviceList", () => apiGet<Credential[]>("/services/list").then((r) => r.data));
+  }
+
+  const getPackageList = async () => {
+    customfetch("packageList", () => apiGet<Credential[]>("/package/list").then((r) => r.data));
+  }
+
+  const modifyServiceData = (services: any) => {
+    let modifiedServiceData: any = [];
+    services?.forEach((item: any) => {
+      if (modifiedServiceData?.some((data: any) => data.service_card_id == item.service_card_id)) {
+        modifiedServiceData = modifiedServiceData?.map((data: any) => {
+          if (data.service_card_id == item.service_card_id) {
+            return {
+              ...data,
+              services: [...data.services, item]
+            }
+          }
+          return data;
+        })
+      } else {
+        let newObj = {
+          type: item.service_billing_type,
+          package: item?.package_name ? item?.package_name : '',
+          package_id: item?.package_id ? item?.package_id : null,
+          service_subtotal: calculateServiceSubtotal(services || [item]),
+          service_duration_type: item?.service_duration_type,
+          service_duration: item?.service_duration,
+          service_billing_on: item?.service_billing_on,
+          service_billing_start_date: item?.service_billing_start_date,
+          service_card_id: item?.service_card_id ? item?.service_card_id : uuidv4(),
+          services: [item],
+          tax_rate_enabled: item?.tax_rate_enabled
+        }
+        modifiedServiceData.push(newObj);
+      }
+    })
+    setSelectedServiceData(modifiedServiceData);
+  }
+
+  const getPackageData = async (packageId: string) => {
+    setCopyPackageLoading(true);
+    await apiGet<any>(`/package?package_id=${packageId}`)
+    .then((res) => {
+      if (res?.data?.success) {
+        let packageData = res.data?.data;
+        setCurrentPackageName(`${packageData.package_name} (Copy)`);
+        modifyServiceData(packageData.package_services);
+        setCopyPackageLoading(false);
+      }
+    }).catch((err) => {
+      console.log("Error fetching package data:", err);
+      setCopyPackageLoading(false);
+    });
+  }
+
+  useEffect(() => {
+    getServicesList();
+    getPackageList();
+  }, []);
+
+  useEffect(() => {
+    let duplicatePackageId = params.get("duplicatePackageId");
+    if (duplicatePackageId) {
+      setCopyMode(true);
+      getPackageData(duplicatePackageId);
+    }
+  }, [params]);
+
   return (
     <>
-      <div className="px-8 py-6 ">
+      <div className="px-8 py-6">
         <Dialog open={showServiceListModal} onOpenChange={handleServiceClose}>
           <DialogContent className="w-[500px] p-0">
             <DialogHeader className="border-b border-[#E2E4E9] py-4 px-5 flex flex-col gap-4">
@@ -149,7 +219,7 @@ export default function PackageCreatePage() {
               </div>
             </DialogHeader>
             <div className="flex flex-col gap-3 px-3 max-h-[35vh] overflow-y-auto">
-              {servicesList.map((service: any, index: any) => (
+              {servicesList?.data?.data.map((service: any, index: any) => (
                 <span
                   key={`${index}_${service.service_name}`}
                   className="px-4 py-2 cursor-pointer hover:bg-[#f1f5f9] rounded-md"
@@ -184,8 +254,8 @@ export default function PackageCreatePage() {
             </div>
             <div className="flex flex-col items-center px-6 max-w-[25rem]">
               <span className="text-[12px] text-[#525866] ">{`Are you sure you want to discard ${
-                currentPackage?.package
-                  ? `"${currentPackage.package}"`
+                currentPackageName
+                  ? `"${currentPackageName}"`
                   : "this package"
               }?`}</span>
             </div>
@@ -283,15 +353,16 @@ export default function PackageCreatePage() {
         </Dialog>
         <CreateEditService
           mode="create"
-          showServiceListModal={showServiceListModal}
           setShowServiceListModal={setShowServiceListModal}
-          addServiceIndex={addServiceIndex}
           setAddServiceIndex={setAddServiceIndex}
           selectedServiceData={selectedServiceData}
           setSelectedServiceData={setSelectedServiceData}
           setOpenDiscardDialog={setOpenDiscardDialog}
           currentPackageName={currentPackageName}
           setCurrentPackageName={setCurrentPackageName}
+          packageList={packageList?.data?.data || []}
+          loading={copyPackageLoading}
+          copyMode={copyMode}
         />
       </div>
     </>
