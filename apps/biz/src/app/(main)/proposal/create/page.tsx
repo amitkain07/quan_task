@@ -2596,6 +2596,25 @@ export default function ProposalCreatePage() {
         customfetch("serviceList", () => apiGet<any>("/services/list").then((r) => r.data));
     }
 
+    const getPackagesList = async () => {
+        await apiGet<any>(`/package/name/list`)
+            .then((res) => {
+                if (res.data.success) {
+                    let packNameList = res.data.data?.map((item: any) => {
+                        return {
+                            name: item.package_name,
+                            value: item.id,
+                            services: item.package_services,
+                        }
+                    });
+                    setPackagesList(packNameList);
+                }
+            })
+            .catch((err) => {
+                console.log("error in getting package name list", err);
+            }); 
+    }
+
     const modifyServiceData = (services: any) => {
         let modifiedServiceData: any = [];
         if (services?.some((item: any) => item.package_name || item.package_id)) {
@@ -2933,11 +2952,11 @@ export default function ProposalCreatePage() {
             flagCode: country.code.toLowerCase(),
         }));
         setCountryOptions(countries);
-        setPackagesList([]); // update with package list api data
         getCredList();
         getInternalClientList();
         getBusinessUserList();
         getServiceList();
+        getPackagesList();
     }, []);
 
     useEffect(() => {
