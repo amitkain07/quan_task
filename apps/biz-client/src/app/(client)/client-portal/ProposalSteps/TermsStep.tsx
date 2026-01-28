@@ -16,7 +16,8 @@ export const TermsStep = ({
     setExpendAddDocs,
     expendAddDocs,
     isCurrentUserSigned,
-    getCurrentUserSignData
+    getCurrentUserSignData,
+    previewMode
 }: {
     proposalDetails: any;
     handleViewAddDoc: any;
@@ -29,6 +30,7 @@ export const TermsStep = ({
     expendAddDocs: any;
     isCurrentUserSigned: any;
     getCurrentUserSignData: any;
+    previewMode: boolean;
 
 }) => {
 
@@ -55,6 +57,7 @@ export const TermsStep = ({
                         originalPdfUrl={selectedDoc?.original_pdf_url}
                         fields={selectedDoc?.fields}
                         setAddDocSignedValue={setAddDocSignedValue}
+                        previewMode={previewMode}
                     />
                 </div>
             :
@@ -95,10 +98,10 @@ export const TermsStep = ({
                                             <Button
                                                 variant="default"
                                                 size="sm"
-                                                style={{ backgroundColor: proposalDetails?.proposal_theme_data?.theme_color }}
+                                                style={{ backgroundColor: proposalDetails?.proposal_theme_data?.theme_color || '#375dfb' }}
                                                 onClick={() => handleViewAddDoc(doc, idx)}
                                             >
-                                                {(doc?.fields?.length == 0 || doc?.signed_pdf_url) ? 'View' : 'Review & Sign'}
+                                                {(doc?.fields?.length == 0 || doc?.signed_pdf_url || previewMode) ? 'View' : 'Review & Sign'}
                                             </Button>
                                         </div>
                                     </div>

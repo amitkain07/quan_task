@@ -271,9 +271,9 @@ const AdditionalDocStep = forwardRef<AdditionalDocStepRef, AdditionalDocStepProp
             }).then(res => res.json());
             if (res.success) {
                 setAdditionalDocLoading(false);
-                setCurrentStep("Terms & Sign");
+                setCurrentStep("Payments");
                 const params = new URLSearchParams(searchParams.toString());
-                params.set("step", 'Terms & Sign');
+                params.set("step", 'Payments');
                 router.replace(`?${params.toString()}`, { scroll: false });
                 toast.push({ message: res.message, type: "success" });
             } else {
