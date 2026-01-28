@@ -54,10 +54,12 @@ export function MultiSelect({
                   {selectList.find((tag: any) => tag.value === value)?.label}
                   <div
                     className="ml-1 rounded-full outline-none ring-offset-background focus:ring-2 focus:ring-ring focus:ring-offset-2"
-                    onClick={() =>
-                      updatedSelectedValues(
-                        selectedValues.filter((v) => v !== value)
-                      )
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        updatedSelectedValues(
+                          selectedValues.filter((v) => v !== value)
+                        )
+                      }
                     }
                     onKeyDown={(e) => {
                       if (e.key === "Enter") {
