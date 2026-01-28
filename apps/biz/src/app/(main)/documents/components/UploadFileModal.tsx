@@ -59,6 +59,11 @@ function fakeUploadApi(onProgress: (p: number) => void) {
     }, 300);
   });
 }
+type FileUploadState = {
+  file: File;
+  step: "idle" | "uploading" | "failed" | "completed";
+  progress: number;
+};
 
 export default function UploadFileModal({
   open,
