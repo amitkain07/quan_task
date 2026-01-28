@@ -113,6 +113,16 @@ export default function DealDetailsDrawer({
         }
     };
 
+    const validProposalValues = (editedDeal.proposal ?? []).filter(v =>
+        proposals.some(p => p.value === v)
+    );
+
+    const selectedProposals = proposals.filter(p =>
+        validProposalValues.includes(p.value)
+    );
+
+
+
     return (
         <Drawer direction="right" open={open} onOpenChange={setOpen}>
             <DrawerContent>
@@ -410,16 +420,16 @@ export default function DealDetailsDrawer({
                                                             searchPlaceholder="Search proposal"
                                                             listPlaceholder="Attach proposal"
                                                             emptyOptionsMessage="No proposals found"
-                                                            selectedValues={Array.isArray(editedDeal.proposal) ? editedDeal.proposal : []}
+                                                            selectedValues={validProposalValues}
                                                             updatedSelectedValues={(values) => {
                                                                 handleUpdate({ proposal: values });
                                                             }}
-                                                            className="w-[200px]"
+                                                            className="w-[200px] z-10 h-10 overflow-y-auto"
                                                         />
                                                     </div>
 
-                                                    {proposals.length > 0 ? (
-                                                        proposals.map((p) => (
+                                                    {selectedProposals.length > 0 ? (
+                                                        selectedProposals.map((p) => (
                                                             <div
                                                                 key={p.value}
                                                                 className="flex items-center gap-3 w-full border border-[#E2E4E9] rounded-xl px-4 py-3 bg-white"
