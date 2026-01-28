@@ -1481,6 +1481,7 @@ export default function ClientPortalContent() {
                                                         expendAddDocs={expendAddDocs}
                                                         isCurrentUserSigned={isCurrentUserSigned}
                                                         getCurrentUserSignData={getCurrentUserSignData}
+                                                        previewMode={previewMode}
                                                     />
                                                 }
                                                 {currentProposalStep === 'Next Step' &&
@@ -1507,7 +1508,7 @@ export default function ClientPortalContent() {
                                                 </Button>
                                                 {!selectedDoc?.signed_pdf_url &&
                                                     <Button
-                                                        disabled={finishSignInLoading}
+                                                        disabled={finishSignInLoading || previewMode}
                                                         style={{ backgroundColor: proposalDetails?.proposal_theme_data?.theme_color || '#375dfb' }}
                                                         variant="default"
                                                         className="flex items-center gap-2"
