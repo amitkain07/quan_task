@@ -127,7 +127,9 @@ const ShortableRow = ({
                                         ))}
                                     </DropdownMenuContent>
                                 </DropdownMenu>
-                            </DropdownMenuItem>}
+                            </DropdownMenuItem>
+                            
+                            }
                         <DropdownMenuItem
                             onClick={() => removeService(index, serviceListIndex)}
                             className={`rounded-[8px] py-2 px-3`}

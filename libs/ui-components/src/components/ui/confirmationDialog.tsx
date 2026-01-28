@@ -9,7 +9,8 @@ const ConfirmationDialog = ({
     description,
     primaryBtnText = "Confirm",
     showSecondaryBtn = false,
-    secndryBtnText = "Cancel"
+    secndryBtnText = "Cancel",
+    onYes
 } : {
     show: boolean
     setShow: any
@@ -18,6 +19,7 @@ const ConfirmationDialog = ({
     primaryBtnText: string
     showSecondaryBtn?: boolean
     secndryBtnText?: string
+    onYes : any
 }) => {
     return (
         <Dialog open={show} onOpenChange={setShow}>
@@ -30,7 +32,7 @@ const ConfirmationDialog = ({
                     </DialogDescription>
                     <DialogFooter>
                         <DialogTrigger asChild>
-                            {showSecondaryBtn && <Button>{secndryBtnText}</Button>}
+                            {showSecondaryBtn && <Button onClick={() => onYes()}>{secndryBtnText}</Button>}
                             <Button onClick={() => setShow(false)}>{primaryBtnText}</Button>
                         </DialogTrigger>
                     </DialogFooter>

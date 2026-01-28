@@ -645,17 +645,17 @@ export default function ProposalListPage() {
                                         >
                                             <FunnelX size={16} />
                                             Clear Filter
-                                            <Badge className="-top-1 -right-2 absolute z-10 h-5 min-w-5 rounded-full px-1 text-xs">
-                                                {getAppliedFilterCount()}
-                                            </Badge>
                                         </Button>
                                     )}
                                     <DropdownMenu open={showFilters} onOpenChange={setShowFilters}>
                                         <DropdownMenuTrigger asChild>
-                                            {!isFilterApplied() && <Button variant="secondaryoutline" className="bg-white h-[40px] border border-[#E5E5E5] relative">
+                                            <Button variant="secondaryoutline" className="bg-white h-[40px] border border-[#E5E5E5] relative">
                                                 <ListFilter size={16} />
                                                 Filter
-                                            </Button>}
+                                                {isFilterApplied() && <Badge className="-top-1 -right-2 absolute z-10 h-5 min-w-5 rounded-full px-1 text-xs">
+                                                    {getAppliedFilterCount()}
+                                                </Badge>}
+                                            </Button>
                                         </DropdownMenuTrigger>
                                         <DropdownMenuContent align="end" className="w-[360px] border rounded-[10px] border-[#E2E4E9] p-0">
                                             <div className="flex items-center justify-between border-b border-[#E2E4E9] p-4">
