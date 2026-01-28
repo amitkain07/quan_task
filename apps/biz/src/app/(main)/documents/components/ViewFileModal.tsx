@@ -5,7 +5,7 @@ import { Trash2, Download, ExternalLink, X, SendHorizonal } from "lucide-react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { documentDetails } from "../dummyData";
 import Image from "next/image";
-import { Input } from "@spmfrontend/ui-components";
+import { Button, Input } from "@spmfrontend/ui-components";
 
 export default function ViewFileModal({
   open,
@@ -24,7 +24,7 @@ export default function ViewFileModal({
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/80 " />
 
-        <Dialog.Content className="fixed right-0 top-0 z-50  my-4 rounded-2xl  mx-4 max-w-[420px] min-w-[420px] bg-white shadow-xl outline-none flex flex-col">
+        <Dialog.Content className="fixed right-0 top-0 z-50 h-[98vh] my-4 rounded-2xl  mx-4 max-w-[420px] min-w-[420px] bg-white shadow-xl outline-none flex flex-col">
           <div className="flex items-start justify-between  p-4">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 ">
@@ -49,8 +49,8 @@ export default function ViewFileModal({
             </Dialog.Close>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-4 space-y-4">
-            <div className="rounded-lg bg-[#F7F8FA]   pt-3  flex justify-center">
+          <div className="flex-1 overflow-y-auto px-4 space-y-2">
+            <div className="rounded-lg bg-[#F7F8FA]  pt-2  flex justify-center">
               <Image
                 src="/assets/components/SAPimage.png"
                 alt="preview"
@@ -107,6 +107,12 @@ export default function ViewFileModal({
                   {doc?.status}
                 </span>
               </div>
+
+              <div className="grid grid-cols-[160px_10px_1fr] items-center">
+                <span className="text-[#525866] text-sm">Send By Email </span>
+                <span className="text-[#525866] text-sm">:</span>
+                <Button variant='ghost' className="inline-flex items-center h-8 w-24 bg-[#375DFB]   font-medium p-1 ] text-white hover:bg-[#2e57fa] hover:text-white">Send</Button>
+              </div>
             </div>
 
             <div className="flex justify-between">
@@ -143,7 +149,7 @@ export default function ViewFileModal({
 
               <div className="mt-3 ">
                 {activeTab === "activity" && (
-                  <div className="flex flex-col h-[calc(100vh-490px)] w-full gap-3 overflow-auto border border-[#E2E4E9] rounded-lg p-2">
+                  <div className="flex flex-col h-[calc(100vh-480px)] w-full gap-3 overflow-auto border border-[#E2E4E9] rounded-lg p-2">
                     {doc.activity.map((item) => (
                       <ActivityItem
                         key={item.id}
@@ -155,7 +161,7 @@ export default function ViewFileModal({
                 )}
 
                 {activeTab === "note" && (
-                  <div className="flex relative flex-col h-[calc(100vh-490px)]  w-full gap-3 overflow-auto border border-[#E2E4E9] rounded-lg p-3">
+                  <div className="flex relative flex-col h-[calc(100vh-480px)]  w-full gap-3 overflow-auto border border-[#E2E4E9] rounded-lg p-3">
                     <div className="flex flex-col gap-3 max-h-full  overflow-y-auto">
                       {doc.notes?.length ? (
                         doc.notes.map((note) => (
