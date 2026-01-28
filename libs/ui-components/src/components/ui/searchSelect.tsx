@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronDown, Plus, Search } from "lucide-react";
+import { Check, ChevronDown, Plus, Search, X } from "lucide-react";
 import { useState } from "react";
 import {
     Command,
@@ -35,6 +35,7 @@ const SearchableSelect = ({
     showAddOwnerFooter = false,
     showSyncFooter = true,
     onAddOwnerClick,
+    isClearable = false
 }: {
     options: any;
     value?: string;
@@ -50,6 +51,7 @@ const SearchableSelect = ({
     showAddOwnerFooter?: boolean;
     showSyncFooter?: boolean;
     onAddOwnerClick?: () => void;
+    isClearable?: boolean;
 }) => {
     const [open, setOpen] = useState(false);
     const [search, setSearch] = useState("");
@@ -89,7 +91,18 @@ const SearchableSelect = ({
                         )}
                         <span className={`truncate text-[12px] ${selectedOptions?.label ? '' : 'text-[#868C98]'}`}>{selectedOptions?.label || placeholder}</span>
                     </div>
-                    {showAsDropdown ? <ChevronDown className="ml-2 size-4 shrink-0 opacity-50" /> : <Search className="ml-2 size-4 shrink-0 opacity-50" />}
+                    {isClearable && value ? (
+                        <div
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                onValueChange("");
+                            }}
+                            className="ml-2 size-4 shrink-0 opacity-50"
+                        >
+                            <X className="size-4" />
+                        </div>
+                    ) :
+                    showAsDropdown ? <ChevronDown className="ml-2 size-4 shrink-0 opacity-50" /> : <Search className="ml-2 size-4 shrink-0 opacity-50" />}
                 </button>
             </PopoverTrigger>
             <PopoverContent onWheel={(e) => e.stopPropagation()} align="start" className="w-[--radix-popover-trigger-width] p-0">

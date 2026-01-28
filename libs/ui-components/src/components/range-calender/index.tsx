@@ -3,7 +3,7 @@
 import { Button } from "../ui/button";
 import { Calendar } from "../ui/calender";
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
-import { CalendarIcon } from "lucide-react";
+import { CalendarIcon, X } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 
@@ -13,7 +13,10 @@ export function RangeCalender({
     cancelDateRange,
     handleDateChange,
     applyDateRange,
-    date
+    date,
+    className,
+    emptyPlaceholder = 'Select Date Range',
+    isClearable = false,
 }: {
     calendarOpen: any;
     handleCalenderOpen: any;
@@ -21,22 +24,26 @@ export function RangeCalender({
     handleDateChange: any;
     applyDateRange: any;
     date: any;
+    className?: string;
+    emptyPlaceholder?: string;
+    isClearable?: boolean;
 }) {
 
   return (
     <Popover open={calendarOpen} onOpenChange={handleCalenderOpen}>
         <PopoverTrigger asChild>
-            <div className="mt-1 w-full flex items-center gap-2 border border-[#E2E4E9] rounded-[10px] px-3 py-2 h-[40px] data-[state=open]:border-[#4D4DFF] data-[state=open]:shadow-[0px_0px_0px_4px_#4D4DFF33]">
-                <CalendarIcon className="mr-2 h-4 w-4" />
+            <div className={cn('mt-1 w-full flex items-center gap-2 border border-[#E2E4E9] rounded-[10px] px-3 py-2 h-[40px] data-[state=open]:border-[#4D4DFF] data-[state=open]:shadow-[0px_0px_0px_4px_#4D4DFF33]', className)}>
+                <CalendarIcon className="mr-2 h-4 w-4" color="#868C98" />
                 <div
                     className={cn(
-                        "w-full justify-around text-left font-normal flex items-center text-sm",
+                        "w-full text-left font-normal flex items-center text-sm",
                         !date && "text-muted-foreground"
                     )}
                 >
-                    {date?.from ? format(date?.from, "d/MM/yyyy") : <span>d/mm/yyyy</span>}
-                    <span className="mx-2">to</span>
-                    {date?.to ? format(date?.to, "d/MM/yyyy") : <span>d/mm/yyyy</span>}
+                    <span className={`text-[12px] ${date?.from ? '' : 'text-[#868C98]'}`}>{date?.from ? format(date?.from, "d/MM/yyyy") : emptyPlaceholder}</span>
+                    {date?.from && date?.to && <span className="mx-2 text-[12px]">to</span>}
+                    <span className="text-[12px]">{date?.to ? format(date?.to, "d/MM/yyyy") : ''}</span>
+                    {isClearable && date?.from && date?.to && <span onClick={(e) => { e.stopPropagation(); cancelDateRange()}}><X className="ml-6 h-4 w-4 cursor-pointer" strokeWidth={2} /></span>}
                 </div>
             </div>
             </PopoverTrigger>
