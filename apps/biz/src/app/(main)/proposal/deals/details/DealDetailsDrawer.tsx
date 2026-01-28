@@ -20,10 +20,11 @@ import {
     DialogTitle,
     Separator,
     DialogFooter,
+    MultiSelect,
 } from "@spmfrontend/ui-components";
-import { X, Trash2, Pencil, RefreshCcw, Plus, FileText, Download, CircleCheck, Search, SendHorizonal } from "lucide-react";
-import { Deal, Status, Priority, DrawerTab } from "../Types";
-import { statusOptions, proposals, otherDocs, notes, activities } from "../MockData";
+import { X, Trash2, Pencil, RefreshCcw, FileText, Download, CircleCheck, Search, SendHorizonal } from "lucide-react";
+import { Deal, Status, Priority, DrawerTab, Option } from "../Types";
+import { statusOptions, otherDocs, notes, activities } from "../MockData";
 import StatusBadge from "../list/StatusBadge";
 
 type DealDetailsDrawerProps = {
@@ -34,6 +35,7 @@ type DealDetailsDrawerProps = {
     onDelete: (dealId: string) => void;
     onEdit: (deal: Deal) => void;
     activeTab?: DrawerTab;
+    proposals: Option<string>[];
 };
 
 type MarkAsStatus = "Won" | "Lost";
@@ -46,6 +48,7 @@ export default function DealDetailsDrawer({
     onDelete,
     onEdit,
     activeTab,
+    proposals,
 }: DealDetailsDrawerProps) {
 
     const toast = useToast();
@@ -87,9 +90,7 @@ export default function DealDetailsDrawer({
     };
 
     const handleDelete = () => {
-        onDelete(String(editedDeal.id));
         setOpen(false);
-
         toast.push({ message: "Deals Deleted Successfully", type: "success" });
     };
 
@@ -396,31 +397,36 @@ export default function DealDetailsDrawer({
 
                                         {(proposals.length > 0 || otherDocs.length > 0) ? (
                                             <div className="flex flex-col gap-6 w-full">
-
                                                 <div className="flex flex-col gap-3">
                                                     <div className="flex justify-between items-center">
                                                         <span className="text-[14px] font-semibold text-[#0A0A0A]">
                                                             Attach Proposals
                                                         </span>
 
-                                                        <Button
-                                                            variant="secondaryoutline"
-                                                            className="flex items-center gap-2 text-[14px] font-medium text-[#525866]"
-                                                        >
-                                                            <Plus className="h-4 w-4" />
-                                                            Attach Proposal
-                                                        </Button>
+                                                        <MultiSelect
+                                                            key={proposals.length}
+                                                            selectList={proposals}
+                                                            showSearch
+                                                            searchPlaceholder="Search proposal"
+                                                            listPlaceholder="Attach proposal"
+                                                            emptyOptionsMessage="No proposals found"
+                                                            selectedValues={Array.isArray(editedDeal.proposal) ? editedDeal.proposal : []}
+                                                            updatedSelectedValues={(values) => {
+                                                                handleUpdate({ proposal: values });
+                                                            }}
+                                                            className="w-[200px]"
+                                                        />
                                                     </div>
 
                                                     {proposals.length > 0 ? (
                                                         proposals.map((p) => (
                                                             <div
-                                                                key={p.id}
+                                                                key={p.value}
                                                                 className="flex items-center gap-3 w-full border border-[#E2E4E9] rounded-xl px-4 py-3 bg-white"
                                                             >
                                                                 <FileText className="h-5 w-5 text-[#525866]" />
                                                                 <span className="text-[14px] font-medium text-[#0A0A0A]">
-                                                                    {p.name}
+                                                                    {p.label}
                                                                 </span>
                                                             </div>
                                                         ))
@@ -633,45 +639,47 @@ export default function DealDetailsDrawer({
                     </div>
                 </div>
             </DrawerContent>
-            {isDeleteOpen && (
-                <Dialog open={isDeleteOpen} onOpenChange={() => setIsDeleteOpen(false)}>
-                    <DialogContent isClosable={false} className="w-[380px] rounded-[16px] py-6">
-                        <DialogHeader>
-                            <DialogTitle className="font-semibold text-center text-[16px]">
-                                <div className="flex flex-col items-center  pb-4">
-                                    <Trash2 className="w-12 h-12 p-3 bg-[#FDEDF0] rounded-[16px] text-[#DF1C41]" />
-                                </div>
-                                Delete Deals?
-                            </DialogTitle>
-                        </DialogHeader>
+            {
+                isDeleteOpen && (
+                    <Dialog open={isDeleteOpen} onOpenChange={() => setIsDeleteOpen(false)}>
+                        <DialogContent isClosable={false} className="w-[380px] rounded-[16px] py-6">
+                            <DialogHeader>
+                                <DialogTitle className="font-semibold text-center text-[16px]">
+                                    <div className="flex flex-col items-center  pb-4">
+                                        <Trash2 className="w-12 h-12 p-3 bg-[#FDEDF0] rounded-[16px] text-[#DF1C41]" />
+                                    </div>
+                                    Delete Deals?
+                                </DialogTitle>
+                            </DialogHeader>
 
-                        <p className="text-[14px] text-[#525866] text-center">
-                            Are you sure you want to delete this deals? This action cannot be undone.
-                        </p>
+                            <p className="text-[14px] text-[#525866] text-center">
+                                Are you sure you want to delete this deals? This action cannot be undone.
+                            </p>
 
-                        <Separator className="my-2" />
+                            <Separator className="my-2" />
 
-                        <DialogFooter>
-                            <Button
-                                variant="secondaryoutline"
-                                className="w-full"
-                                onClick={() => setIsDeleteOpen(false)}
-                            >
-                                Cancel
-                            </Button>
+                            <DialogFooter>
+                                <Button
+                                    variant="secondaryoutline"
+                                    className="w-full"
+                                    onClick={() => setIsDeleteOpen(false)}
+                                >
+                                    Cancel
+                                </Button>
 
-                            <Button
-                                variant="danger"
-                                className="w-full flex items-center gap-2"
-                                onClick={() => { handleDelete() }}
-                            >
-                                Delete Deals
-                            </Button>
-                        </DialogFooter>
-                    </DialogContent>
-                </Dialog >
-            )}
-        </Drawer>
+                                <Button
+                                    variant="danger"
+                                    className="w-full flex items-center gap-2"
+                                    onClick={() => { handleDelete() }}
+                                >
+                                    Delete Deals
+                                </Button>
+                            </DialogFooter>
+                        </DialogContent>
+                    </Dialog >
+                )
+            }
+        </Drawer >
 
     );
 }

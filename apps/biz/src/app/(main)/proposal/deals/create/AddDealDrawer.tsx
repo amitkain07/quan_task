@@ -10,6 +10,7 @@ import {
   DrawerTitle,
   Input,
   Label,
+  MultiSelect,
   SearchableSelect,
   Select,
   SelectContent,
@@ -19,13 +20,11 @@ import {
   SelectValue,
 } from "@spmfrontend/ui-components";
 import { CheckCircle2, Dot, Loader2, Trash2, X } from "lucide-react";
-import type { Priority, Status, UploadStatus } from "../Types";
+import type { Option, Priority, Status, UploadStatus } from "../Types";
 import type { DealForm } from "../Types";
 import { PhoneNumberCodeInput } from "@/app/(main)/common/PhoneInputComponent";
 import StatusBadge from "../list/StatusBadge";
 import Editor from "@/app/(main)/common/LexicalEditor";
-
-type Option<T = string> = { label: string; value: T };
 
 export type AddDealDrawerProps = {
   open: boolean;
@@ -40,9 +39,9 @@ export type AddDealDrawerProps = {
   setDealForm: React.Dispatch<React.SetStateAction<DealForm>>;
   clientOptions: Option[];
   ownerOptions: Option[];
-  proposalOptions: Option[];
   statusOptions: Option<Status>[];
   priorityOptions: Option<Priority>[];
+  proposals: Option<string>[];
   calendarOpen: boolean;
   setCalendarOpen: React.Dispatch<React.SetStateAction<boolean>>;
   uploadStatus: UploadStatus;
@@ -71,9 +70,9 @@ const AddDealDrawer: React.FC<AddDealDrawerProps> = ({
   setDealForm,
   clientOptions,
   ownerOptions,
-  proposalOptions,
   statusOptions,
   priorityOptions,
+  proposals,
   calendarOpen,
   setCalendarOpen,
   uploadStatus,
@@ -139,7 +138,7 @@ const AddDealDrawer: React.FC<AddDealDrawerProps> = ({
                     onClick={() => onSave()}
                   >
                     {loading && <Loader2 className="animate-spin" />}
-                     Save
+                    Save
                   </Button>
                 </div>
               </div>
@@ -464,20 +463,23 @@ const AddDealDrawer: React.FC<AddDealDrawerProps> = ({
                 <Label className="text-[14px]">
                   Attach Proposal
                 </Label>
-
-                <SearchableSelect
-                  options={proposalOptions}
-                  value={dealForm.attachProposal}
-                  onValueChange={(value) =>
-                    setDealForm((p) => ({ ...p, attachProposal: value }))
-                  }
-                  placeholder="Select proposal"
-                  selectClassName="w-full"
-                  showAsDropdown={true}
-                  showSearch={true}
-                  emptyOptionsMessage="No proposals found"
+                
+                <MultiSelect
+                  key={proposals.length}
+                  selectList={proposals}
                   searchPlaceholder="Search proposal"
+                  showSearch={true}
+                  listPlaceholder="Select proposal"
+                  emptyOptionsMessage="No proposals found"
+                  selectedValues={dealForm.proposal}
+                  updatedSelectedValues={(values) =>
+                    setDealForm((p) => ({
+                      ...p,
+                      proposal: values,
+                    }))
+                  }
                 />
+
               </div>
 
               <div className="flex flex-col gap-1 mb-6">

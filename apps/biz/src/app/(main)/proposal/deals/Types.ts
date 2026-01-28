@@ -2,6 +2,7 @@ export type Priority = 'Low' | 'Medium' | 'High';
 export type Status = 'New Lead' | 'Prospecting' | 'Qualified' | 'Proposal Sent' | 'Negotiating' | 'Won' | 'Lost';
 export type UploadStatus = "idle" | "uploading" | "success";
 export type DrawerTab = "contact" | "files" | "notes" | "activity";
+export type Option<T = string> = { label: string; value: T };
 
 export interface Label {
     id: string;
@@ -25,7 +26,7 @@ export type Deal = {
     status: Status;
     value: number;
     owner: string;
-    proposal: string;
+    proposal: string[];
     priority: Priority;
     contactName: string;
     email: string;
@@ -49,12 +50,12 @@ export type DealForm = {
     contactCountryCode: string;
     dealName: string;
     status: Status | "";
+    proposal: string[];
     clientId: string;
     ownerId: string;
     value: number;
     projectedCloseDate: Date | "";
     priority: Priority | "";
-    attachProposal: string;
     attachDocs: File | null;
     notes: { json: string, html: string };
 };
@@ -67,12 +68,12 @@ export const initialDealForm: DealForm = {
     email: "",
     phone: "",
     status: "",
+    proposal: [],
     clientId: "",
     ownerId: "",
     value: 0,
     projectedCloseDate: new Date(),
     priority: "",
-    attachProposal: "",
     attachDocs: null,
     notes: { json: '', html: '' },
 };
@@ -86,6 +87,7 @@ export type DealDetails = Pick<
   | "status"
   | "email"
   | "phone"
+  | "proposal"
   | "owner"
   | "value"
   | "projectedCloseDate"

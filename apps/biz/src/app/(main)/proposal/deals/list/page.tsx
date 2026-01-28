@@ -5,14 +5,15 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import DealsTable from "./DealsTable";
 import { KanbanBoard } from "./kanban/board/KanbanBoard";
-import type { Status, Priority, DrawerTab } from "../Types";
-import { dealsData } from "../MockData";
+import type { Status, Priority, DrawerTab, Option } from "../Types";
 import {
+    dealsData,
     clientOptions,
     ownerOptions,
     proposalOptions,
     statusOptions,
     priorityOptions,
+    attachProposal,
     tabs,
     sortOptions,
     recentActivityOptions,
@@ -57,6 +58,10 @@ export default function DealsListPage() {
         }
     }, [openDealDrawer]);
 
+    const proposalOptionsForMultiSelect: Option<string>[] = attachProposal.map(p => ({
+        label: p.name,
+        value: String(p.id),
+    }));
 
     const handlePageChange = (data: any) => {
         setPagination({ ...pagination, page: data?.page || 1 });
@@ -616,7 +621,7 @@ export default function DealsListPage() {
                 ownerOptions={ownerOptions}
                 statusOptions={statusOptions}
                 priorityOptions={priorityOptions}
-                proposalOptions={proposalOptions}
+                proposals={proposalOptionsForMultiSelect}
                 calendarOpen={calendarOpen}
                 setCalendarOpen={setCalendarOpen}
                 uploadStatus={uploadStatus}
@@ -636,6 +641,7 @@ export default function DealsListPage() {
                         setSelectedDeal(null);
                     }}
                     activeTab={activeDrawerTab}
+                    proposals={proposalOptionsForMultiSelect}
                 />
             )}
         </>

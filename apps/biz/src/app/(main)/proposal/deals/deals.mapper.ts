@@ -12,4 +12,5 @@ export const mapDealToDetails = (deal: Deal): DealDetails => ({
     priority: deal.priority,
     email: deal.email,
     phone: deal.phone,
+    proposal: deal.proposal,
 });
