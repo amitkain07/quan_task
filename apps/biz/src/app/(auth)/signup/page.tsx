@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Button, useToast } from "@spmfrontend/ui-components";
 import { FcGoogle } from "react-icons/fc";
 import { useSignIn, useUser, useSignUp } from "@clerk/nextjs";
@@ -15,6 +15,7 @@ import { apiGet } from "@/app/helper/api";
 
 export default function LoginPage() {
   const setOrgId = useAuthStore((s: any) => s.setOrgId);
+  const searchParams = useSearchParams();
   const router = useRouter();
   const { signIn } = useSignIn();
   const { signUp } = useSignUp();
@@ -296,6 +297,7 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (!isLoaded) return;
+    const invitedUser = searchParams.get("is_invited");
     if (isLoaded && isSignedIn && user) {
       const email = user.primaryEmailAddress?.emailAddress;
       if(email) {
@@ -326,6 +328,18 @@ export default function LoginPage() {
             } else {
               router.push("/proposal/list");
             }
+        })();
+      }
+    } else if(invitedUser === "true") {
+      const token = searchParams.get("token");
+      const orgId = searchParams.get("org_id");
+      if(token && orgId) {
+        (async () => {
+          setOrgId(orgId);
+          Cookies.set("orgId", orgId);
+          Cookies.set("__org_session", token);
+          await getUserData();
+          router.push('proposal/list');
         })();
       }
     } else {
