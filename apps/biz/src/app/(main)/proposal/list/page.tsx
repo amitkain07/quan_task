@@ -13,6 +13,7 @@ import { faker } from "@faker-js/faker";
 import { format } from "date-fns";
 import { capitalizeFirstLetter, formatUSD } from "@/lib/utils";
 import { useDebounce } from "@/hooks/useDebounce";
+import { ProposalDetailsDrawer } from "../details/page";
 
 export type proposalStatuses = "All" | "DRAFT" | "AWAITING_ACCEPTANCE" | "ACCEPTED" | "LOST" | "WON" | "WORK_STARTED" | "ENDING_SOON" | "EXPIRED";
 
@@ -57,6 +58,7 @@ export default function ProposalListPage() {
     const [statusCounts, setStatusCounts] = useState<any>(defaultStatusCounts);
     const [pagination, setPagination] = useState<{ page: number; limit: number, totalPage: number }>({ page: 1, limit: 10, totalPage: 1 });
     const [openDeleteDialog, setOpenDeleteDialog] = useState(false);
+    const [openProposalDetails, setOpenProposalDetails] = useState(false);
     const [currentProposal, setCurrentProposal] = useState<any>(null);
     const [showFilters, setShowFilters] = useState<boolean>(false);
     const [filterApplied, setFilterApplied] = useState<boolean>(false);
@@ -183,33 +185,33 @@ export default function ProposalListPage() {
     }
 
     const fetchProposals = async (applyFilter: boolean = false) => {
-        setProposalList({ data: null, loading: true , error: null });
+        setProposalList({ data: null, loading: true, error: null });
         let apiUrl = `/proposal/list?page=${pagination.page}&limit=${pagination.limit}&status=${status}`;
         if (applyFilter) {
             apiUrl = `${apiUrl}&client_id=${filterData?.client_id?.join(',')}&created_from=${filterData.created_from}&created_to=${filterData.created_to}&contract_start_from=${filterData.contract_start_from}&contract_start_to=${filterData.contract_start_to}&amount=${filterData.amount}&search_term=${debouncedSearch}`;
         }
         await apiGet<any>(apiUrl)
-        .then(res => {
-            if(res?.data?.data && res.data.success) {
-                if (applyFilter) {
-                    setFilterApplied(true);
+            .then(res => {
+                if (res?.data?.data && res.data.success) {
+                    if (applyFilter) {
+                        setFilterApplied(true);
+                    }
+                    setProposalList({ data: res.data.data, loading: false, error: null });
+                    setStatusCounts(res.data.statusCounts);
+                    setPagination({ page: res.data.pagination.currentPage || 1, limit: res.data.pagination.limit || 10, totalPage: res.data.pagination.totalPages || 1 });
+                } else {
+                    setProposalList({ data: [], loading: false, error: null });
+                    setStatusCounts(res.data.statusCounts || defaultStatusCounts);
+                    setPagination({ page: 1, limit: 10, totalPage: 1 });
                 }
-                setProposalList({ data: res.data.data, loading: false, error: null });
-                setStatusCounts(res.data.statusCounts);
-                setPagination({ page: res.data.pagination.currentPage || 1, limit: res.data.pagination.limit || 10, totalPage: res.data.pagination.totalPages || 1 });
-            } else {
-                setProposalList({ data: [], loading: false, error: null });
-                setStatusCounts(res.data.statusCounts || defaultStatusCounts);
+            })
+            .catch(err => {
+                console.log('err in proposal list', err)
+                toast.push({ message: "Failed to fetch proposals", type: "error" });
+                setProposalList({ data: [], loading: false, error: err });
+                setStatusCounts(defaultStatusCounts);
                 setPagination({ page: 1, limit: 10, totalPage: 1 });
-            }
-        })
-        .catch(err => {
-            console.log('err in proposal list', err)
-            toast.push({ message: "Failed to fetch proposals", type: "error" });
-            setProposalList({ data: [], loading: false, error: err});
-            setStatusCounts(defaultStatusCounts);
-            setPagination({ page: 1, limit: 10, totalPage: 1 });
-        });
+            });
     }
 
     useEffect(() => {
@@ -220,20 +222,25 @@ export default function ProposalListPage() {
         setPagination({ ...pagination, page: data?.page || 1 });
     }
 
+    const handleReviewProposal = (proposalId: string) => {
+        setOpenProposalDetails(true);
+        console.log("Details Drawer Open");
+    }
+
     const handleEditProposal = (proposalId: string) => {
         try {
             apiGet<any>(`/proposal?proposal_id=${proposalId}`)
-            .then(res => {
-                if(res?.data?.data && res.data.success) {
-                    router.push(`/proposal/create?proposalId=${proposalId}&step=${res.data.data.current_step}`);
-                } else {
+                .then(res => {
+                    if (res?.data?.data && res.data.success) {
+                        router.push(`/proposal/create?proposalId=${proposalId}&step=${res.data.data.current_step}`);
+                    } else {
+                        toast.push({ message: "Failed to fetch proposal", type: "error" });
+                    }
+                })
+                .catch(err => {
+                    console.log('err in proposal list', err)
                     toast.push({ message: "Failed to fetch proposal", type: "error" });
-                }
-            })
-            .catch(err => {
-                console.log('err in proposal list', err)
-                toast.push({ message: "Failed to fetch proposal", type: "error" });
-            });
+                });
         } catch (error) {
             toast.push({ message: "Failed to fetch proposal", type: "error" });
         }
@@ -245,18 +252,18 @@ export default function ProposalListPage() {
 
     const handleMarkLostProposal = async (proposalId: string) => {
         await apiPost<any>(`/proposal/update/status`, { proposal_ids: [proposalId], status: 'LOST' })
-        .then(res => {
-            if(res?.data?.success) {
-                toast.push({ message: "Proposal marked as lost successfully", type: "success" });
-                fetchProposals();
-            } else {
+            .then(res => {
+                if (res?.data?.success) {
+                    toast.push({ message: "Proposal marked as lost successfully", type: "success" });
+                    fetchProposals();
+                } else {
+                    toast.push({ message: "Failed to mark proposal as lost", type: "error" });
+                }
+            })
+            .catch(err => {
+                console.log('err in proposal list', err)
                 toast.push({ message: "Failed to mark proposal as lost", type: "error" });
-            }
-        })
-        .catch(err => {
-            console.log('err in proposal list', err)
-            toast.push({ message: "Failed to mark proposal as lost", type: "error" });
-        })
+            })
     }
 
     const handleDeleteModalOpen = (proposalId: string) => {
@@ -267,25 +274,25 @@ export default function ProposalListPage() {
 
     const handleDeleteProposal = (proposalId: string) => {
         try {
-            if(!proposalId) {
+            if (!proposalId) {
                 return toast.push({ message: "Proposal Id is required", type: "error" });
             }
             apiDelete<any>(`/proposal?proposal_id=${proposalId}`)
-            .then(res => {
-                if(res.data.success) {
+                .then(res => {
+                    if (res.data.success) {
+                        setOpenDeleteDialog(false);
+                        toast.push({ message: "Proposal deleted successfully", type: "success" });
+                        fetchProposals();
+                    } else {
+                        setOpenDeleteDialog(false);
+                        toast.push({ message: "Failed to delete proposal", type: "error" });
+                    }
+                })
+                .catch(err => {
                     setOpenDeleteDialog(false);
-                    toast.push({ message: "Proposal deleted successfully", type: "success" });
-                    fetchProposals();
-                } else {
-                    setOpenDeleteDialog(false);
+                    console.log('err in proposal list', err)
                     toast.push({ message: "Failed to delete proposal", type: "error" });
-                }
-            })
-            .catch(err => {
-                setOpenDeleteDialog(false);
-                console.log('err in proposal list', err)
-                toast.push({ message: "Failed to delete proposal", type: "error" });
-            });
+                });
         } catch (error) {
             setOpenDeleteDialog(false);
             console.log('err in proposal list', error)
@@ -295,20 +302,20 @@ export default function ProposalListPage() {
 
     const handleBulkDeleteProposal = async () => {
         await apiPost<any>(`/proposal/bulk/delete`, { proposal_ids: selectedProposals })
-        .then(res => {
-            if(res?.data?.success) {
-                toast.push({ message: `${selectedProposals.length} proposals have been deleted.`, type: "success" });
-                fetchProposals(isFilterApplied());
-                handleClearSelection();
-                setShowBulkDeleteDialog(false);
-            } else {
+            .then(res => {
+                if (res?.data?.success) {
+                    toast.push({ message: `${selectedProposals.length} proposals have been deleted.`, type: "success" });
+                    fetchProposals(isFilterApplied());
+                    handleClearSelection();
+                    setShowBulkDeleteDialog(false);
+                } else {
+                    toast.push({ message: "Failed to delete proposals", type: "error" });
+                }
+            })
+            .catch(err => {
+                console.log('err in proposal list', err)
                 toast.push({ message: "Failed to delete proposals", type: "error" });
-            }
-        })
-        .catch(err => {
-            console.log('err in proposal list', err)
-            toast.push({ message: "Failed to delete proposals", type: "error" });
-        })
+            })
     }
 
     const handlePreviewProposal = (proposalData: any) => {
@@ -419,7 +426,7 @@ export default function ProposalListPage() {
     }
 
     const cancelDateRange = (key: string) => {
-        if (key === 'created') {   
+        if (key === 'created') {
             setCreatedRange({ from: from, to: to });
             setCalendarOpen((prev: any) => ({
                 ...prev,
@@ -436,11 +443,11 @@ export default function ProposalListPage() {
 
     const isFilterApplied = () => {
         return filterApplied && (filterData.client_id?.length ||
-        filterData?.created_from !== '' ||
-        filterData?.created_to !== '' ||
-        filterData?.contract_start_from !== '' ||
-        filterData?.contract_start_to !== '' ||
-        filterData?.amount !== '')
+            filterData?.created_from !== '' ||
+            filterData?.created_to !== '' ||
+            filterData?.contract_start_from !== '' ||
+            filterData?.contract_start_to !== '' ||
+            filterData?.amount !== '')
     }
 
     const getAppliedFilterCount = () => {
@@ -464,59 +471,59 @@ export default function ProposalListPage() {
     const handleRenewProposal = async () => {
         setRenewLoading(true);
         await apiPost<any>(`/proposal/update/status`, { proposal_ids: selectedProposals, status: 'DRAFT' })
-        .then(res => {
-            if(res?.data?.success) {
-                toast.push({ message: `${selectedProposals.length} proposals have been updated and saved as drafts.`, type: "success" });
-                fetchProposals(isFilterApplied());
-                handleClearSelection();
-                setRenewLoading(false);
-                setShowRenewModal(false);
-            } else {
+            .then(res => {
+                if (res?.data?.success) {
+                    toast.push({ message: `${selectedProposals.length} proposals have been updated and saved as drafts.`, type: "success" });
+                    fetchProposals(isFilterApplied());
+                    handleClearSelection();
+                    setRenewLoading(false);
+                    setShowRenewModal(false);
+                } else {
+                    toast.push({ message: "Failed to renew proposal(s)", type: "error" });
+                    setRenewLoading(false);
+                }
+            })
+            .catch(err => {
+                console.log('err in proposal list', err)
                 toast.push({ message: "Failed to renew proposal(s)", type: "error" });
                 setRenewLoading(false);
-            }
-        })
-        .catch(err => {
-            console.log('err in proposal list', err)
-            toast.push({ message: "Failed to renew proposal(s)", type: "error" });
-            setRenewLoading(false);
-        })
+            })
     }
 
     const markasExpired = async () => {
         setProposalList({ ...proposalList, loading: true });
         await apiPost<any>(`/proposal/update/status`, { proposal_ids: selectedProposals, status: 'EXPIRED' })
-        .then(res => {
-            if(res?.data?.success) {
-                toast.push({ message: `${selectedProposals.length} proposals have been marked as expired`, type: "success" });
-                fetchProposals(isFilterApplied());
-                handleClearSelection();
-            } else {
+            .then(res => {
+                if (res?.data?.success) {
+                    toast.push({ message: `${selectedProposals.length} proposals have been marked as expired`, type: "success" });
+                    fetchProposals(isFilterApplied());
+                    handleClearSelection();
+                } else {
+                    toast.push({ message: "Failed to mark selected proposals as expired", type: "error" });
+                }
+            })
+            .catch(err => {
+                console.log('err in proposal list', err)
                 toast.push({ message: "Failed to mark selected proposals as expired", type: "error" });
-            }
-        })
-        .catch(err => {
-            console.log('err in proposal list', err)
-            toast.push({ message: "Failed to mark selected proposals as expired", type: "error" });
-        })
+            })
     }
 
     const movetoDraft = async () => {
         setProposalList({ ...proposalList, loading: true });
         await apiPost<any>(`/proposal/update/status`, { proposal_ids: selectedProposals, status: 'DRAFT' })
-        .then(res => {
-            if(res?.data?.success) {
-                toast.push({ message: `${selectedProposals.length} proposals have been moved to draft`, type: "success" });
-                fetchProposals(isFilterApplied());
-                handleClearSelection();
-            } else {
+            .then(res => {
+                if (res?.data?.success) {
+                    toast.push({ message: `${selectedProposals.length} proposals have been moved to draft`, type: "success" });
+                    fetchProposals(isFilterApplied());
+                    handleClearSelection();
+                } else {
+                    toast.push({ message: "Failed to move selected proposals to draft", type: "error" });
+                }
+            })
+            .catch(err => {
+                console.log('err in proposal list', err)
                 toast.push({ message: "Failed to move selected proposals to draft", type: "error" });
-            }
-        })
-        .catch(err => {
-            console.log('err in proposal list', err)
-            toast.push({ message: "Failed to move selected proposals to draft", type: "error" });
-        })
+            })
     }
 
     const bulkDelete = () => {
@@ -829,6 +836,7 @@ export default function ProposalListPage() {
                                         loading={proposalList.loading}
                                         pagination={pagination}
                                         handlePageChange={handlePageChange}
+                                        onReviewProposal={handleReviewProposal}
                                         onEditProposal={handleEditProposal}
                                         copyProposal={handleCopyProposal}
                                         markLostProposal={handleMarkLostProposal}
@@ -845,6 +853,10 @@ export default function ProposalListPage() {
                     </div>
                 </div>
             </div>
+            <ProposalDetailsDrawer
+                open={openProposalDetails}
+                setOpen={setOpenProposalDetails}
+            />
         </>
     );
 }
