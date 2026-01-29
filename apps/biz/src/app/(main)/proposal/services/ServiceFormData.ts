@@ -18,7 +18,7 @@ export const initialFormData = {
     },
 
     pricing: {
-        currency: 'USD',
+        currency: 'AUD',
         amount: '',
     },
 
