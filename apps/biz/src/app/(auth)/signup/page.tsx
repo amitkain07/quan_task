@@ -232,6 +232,7 @@ function LoginSignUpPage() {
         );
         if (alreadySignedIn) {
           if(currentStep === 'login') {
+            await getUserData();
             router.push('proposal/list');
           } else {
             router.push(`/onboarding?verifyQuery=${encodeURIComponent(JSON.stringify({ is_verified: true }))}`);
@@ -306,7 +307,6 @@ function LoginSignUpPage() {
   useEffect(() => {
     if (!isLoaded) return;
     const invitedUser = searchParams.get("is_invited");
-    debugger
     if (isLoaded && isSignedIn && user) {
       const email = user.primaryEmailAddress?.emailAddress;
       if(email) {
@@ -335,6 +335,7 @@ function LoginSignUpPage() {
             } else if (body?.data?.org_id && !body?.data?.is_org_onboarded) {
               router.push(`/onboarding?verifyQuery=${encodeURIComponent(JSON.stringify({ is_verified: true, email: email }))}&organizationId=${encodeURIComponent(body.data.org_id)}`);
             } else {
+              await getUserData();
               router.push("/proposal/list");
             }
         })();
