@@ -1,7 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { foldersData } from "../dummyData";
+import { useEffect, useMemo, useState } from "react";
 import {
   Dialog,
   DialogTrigger,
@@ -14,56 +13,96 @@ import {
   DataTablePagination,
   useToast,
 } from "@spmfrontend/ui-components";
-import { Plus, Upload } from "lucide-react";
+import { Loader2, Plus, Upload } from "lucide-react";
 import Image from "next/image";
 import ListingTable from "./ListingTable";
 import { useRouter } from "next/navigation";
 import UploadFileModal from "./UploadFileModal";
+import { useDataStore } from "@/app/store/data.store";
+import { apiGet, apiPost } from "@/app/helper/api";
 
 export default function CreateFolder() {
-  const [folders, setFolders] = useState(foldersData);
   const [open, setOpen] = useState(false);
-  const [opneUploadFile, setOpenUploadFile] = useState(false)
+  const [opneUploadFile, setOpenUploadFile] = useState(false);
   const [folderName, setFolderName] = useState("");
   const [page, setPage] = useState(1);
+  const [loading, setLoading] = useState(false);
   const toast = useToast();
   const ITEMS_PER_PAGE = 4;
   const router = useRouter();
+  const cache = useDataStore((state: any) => state.cache);
+  const customfetch = useDataStore((state: any) => state.fetch);
+  const docsFolder = cache["docsFolder"];
 
-  const totalPages = Math.ceil(folders.length / ITEMS_PER_PAGE);
+  const rawFolders = Array.isArray(docsFolder?.data?.data)
+    ? docsFolder?.data?.data
+    : [];
+
+  const nonRootFolders = rawFolders.filter((f: any) => !f.is_root);
+
+  const rootChildren = rawFolders.find((f: any) => f.is_root)?.children ?? [];
+
+  const displayFolders = [...nonRootFolders, ...rootChildren];
+
+  const totalPages = Math.ceil(displayFolders.length / ITEMS_PER_PAGE);
 
   const paginatedFolders = useMemo(() => {
     const start = (page - 1) * ITEMS_PER_PAGE;
-    return folders.slice(start, start + ITEMS_PER_PAGE);
-  }, [folders, page]);
+    return displayFolders?.slice(start, start + ITEMS_PER_PAGE);
+  }, [displayFolders, page]);
 
-  const handleSubmit = () => {
-    if (!folderName.trim()) return;
-
-    const updated = [
-      ...folders,
-      { id: crypto.randomUUID(), name: folderName, totalFiles: 0 },
-    ];
-
-    toast.push({
-      message: "New folder created successfully",
-      type: "success",
-    });
-    setFolders(updated);
-    setFolderName("");
-    setOpen(false);
+  const getFolders = () => {
+    customfetch("docsFolder", () =>
+      apiGet<any>("/folders/list").then((r) => r.data),
+    );
   };
 
-  const hasFolders = paginatedFolders.length > 0;
+  useEffect(() => {
+    getFolders();
+  }, []);
+
+  const handleSubmit = async () => {
+    if (!folderName.trim()) return;
+    setLoading(true);
+    await apiPost("/folders/create", { folder_name: folderName })
+      .then((res) => {
+        if (res?.data?.success) {
+          toast.push({
+            message: "New folder created successfully",
+            type: "success",
+          });
+          
+          setFolderName("");
+          setLoading(false);
+          setOpen(false);
+        }
+      })
+      .catch((err) => {
+        console.log("Error creating Folder:", err);
+        setLoading(false);
+        toast.push({
+          message: err?.message?.[0] || "Failed to create Folder",
+          type: "error",
+        });
+      });
+  };
+
+  const isDataLoaded = Array.isArray(docsFolder?.data?.data);
+  const hasFolders = isDataLoaded && displayFolders.length > 0;
+  const showEmpty = isDataLoaded && displayFolders.length === 0;
+  const isLoading = docsFolder?.loading === true;
+
   const handleRoute = (id: any, name: string) => {
     router.push(`/documents/${id}?name=${name}`);
   };
 
   return (
     <>
-
       <div className="flex  gap-5">
-        <UploadFileModal open={opneUploadFile} onOpenChange={setOpenUploadFile}/>
+        <UploadFileModal
+          open={opneUploadFile}
+          onOpenChange={setOpenUploadFile}
+        />
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
             <button className="flex h-32 w-56 flex-shrink-0 flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[#E5E7EB] bg-white text-sm font-semibold text-[#525866] hover:bg-[#F9FAFB]">
@@ -108,45 +147,60 @@ export default function CreateFolder() {
 
                 <button
                   onClick={handleSubmit}
-                  className="h-10 w-44 rounded-md bg-[#4D4DFF] px-4 text-sm font-medium text-white hover:bg-[#4338CA]"
+                  disabled={loading}
+                  className="h-10 flex items-center justify-center w-44 rounded-md bg-[#4D4DFF] px-4 text-sm font-medium text-white hover:bg-[#4338CA]"
                 >
-                  Add Folder
+                  {loading ? (
+                    <Loader2 className="animate-spin" />
+                  ) : (
+                    "Add Folder"
+                  )}
                 </button>
               </div>
             </DialogContent>
           </DialogPortal>
         </Dialog>
-
         <div className="flex flex-col w-full">
-          <div className="flex gap-4 ">
-            {hasFolders &&
-              paginatedFolders?.map((folder: any) => (
-                <div
-                  onClick={() => handleRoute(folder.id, folder.name)}
-                  key={folder.id}
-                  className="flex h-32 w-56 flex-shrink-0 flex-col items-center justify-center gap-1 rounded-xl bg-white shadow-sm cursor-pointer hover:bg-[#F9FAFB]"
-                >
-                  <Image
-                    src="./icons/folder-2.svg"
-                    alt="folder"
-                    width={50}
-                    height={50}
-                  />
-                  <p className="text-base font-medium text-[#0A0D14]">
-                    {folder.name}
-                  </p>
-                  <span className="text-xs font-normal text-[#525866]">
-                    {folder.totalFiles} Files
-                  </span>
-                </div>
-              ))}
-          </div>
-          {hasFolders && (
-            <DataTablePagination
-              page={page}
-              totalPages={totalPages}
-              onChange={(data) => setPage(data.page)}
-            />
+          {isLoading && (
+            <div className="h-48 flex items-center justify-center">
+              <Loader2 className="h-6 w-6 animate-spin text-gray-500" />
+            </div>
+          )}
+
+          {!isLoading && (
+            <>
+              <div className="flex gap-5">
+                {hasFolders &&
+                  paginatedFolders.map((folder: any) => (
+                    <div
+                      key={folder.id}
+                      onClick={() => handleRoute(folder.id, folder.folder_name)}
+                      className="flex h-32 w-56 flex-shrink-0 flex-col items-center justify-center gap-1 rounded-xl bg-white shadow-sm cursor-pointer hover:bg-[#F9FAFB]"
+                    >
+                      <Image
+                        src="./icons/folder-2.svg"
+                        alt="folder"
+                        width={50}
+                        height={50}
+                      />
+                      <p className="text-sm font-medium text-[#0A0D14]">
+                        {formatFolderName(folder.folder_name)}
+                      </p>
+                      <span className="text-xs font-normal text-[#525866]">
+                        {folder.folder_items?.length ?? 0} Files
+                      </span>
+                    </div>
+                  ))}
+              </div>
+
+              {hasFolders && (
+                <DataTablePagination
+                  page={page}
+                  totalPages={totalPages}
+                  onChange={(data) => setPage(data.page)}
+                />
+              )}
+            </>
           )}
         </div>
       </div>
@@ -155,7 +209,7 @@ export default function CreateFolder() {
           <ListingTable setOpenUploadFile={setOpenUploadFile} />
         </div>
       )}
-      {!hasFolders && (
+      {showEmpty && (
         <div className="min-h-80 mt-8 flex  justify-center items-center">
           <div className="flex flex-col gap-3 items-center">
             <Image
@@ -172,7 +226,10 @@ export default function CreateFolder() {
                 No documents uploaded yet. Start by uploading your first file.
               </p>
             </div>
-            <Button onClick = {() => setOpenUploadFile(true)} className="bg-[#375DFB] text-white font-medium hover:bg-[#1e49f5]">
+            <Button
+              onClick={() => setOpenUploadFile(true)}
+              className="bg-[#375DFB] text-white font-medium hover:bg-[#1e49f5]"
+            >
               <Upload size={16} />
               Upload Document
             </Button>
@@ -182,3 +239,11 @@ export default function CreateFolder() {
     </>
   );
 }
+
+const formatFolderName = (name = ""): string => {
+  return name
+    .replace(/[^a-zA-Z0-9]+/g, " ")
+    .trim()
+    .toLowerCase()
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+};

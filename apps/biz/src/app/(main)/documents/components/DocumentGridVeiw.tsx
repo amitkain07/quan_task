@@ -22,7 +22,7 @@ export default function DocumentsGridView({
   return (
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-        {data.map((item) => (
+        {data?.map((item) => (
           <div
             key={item.id}
             className="bg-white rounded-xl p-3 flex flex-col gap-2 hover:shadow-md transition"
@@ -44,7 +44,7 @@ export default function DocumentsGridView({
                   width={18}
                   height={18}
                 />
-                <p className="text-sm font-medium truncate">{item.name}</p>
+                <p className="text-sm font-medium truncate">{item.item_name}</p>
               </div>
               <div className="flex gap-1">
                 <RowActionMenu
@@ -85,10 +85,10 @@ export default function DocumentsGridView({
         ))}
       </div>
 
-      {data.length > 1 && (
+      {data?.length > 1 && (
         <DataTablePagination
-          page={pagination.page}
-          totalPages={pagination.totalPage}
+          page={pagination?.page}
+          totalPages={pagination?.totalPage}
           onChange={onPageChange}
         />
       )}

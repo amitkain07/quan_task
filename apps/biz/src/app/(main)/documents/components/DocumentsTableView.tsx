@@ -2,7 +2,7 @@
 
 import React from "react";
 import { DataTablePagination } from "@spmfrontend/ui-components";
-import {  ChevronUp, ChevronDown} from "lucide-react";
+import { ChevronUp, ChevronDown } from "lucide-react";
 
 interface Pagination {
   page: number;
@@ -16,7 +16,7 @@ interface ListTableProps<T> {
   renderRow: (item: T) => React.ReactNode;
   pagination: Pagination;
   onPageChange: (page: number) => void;
-
+  loading?: boolean;
   sortDirection?: "asc" | "desc";
   onSortChange?: (dir: "asc" | "desc") => void;
 }
@@ -29,11 +29,9 @@ export default function DocumentsTableView<T>({
   onPageChange,
   sortDirection,
   onSortChange,
+  loading = false,
 }: ListTableProps<T>) {
   const SORTABLE_COLUMN = "Uploaded Date & Time";
-
-  const totalColumns = columns.length 
-
 
   const handleSortClick = () => {
     if (!onSortChange) return;
@@ -45,16 +43,16 @@ export default function DocumentsTableView<T>({
 
   return (
     <div className="bg-white rounded-xl border border-[#E5E5E5] overflow-hidden">
-      <table className="w-full text-sm">
+      <table className="w-full">
         <thead className="bg-[#FAFAFA] border-b border-[#E5E5E5]">
           <tr>
-            {columns.map((col) => {
+            {columns?.map((col) => {
               const isSortable = col === SORTABLE_COLUMN;
 
               return (
                 <th
                   key={col}
-                  className="px-2 py-2 text-left font-medium text-[12px] text-[#737373]"
+                  className="px-2 py-2 text-center  font-medium   text-xs! text-[#737373]"
                 >
                   <div
                     className={`flex items-center gap-1 ${
@@ -70,18 +68,22 @@ export default function DocumentsTableView<T>({
                       <span className="flex flex-col ">
                         <ChevronUp
                           size={12}
-                          className={ `cursor-pointer
-                            ${sortDirection === "asc"
-                              ? "text-[#0A0D14]"
-                              : "text-[#C4C4C4]"}
-                         ` }
+                          className={`cursor-pointer
+                            ${
+                              sortDirection === "asc"
+                                ? "text-[#0A0D14]"
+                                : "text-[#C4C4C4]"
+                            }
+                         `}
                         />
                         <ChevronDown
                           size={12}
                           className={` cursor-pointer
-                            ${sortDirection === "desc"
-                              ? "text-[#0A0D14]"
-                              : "text-[#C4C4C4]"}
+                            ${
+                              sortDirection === "desc"
+                                ? "text-[#0A0D14]"
+                                : "text-[#C4C4C4]"
+                            }
                           `}
                         />
                       </span>
@@ -94,24 +96,33 @@ export default function DocumentsTableView<T>({
         </thead>
 
         <tbody>
-          {data.length === 0 ? (
+          {loading ? (
             <tr>
               <td
-                colSpan={totalColumns}
-                className="py-10 text-center text-[#8A8F98]"
+                colSpan={columns.length + 2}
+                className="text-center py-10 text-[#8A8F98]"
               >
-                No records found
+                Loading...
               </td>
             </tr>
-          ) : (
+          ) : data?.length > 0 ? (
             data.map(renderRow)
+          ) : (
+            <tr>
+              <td
+                colSpan={columns.length + 2}
+                className="text-center py-10 text-[#8A8F98]"
+              >
+                No data found
+              </td>
+            </tr>
           )}
         </tbody>
       </table>
 
       <DataTablePagination
-        page={pagination.page || 1}
-        totalPages={pagination.totalPage || 1}
+        page={pagination?.page || 1}
+        totalPages={pagination?.totalPage || 1}
         onChange={onPageChange}
       />
     </div>
