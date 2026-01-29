@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button, useToast } from "@spmfrontend/ui-components";
 import { FcGoogle } from "react-icons/fc";
@@ -14,6 +14,14 @@ import { useAuthStore } from "@/app/store";
 import { apiGet } from "@/app/helper/api";
 
 export default function LoginPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-gray-50 py-12 px-4">Loading onboarding...</div>}>
+      <LoginSignUpPage />
+    </Suspense>
+  );
+}
+
+function LoginSignUpPage() {
   const setOrgId = useAuthStore((s: any) => s.setOrgId);
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -298,6 +306,7 @@ export default function LoginPage() {
   useEffect(() => {
     if (!isLoaded) return;
     const invitedUser = searchParams.get("is_invited");
+    debugger
     if (isLoaded && isSignedIn && user) {
       const email = user.primaryEmailAddress?.emailAddress;
       if(email) {
