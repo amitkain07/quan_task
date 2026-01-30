@@ -134,3 +134,15 @@ export const formatUSD = (
     maximumFractionDigits: options?.maximumFractionDigits ?? 2,
   }).format(number);
 };
+
+export function formatFolderName(slug?: string) {
+  if (!slug || typeof slug !== "string") return "";
+
+  return slug
+    .replace(/[_-]+/g, " ")
+    .replace(/\d+/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase()
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}

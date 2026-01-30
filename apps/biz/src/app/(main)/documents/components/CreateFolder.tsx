@@ -20,6 +20,7 @@ import { useRouter } from "next/navigation";
 import UploadFileModal from "./UploadFileModal";
 import { useDataStore } from "@/app/store/data.store";
 import { apiGet, apiPost } from "@/app/helper/api";
+import { formatFolderName } from "@/lib/utils";
 
 export default function CreateFolder() {
   const [open, setOpen] = useState(false);
@@ -27,6 +28,7 @@ export default function CreateFolder() {
   const [folderName, setFolderName] = useState("");
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(false);
+  const [editDocId, setEditDocId] = useState<string | null>(null);
   const toast = useToast();
   const ITEMS_PER_PAGE = 4;
   const router = useRouter();
@@ -34,26 +36,19 @@ export default function CreateFolder() {
   const customfetch = useDataStore((state: any) => state.fetch);
   const docsFolder = cache["docsFolder"];
 
-  const rawFolders = Array.isArray(docsFolder?.data?.data)
-    ? docsFolder?.data?.data
-    : [];
+  const rawFolders = docsFolder?.data?.data?.[0]?.children ?? [];
 
-  const nonRootFolders = rawFolders.filter((f: any) => !f.is_root);
-
-  const rootChildren = rawFolders.find((f: any) => f.is_root)?.children ?? [];
-
-  const displayFolders = [...nonRootFolders, ...rootChildren];
-
-  const totalPages = Math.ceil(displayFolders.length / ITEMS_PER_PAGE);
+  const totalPages = Math.ceil(rawFolders.length / ITEMS_PER_PAGE);
 
   const paginatedFolders = useMemo(() => {
     const start = (page - 1) * ITEMS_PER_PAGE;
-    return displayFolders?.slice(start, start + ITEMS_PER_PAGE);
-  }, [displayFolders, page]);
+    return rawFolders?.slice(start, start + ITEMS_PER_PAGE);
+  }, [rawFolders, page]);
 
   const getFolders = () => {
-    customfetch("docsFolder", () =>
-      apiGet<any>("/folders/list").then((r) => r.data),
+    customfetch(
+      "docsFolder",
+      async () => await apiGet<any>("/folders/list").then((r) => r.data),
     );
   };
 
@@ -71,7 +66,7 @@ export default function CreateFolder() {
             message: "New folder created successfully",
             type: "success",
           });
-          
+
           setFolderName("");
           setLoading(false);
           setOpen(false);
@@ -87,9 +82,20 @@ export default function CreateFolder() {
       });
   };
 
+   const getDocsList = () => {
+    customfetch(
+      "docsList",
+      async () =>
+        await apiGet<any>(
+          `/folders/docs/list`,
+        ).then((r) => r.data),
+      { force: true },
+    );
+  };
+
   const isDataLoaded = Array.isArray(docsFolder?.data?.data);
-  const hasFolders = isDataLoaded && displayFolders.length > 0;
-  const showEmpty = isDataLoaded && displayFolders.length === 0;
+  const hasFolders = isDataLoaded && rawFolders?.length > 0;
+  const showEmpty = isDataLoaded && rawFolders?.length === 0;
   const isLoading = docsFolder?.loading === true;
 
   const handleRoute = (id: any, name: string) => {
@@ -102,6 +108,8 @@ export default function CreateFolder() {
         <UploadFileModal
           open={opneUploadFile}
           onOpenChange={setOpenUploadFile}
+          docsId={editDocId}
+          onSuccess={getDocsList}
         />
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
@@ -206,7 +214,7 @@ export default function CreateFolder() {
       </div>
       {hasFolders && (
         <div className="mt-4 ">
-          <ListingTable setOpenUploadFile={setOpenUploadFile} />
+          <ListingTable setOpenUploadFile={setOpenUploadFile} setEditDocId={setEditDocId} />
         </div>
       )}
       {showEmpty && (
@@ -239,11 +247,3 @@ export default function CreateFolder() {
     </>
   );
 }
-
-const formatFolderName = (name = ""): string => {
-  return name
-    .replace(/[^a-zA-Z0-9]+/g, " ")
-    .trim()
-    .toLowerCase()
-    .replace(/\b\w/g, (c) => c.toUpperCase());
-};

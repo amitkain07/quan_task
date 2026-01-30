@@ -1,8 +1,9 @@
 "use client";
 
 import React from "react";
-import { DataTablePagination } from "@spmfrontend/ui-components";
-import { ChevronUp, ChevronDown } from "lucide-react";
+import { DataTablePagination , Checkbox} from "@spmfrontend/ui-components";
+import { ChevronUp, ChevronDown, Minus } from "lucide-react";
+
 
 interface Pagination {
   page: number;
@@ -10,7 +11,7 @@ interface Pagination {
   totalPage: number;
 }
 
-interface ListTableProps<T> {
+interface ListTableProps<T extends { id: string }> {
   columns: string[];
   data: T[];
   renderRow: (item: T) => React.ReactNode;
@@ -19,9 +20,11 @@ interface ListTableProps<T> {
   loading?: boolean;
   sortDirection?: "asc" | "desc";
   onSortChange?: (dir: "asc" | "desc") => void;
+  selectedIds: string[];
+  setSelectedIds: React.Dispatch<React.SetStateAction<string[]>>;
 }
 
-export default function DocumentsTableView<T>({
+export default function DocumentsTableView<T extends { id: string }>({
   columns,
   data,
   renderRow,
@@ -30,32 +33,59 @@ export default function DocumentsTableView<T>({
   sortDirection,
   onSortChange,
   loading = false,
+  selectedIds,
+  setSelectedIds,
 }: ListTableProps<T>) {
   const SORTABLE_COLUMN = "Uploaded Date & Time";
 
+  const allSelected =
+    data.length > 0 && data.every((d) => selectedIds.includes(d.id));
+
+  const partiallySelected =
+    selectedIds.length > 0 && !allSelected;
+
+  const handleSelectAll = (checked: boolean) => {
+    setSelectedIds(checked ? data.map((d) => d.id) : []);
+  };
+
   const handleSortClick = () => {
     if (!onSortChange) return;
-
-    const next = sortDirection === "asc" ? "desc" : "asc";
-
-    onSortChange(next);
+    onSortChange(sortDirection === "asc" ? "desc" : "asc");
   };
+
+  const totalColumns = columns.length + 2;
 
   return (
     <div className="bg-white rounded-xl border border-[#E5E5E5] overflow-hidden">
-      <table className="w-full">
-        <thead className="bg-[#FAFAFA] border-b border-[#E5E5E5]">
+      <table className="w-full text-sm">
+        <thead className="bg-[#FAFAFA] border-b border-[#E5E5E5] text-[#525866]">
           <tr>
-            {columns?.map((col) => {
+            <th className="px-4 py-3 text-left">
+              {partiallySelected ? (
+                <div
+                  onClick={() => handleSelectAll(true)}
+                  className="bg-[#4D4DFF] flex items-center justify-center rounded-[4px] cursor-pointer w-[15px] h-[15px]"
+                >
+                  <Minus size={14} className="text-white" />
+                </div>
+              ) : (
+                <Checkbox
+                  checked={allSelected}
+                  onCheckedChange={handleSelectAll}
+                />
+              )}
+            </th>
+
+            {columns.map((col) => {
               const isSortable = col === SORTABLE_COLUMN;
 
               return (
                 <th
                   key={col}
-                  className="px-2 py-2 text-center  font-medium   text-xs! text-[#737373]"
+                  className="px-4 py-3 text-center font-[400] text-[12px] text-[#737373]"
                 >
                   <div
-                    className={`flex items-center gap-1 ${
+                    className={`flex items-center justify-center gap-1 ${
                       isSortable && onSortChange
                         ? "cursor-pointer select-none"
                         : ""
@@ -65,26 +95,22 @@ export default function DocumentsTableView<T>({
                     <span>{col}</span>
 
                     {isSortable && (
-                      <span className="flex flex-col ">
+                      <span className="flex flex-col">
                         <ChevronUp
                           size={12}
-                          className={`cursor-pointer
-                            ${
-                              sortDirection === "asc"
-                                ? "text-[#0A0D14]"
-                                : "text-[#C4C4C4]"
-                            }
-                         `}
+                          className={
+                            sortDirection === "asc"
+                              ? "text-[#0A0D14]"
+                              : "text-[#C4C4C4]"
+                          }
                         />
                         <ChevronDown
                           size={12}
-                          className={` cursor-pointer
-                            ${
-                              sortDirection === "desc"
-                                ? "text-[#0A0D14]"
-                                : "text-[#C4C4C4]"
-                            }
-                          `}
+                          className={
+                            sortDirection === "desc"
+                              ? "text-[#0A0D14]"
+                              : "text-[#C4C4C4]"
+                          }
                         />
                       </span>
                     )}
@@ -92,6 +118,8 @@ export default function DocumentsTableView<T>({
                 </th>
               );
             })}
+
+            <th className="px-4 py-3" />
           </tr>
         </thead>
 
@@ -99,18 +127,18 @@ export default function DocumentsTableView<T>({
           {loading ? (
             <tr>
               <td
-                colSpan={columns.length + 2}
+                colSpan={totalColumns}
                 className="text-center py-10 text-[#8A8F98]"
               >
                 Loading...
               </td>
             </tr>
-          ) : data?.length > 0 ? (
+          ) : data.length > 0 ? (
             data.map(renderRow)
           ) : (
             <tr>
               <td
-                colSpan={columns.length + 2}
+                colSpan={totalColumns}
                 className="text-center py-10 text-[#8A8F98]"
               >
                 No data found
@@ -121,8 +149,8 @@ export default function DocumentsTableView<T>({
       </table>
 
       <DataTablePagination
-        page={pagination?.page || 1}
-        totalPages={pagination?.totalPage || 1}
+        page={pagination.page}
+        totalPages={pagination.totalPage}
         onChange={onPageChange}
       />
     </div>

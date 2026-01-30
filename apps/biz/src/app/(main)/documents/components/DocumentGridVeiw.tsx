@@ -5,7 +5,7 @@ import {
   DataTablePagination,
   RowActionMenu,
 } from "@spmfrontend/ui-components";
-import { Eye, MoreVertical, PencilLine, Trash2 } from "lucide-react";
+import { Download, Eye, MoreVertical, PencilLine, Trash2 } from "lucide-react";
 import Image from "next/image";
 
 export default function DocumentsGridView({
@@ -13,11 +13,21 @@ export default function DocumentsGridView({
   pagination,
   onPageChange,
   setOpen,
+  setSelectedId,
+  handleDelete,
+  handleDownload,
+  setEditDocId,
+  setOpenUploadFile,
 }: {
   data: any[];
   pagination: { page: number; limit: number; totalPage: number };
   onPageChange: (data: any) => void;
   setOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  setSelectedId: React.Dispatch<React.SetStateAction<string | null>>;
+  handleDelete: (docId: string) => void;
+  handleDownload: (docId: string) => void;
+  setEditDocId: React.Dispatch<React.SetStateAction<string | null>>;
+  setOpenUploadFile: React.Dispatch<React.SetStateAction<boolean>>;
 }) {
   return (
     <div className="flex flex-col gap-4">
@@ -44,7 +54,9 @@ export default function DocumentsGridView({
                   width={18}
                   height={18}
                 />
-                <p className="text-sm font-medium truncate">{item.item_name}</p>
+                <p className="text-sm font-medium truncate max-w-[170px] overflow-x-auto">
+                  {item.item_name}
+                </p>
               </div>
               <div className="flex gap-1">
                 <RowActionMenu
@@ -60,19 +72,37 @@ export default function DocumentsGridView({
                     {
                       label: "View",
                       icon: <Eye size={16} />,
-                      onClick: () => setOpen(true),
+                      onClick: () => {
+                        if (!item?.id) return;
+                        setSelectedId(item.id);
+                        setOpen(true);
+                      },
                       visible: true,
                     },
                     {
                       label: "Edit",
                       icon: <PencilLine size={16} />,
-                      onClick: () => console.log("Edit", item.id),
+                      onClick: () => {
+                        setEditDocId(item.id);
+                        setOpenUploadFile(true);
+                      },
                       visible: true,
+                    },
+                    {
+                      label: "Download",
+                      icon: <Download size={16} />,
+                      onClick: () => {
+                        handleDownload(item.id);
+                      },
+                      visible: true,
+                      variant: "default",
                     },
                     {
                       label: "Delete",
                       icon: <Trash2 size={16} />,
-                      onClick: () => console.log("Delete", item.id),
+                      onClick: () => {
+                        handleDelete(item.id);
+                      },
                       visible: true,
                       variant: "danger",
                       separatorBefore: true,

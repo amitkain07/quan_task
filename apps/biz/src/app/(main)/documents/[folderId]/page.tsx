@@ -1,5 +1,5 @@
 "use client";
-import { useState, useMemo, useEffect } from "react";
+import { useState, useEffect } from "react";
 import {
   ArrowLeft,
   LayoutGrid,
@@ -11,18 +11,29 @@ import {
   Trash2,
   MoreVertical,
   SlidersHorizontal,
+  X,
+  Download,
   Loader2,
 } from "lucide-react";
 import { useRouter, useSearchParams, useParams } from "next/navigation";
 import DocumentsGridView from "../components/DocumentGridVeiw";
-import { Button, Input, RowActionMenu } from "@spmfrontend/ui-components";
+import {
+  Button,
+  Input,
+  RowActionMenu,
+  Checkbox,
+} from "@spmfrontend/ui-components";
 import Image from "next/image";
 import DocumentsTableView from "../components/DocumentsTableView";
 import ViewFileModal from "../components/ViewFileModal";
 import UploadFileModal from "../components/UploadFileModal";
 import { useDataStore } from "@/app/store/data.store";
-import { apiGet } from "@/app/helper/api";
-
+import { apiGet, apiDelete, apiPost } from "@/app/helper/api";
+import { formatFolderName } from "@/lib/utils";
+import { useToast } from "@spmfrontend/ui-components";
+import { useDebounce } from "@/hooks/useDebounce";
+import JSZip from "jszip";
+import { saveAs } from "file-saver";
 const columns = [
   "Document Name",
   "Assign to Client",
@@ -47,25 +58,32 @@ export default function FolderPage() {
   const [view, setView] = useState<"list" | "grid">("list");
   const [sort, setSort] = useState<"asc" | "desc">("asc");
   const [open, setOpen] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [opneUploadFile, setOpenUploadFile] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+  const [editDocId, setEditDocId] = useState<string | null>(null);
+  const toast = useToast();
+  const [search, setSearch] = useState("");
+  const debouncedSearch = useDebounce(search, 1000);
   const cache = useDataStore((state: any) => state.cache);
   const customfetch = useDataStore((state: any) => state.fetch);
   const singleList = cache[`singleList-${folderId}`];
-  const ListData = Array.isArray(singleList?.data?.data)
-    ? singleList.data.data
+
+  const docsSearch = cache[`docsSearch-${search}`];
+  const activeData = search ? docsSearch : singleList;
+
+  const ListData = Array.isArray(activeData?.data?.data)
+    ? activeData.data.data
     : [];
 
   const isLoading = singleList?.loading === true;
 
-  const [pagination, setPagination] = useState<{
-    page: number;
-    limit: number;
-  }>({
+  const [pagination, setPagination] = useState({
     page: 1,
     limit: 12,
   });
-
-  const totalPages = Math.max(1, Math.ceil(ListData.length / pagination.limit));
+  const totalPages = singleList?.data?.pagination?.totalPages ?? 1;
 
   const handlePageChange = (data: any) => {
     setPagination((prev) => ({
@@ -74,33 +92,121 @@ export default function FolderPage() {
     }));
   };
 
-  const paginatedDocuments = useMemo(() => {
-    const start = (pagination.page - 1) * pagination.limit;
-    return ListData.slice(start, start + pagination.limit);
-  }, [ListData, pagination.page, pagination.limit]);
-
-  useEffect(() => {
-    if (pagination.page > totalPages) {
-      setPagination((prev) => ({ ...prev, page: 1 }));
-    }
-  }, [totalPages]);
-
   const getSingleList = () => {
-    customfetch(`singleList-${folderId}`, () =>
-      apiGet<any>(`/folders/items/${folderId}`).then((r) => r.data),
+    customfetch(
+      `singleList-${folderId}`,
+      async () =>
+        apiGet<any>(
+          `/folders/items/${folderId}?page=${pagination.page}&limit=${pagination.limit}`,
+        ).then((r) => r.data),
+      { force: true },
     );
   };
 
+  const searchDocs = (query: string) => {
+    customfetch(
+      `docsSearch-${query}`,
+      async () =>
+        await apiGet<any>(`/folders/search?name=${query}`).then((r) => r.data),
+      { force: true },
+    );
+  };
+
+  const handleDelete = async (docId: string) => {
+    try {
+      await apiDelete<any>(`/folders/doc/${docId}`);
+      toast.push({
+        message: "Document deleted successfully.",
+        type: "success",
+      });
+      getSingleList();
+    } catch (e) {
+      console.log(e);
+      toast.push({
+        message: "Failed to delete document.",
+        type: "error",
+      });
+    }
+  };
+
+  const handleDownload = async (docId: string) => {
+    try {
+      const res = await apiGet<any>(`/folders/doc/download/${docId}`);
+      const url = res?.data?.data?.url;
+
+      if (!url) throw new Error("No download URL");
+
+      window.open(url, "_blank", "noopener,noreferrer");
+    } catch (e) {
+      console.log(e);
+      toast.push({
+        message: "Failed to download document.",
+        type: "error",
+      });
+    }
+  };
+
+  const downloadAll = async () => {
+    if (!selectedIds.length) return;
+
+    setDownloading(true);
+    try {
+      const res = await apiPost(`/folders/doc/download-multiple`, {
+        documentIds: selectedIds,
+      });
+
+      const files = res?.data?.data;
+      if (!Array.isArray(files) || !files.length) {
+        throw new Error("No files");
+      }
+
+      const zip = new JSZip();
+
+      await Promise.all(
+        files.map(async (file: any) => {
+          const response = await fetch(file.url);
+          const blob = await response.blob();
+          zip.file(file.name || "file", blob);
+        }),
+      );
+
+      const zipBlob = await zip.generateAsync({ type: "blob" });
+      saveAs(zipBlob, "documents.zip");
+    } catch (e) {
+      console.error(e);
+      toast.push({
+        message: "Failed to download documents.",
+        type: "error",
+      });
+    } finally {
+      setDownloading(false);
+    }
+  };
+
   useEffect(() => {
-    if (folderId) {
+    if (!folderId) return;
+
+    if (debouncedSearch?.trim()) {
+      searchDocs(debouncedSearch.trim());
+    } else {
       getSingleList();
     }
-  }, [folderId]);
+  }, [folderId, debouncedSearch, pagination.page]);
+
+  useEffect(() => {
+    setPagination((p) => ({ ...p, page: 1 }));
+  }, [debouncedSearch]);
 
   return (
     <>
-      <UploadFileModal open={opneUploadFile} onOpenChange={setOpenUploadFile} />
-      <ViewFileModal open={open} onOpenChange={setOpen} />
+      <UploadFileModal
+        open={opneUploadFile}
+        onOpenChange={setOpenUploadFile}
+        id={folderId}
+        docsId={editDocId}
+        onSuccess={getSingleList}
+      />
+      <ViewFileModal open={open} onOpenChange={setOpen} id={selectedId} />
       <div className="px-8 py-6">
         <div className="flex flex-col gap-1">
           <h3 className="text-lg font-medium text-[#0A0D14]">Docs</h3>
@@ -122,17 +228,31 @@ export default function FolderPage() {
           </div>
           <div className="p-4">
             <div className=" pb-4 flex justify-between">
-              <div>
-                <div className="relative w-[320px]">
-                  <Search
-                    size={16}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-[#0A0A0A]"
-                  />
-                  <Input
-                    placeholder="Search  documents"
-                    className="w-full pl-10 bg-white"
-                  />
-                </div>
+              <div className="relative w-[320px]">
+                <Search
+                  size={16}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-[#0A0A0A]"
+                />
+                <Input
+                  placeholder="Search  documents"
+                  className="w-full pl-10 bg-white"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      searchDocs(search.trim());
+                    }
+                  }}
+                />
+                {search && (
+                  <button
+                    onClick={() => setSearch("")}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                  >
+                    <X size={16} />
+                  </button>
+                )}
               </div>
               <div className="flex gap-5">
                 <Button
@@ -168,15 +288,27 @@ export default function FolderPage() {
                   <Upload size={16} />
                   Upload Document
                 </Button>
+                <Button
+                  onClick={downloadAll}
+                  disabled={!selectedIds.length}
+                  className="bg-[#22C55E] flex items-center justify-center text-white font-medium hover:bg-[#16A34A] "
+                >
+                  {downloading ? (
+                    <Loader2 className="animate-spin" />
+                  ) : (
+                    <>
+                      <Download size={16} />
+                      <span className="font-medium text-sm ">Download All</span>
+                    </>
+                  )}
+                </Button>
               </div>
             </div>
             {view === "list" && (
-              <div
-                className={`pr-3 pl-1 overflow-y-auto h-[calc(100vh-275px)] `}
-              >
+              <div className={` overflow-y-auto h-[calc(100vh-275px)] `}>
                 <DocumentsTableView
                   columns={columns}
-                  data={paginatedDocuments}
+                  data={ListData}
                   pagination={{
                     ...pagination,
                     totalPage: totalPages,
@@ -184,21 +316,38 @@ export default function FolderPage() {
                   onPageChange={handlePageChange}
                   sortDirection={sort}
                   onSortChange={setSort}
+                  selectedIds={selectedIds}
+                  setSelectedIds={setSelectedIds}
                   loading={isLoading}
                   renderRow={(item: any) => (
                     <tr
                       key={item.id}
                       className="hover:bg-gray-50 border-b border-[#E5E5E5] "
                     >
+                      <td className="px-4">
+                        <Checkbox
+                          checked={selectedIds.includes(item.id)}
+                          onCheckedChange={(checked: any) => {
+                            setSelectedIds((prev) =>
+                              checked
+                                ? [...prev, item.id]
+                                : prev.filter((id) => id !== item.id),
+                            );
+                          }}
+                        />
+                      </td>
+
                       <td className="py-3 px-4 text-sm font-medium text-[#0A0A0A] whitespace-nowrap">
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center justify-center gap-2">
                           <Image
                             src="/assets/components/pdf_format.svg"
                             alt="file"
                             width={20}
                             height={20}
                           />
-                          {item.item_name}
+                          <p className="max-w-[120px] truncate overflow-x-auto">
+                            {item.item_name}
+                          </p>
                         </div>
                       </td>
 
@@ -211,15 +360,19 @@ export default function FolderPage() {
                             height={24}
                             className="rounded-full"
                           />
-                          {"Dianne Russell"}
+                          <p className="max-w-[100px] truncate overflow-x-auto">
+                            {"Dianne Russell"}
+                          </p>
                         </div>
                       </td>
 
                       <td className="py-3 px-2 text-sm font-medium text-center text-[#0A0A0A]">
-                        {"BAS"}
+                        <p className="max-w-[80px] truncate overflow-x-auto">
+                          {"BAS"}
+                        </p>
                       </td>
 
-                      <td className="py-3 px-2 text-sm flex">
+                      <td className="py-3 px-2 text-sm flex ">
                         <p
                           className={`px-2 py-1 flex items-center justify-center rounded-md text-xs font-medium ${
                             item.document_status === "APPROVED"
@@ -233,7 +386,7 @@ export default function FolderPage() {
                         </p>
                       </td>
 
-                      <td className="py-3 px-2 text-sm font-medium text-[#0A0A0A] text-center">
+                      <td className="py-3 px-2 text-sm font-medium text-[#0A0A0A]  text-center">
                         {new Date(item.updated_at).toLocaleDateString()}{" "}
                         {new Date(item.updated_at).toLocaleTimeString([], {
                           hour: "2-digit",
@@ -247,7 +400,11 @@ export default function FolderPage() {
 
                       <td className="py-3 px-2 flex gap-2">
                         <Button
-                          onClick={() => setOpen(true)}
+                          onClick={() => {
+                            if (!item?.id) return;
+                            setSelectedId(item.id);
+                            setOpen(true);
+                          }}
                           variant="ghost"
                           className="h-8 w-8 rounded-md border flex items-center justify-center border-[#525866]"
                         >
@@ -269,13 +426,27 @@ export default function FolderPage() {
                             {
                               label: "Edit",
                               icon: <PencilLine size={16} />,
-                              onClick: () => console.log("Edit", item.id),
+                              onClick: () => {
+                                setEditDocId(item.id);
+                                setOpenUploadFile(true);
+                              },
                               visible: true,
+                            },
+                            {
+                              label: "Download",
+                              icon: <Download size={16} />,
+                              onClick: () => {
+                                handleDownload(item.id);
+                              },
+                              visible: true,
+                              variant: "default",
                             },
                             {
                               label: "Delete",
                               icon: <Trash2 size={16} />,
-                              onClick: () => console.log("Delete", item.id),
+                              onClick: () => {
+                                handleDelete(item.id);
+                              },
                               visible: true,
                               variant: "danger",
                               separatorBefore: true,
@@ -299,13 +470,18 @@ export default function FolderPage() {
                   </div>
                 ) : (
                   <DocumentsGridView
-                    data={paginatedDocuments}
+                    data={ListData}
                     pagination={{
                       ...pagination,
                       totalPage: totalPages,
                     }}
                     onPageChange={handlePageChange}
                     setOpen={setOpen}
+                    setSelectedId={setSelectedId}
+                    handleDelete={handleDelete}
+                    handleDownload={handleDownload}
+                    setEditDocId={setEditDocId}
+                    setOpenUploadFile={setOpenUploadFile}
                   />
                 )}
               </div>
@@ -315,16 +491,4 @@ export default function FolderPage() {
       </div>
     </>
   );
-}
-
-function formatFolderName(slug?: string) {
-  if (!slug || typeof slug !== "string") return "";
-
-  return slug
-    .replace(/[_-]+/g, " ")
-    .replace(/\d+/g, "")
-    .replace(/\s+/g, " ")
-    .trim()
-    .toLowerCase()
-    .replace(/\b\w/g, (c) => c.toUpperCase());
 }
