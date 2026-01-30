@@ -16,6 +16,7 @@ import { useDebounce } from "@/hooks/useDebounce";
 import { ProposalDetailsDrawer } from "../details/page";
 
 export type proposalStatuses = "All" | "DRAFT" | "AWAITING_ACCEPTANCE" | "ACCEPTED" | "LOST" | "WON" | "WORK_STARTED" | "ENDING_SOON" | "EXPIRED";
+export type Step = "Details" | "Introduction" | "Brochure" | "Services" | "Pricing" | "Add. Docs." | "Terms" | "Next Step";
 
 const defaultStatusCounts = {
     All: 0,
@@ -45,7 +46,30 @@ const PROPOSAL_EXPORT_HEADERS = [
     { label: "Date Created", key: "created_at" },
     { label: "Contract Start", key: "contract_start_date" },
     { label: "Amount", key: "amount" },
+];
+
+const defaultStepsOrder = [
+    'Details',
+    'Introduction',
+    "Services",
+    "Pricing",
+    "Terms",
+    "Next Step",
 ]
+
+const durationTypes = [
+    { label: 'Days', value: 'DAYS' },
+    { label: 'Weeks', value: 'WEEKS' },
+    { label: 'Months', value: 'MONTHS' },
+    { label: 'Years', value: 'YEARS' }
+];
+
+const price_charge_types = [
+    { value: 'PER_DAY', label: 'Per Day' },
+    { value: 'PER_WEEK', label: 'Per Week' },
+    { value: 'PER_MONTH', label: 'Per Month' },
+    { value: 'PER_YEAR', label: 'Per Year' }
+];
 
 export default function ProposalListPage() {
     const router = useRouter();
@@ -58,7 +82,6 @@ export default function ProposalListPage() {
     const [statusCounts, setStatusCounts] = useState<any>(defaultStatusCounts);
     const [pagination, setPagination] = useState<{ page: number; limit: number, totalPage: number }>({ page: 1, limit: 10, totalPage: 1 });
     const [openDeleteDialog, setOpenDeleteDialog] = useState(false);
-    const [openProposalDetails, setOpenProposalDetails] = useState(false);
     const [currentProposal, setCurrentProposal] = useState<any>(null);
     const [showFilters, setShowFilters] = useState<boolean>(false);
     const [filterApplied, setFilterApplied] = useState<boolean>(false);
@@ -93,6 +116,13 @@ export default function ProposalListPage() {
     const [exportLoading, setExportLoading] = useState(false);
     const [search, setSearch] = useState("");
     const debouncedSearch = useDebounce(search, 500);
+    const [currentStep, setCurrentStep] = useState<Step>("Details");
+    const [openProposalDrawer, setOpenProposalDrawer] = useState(false);
+    const [activeProposalId, setActiveProposalId] = useState<string | null>(null);
+    const [proposalDetails, setProposalDetails] = useState<any>(null);
+    const [proposalDetailsLoading, setProposalDetailsLoading] = useState(false);
+    const [appliedColor, setAppliedColor] = useState<string>('#FF4405');
+    const [thumbnailType, setThumbnailType] = useState('image');
 
     const now = new Date();
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -106,6 +136,39 @@ export default function ProposalListPage() {
         from: new Date(now.getFullYear(), now.getMonth(), 16),
         to: endOfMonth,
     });
+
+    const drawerStepOrder: Step[] = React.useMemo(() => {
+        if (!proposalDetails) return defaultStepsOrder as Step[];
+
+        const steps: Step[] = [
+            "Details",
+            "Introduction",
+        ];
+
+        if (proposalDetails?.content_pdf_data?.url) {
+            steps.push("Brochure");
+        }
+        if (proposalDetails?.addition_doc_urls?.length > 0) {
+            steps.push("Add. Docs.");
+        }
+
+        steps.push(
+            "Services",
+            "Pricing",
+            "Terms",
+            "Next Step"
+        );
+
+        return steps;
+
+    }, [proposalDetails]);
+
+
+    useEffect(() => {
+        if (proposalDetails) {
+            setCurrentStep("Details");
+        }
+    }, [proposalDetails]);
 
     const addNewProposal = () => {
         router.push("/proposal/create");
@@ -222,10 +285,43 @@ export default function ProposalListPage() {
         setPagination({ ...pagination, page: data?.page || 1 });
     }
 
-    const handleReviewProposal = (proposalId: string) => {
-        setOpenProposalDetails(true);
-        console.log("Details Drawer Open");
+    const handleReviewProposal = async (proposalId: string) => {
+        setActiveProposalId(proposalId);
+        setOpenProposalDrawer(true);
+
     }
+
+    const getProposalDetails = async (proposalId: string) => {
+        if (!proposalId) return;
+
+        setProposalDetailsLoading(true);
+
+        try {
+            const res = await apiGet<any>(
+                `/proposal/details?proposal_id=${proposalId}`
+            );
+
+            if (res?.status === 200 && res?.data?.success) {
+                setProposalDetails(res.data.data);
+            } else {
+                setProposalDetails(null);
+            }
+
+        } catch (error) {
+            console.error('error in getting proposal details', error);
+            setProposalDetails(null);
+        } finally {
+            setProposalDetailsLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        if (!activeProposalId) return;
+
+        setProposalDetails(null);
+        getProposalDetails(activeProposalId);
+    }, [activeProposalId]);
+
 
     const handleEditProposal = (proposalId: string) => {
         try {
@@ -548,6 +644,119 @@ export default function ProposalListPage() {
         }
     }, [orgClientList])
 
+    const getEmbedUrl = (videoUrl: any) => {
+        if (!videoUrl) return null;
+
+        // YouTube
+        if (videoUrl.includes("youtube.com") || videoUrl.includes("youtu.be")) {
+            let videoId = "";
+            if (videoUrl.includes("v=")) {
+                videoId = videoUrl.split("v=")[1]?.split("&")[0];
+            } else if (videoUrl.includes("youtu.be/")) {
+                videoId = videoUrl.split("youtu.be/")[1]?.split("?")[0];
+            } else if (videoUrl.includes("/shorts/")) {
+                videoId = videoUrl.split("/shorts/")[1]?.split("?")[0];
+            }
+            return videoId ? `https://www.youtube.com/embed/${videoId}` : null;
+        }
+
+        // Vimeo
+        if (videoUrl.includes("vimeo.com")) {
+            const id = videoUrl.split("vimeo.com/")[1];
+            return id ? `https://player.vimeo.com/video/${id}` : null;
+        }
+
+        // Loom
+        if (videoUrl.includes("loom.com")) {
+            const id = videoUrl.split("/share/")[1];
+            return id ? `https://www.loom.com/embed/${id}` : null;
+        }
+
+        return null;
+    };
+
+    const handleThumbnailType = (type: string) => {
+        setThumbnailType(type);
+    }
+
+    const getDurationTypeLabel = (type: any) => {
+        let currentType = durationTypes.find((item: any) => item.value == type);
+        return currentType?.label
+    }
+
+    const getServicePriceLabel = (service: any) => {
+        switch (service?.service_billing_type) {
+            case 'RECURRING':
+                return `Billed ${`every ${getDurationTypeLabel(service?.service_duration_type)}`}`
+            case 'ONE_OFF':
+            case 'DEPOSIT':
+                return `Billed on ${service?.service_billing_on == 'ACCEPTANCE' ? 'acceptance' : service?.service_billing_on == 'SPECIFIC_DATE' ? (service?.service_billing_start_date ? format(service?.service_billing_start_date, 'dd MMMM yyyy') : '') : 'completion'}`
+            default:
+                return '';
+        }
+    }
+
+    const getServicePriceValue = (services: any) => {
+        let total = 0;
+        if (services?.filter((item: any) => item.price_type != 'INCLUDED')?.every((item: any) => item.price_type == 'FIXED')) {
+            services?.map((item: any) => {
+                total += item.price * item.quantity;
+            })
+            return `$${total.toFixed(2)}`;
+        } else {
+            return 'Prices to be confirmed';
+        }
+    }
+
+    const getPriceChargeTypeLabel = (type: any) => {
+        let currentType = price_charge_types.find((item: any) => item.value == type);
+        return currentType?.label
+    }
+
+    const getIndivisualServicePriceValue = (service: any) => {
+        let total = 0;
+        switch (service?.price_type) {
+            case 'FIXED':
+                total = service.price * service.quantity;
+                return `$${total.toFixed(2)}`;
+            case 'UNIT_PRICE':
+                return `$${service.price} ${getPriceChargeTypeLabel(service?.price_charge_type)}`;
+            case 'MINIMUM_PRICE':
+                return `From $${service.price}`;
+            case 'PRICE_RANGE':
+                return `From $${service.price_range_start} to $${service.price_range_end}`;
+            case 'INCLUDED':
+                return 'Included';
+            default:
+                return '';
+        }
+    }
+
+    const getServiceEndDate = (startDate: any, duration: any, type: any) => {
+        switch (type) {
+            case 'DAYS':
+                return new Date(new Date(startDate).getFullYear(), new Date(startDate).getMonth(), new Date(startDate).getDate() + duration);
+            case 'WEEKS':
+                return new Date(new Date(startDate).getFullYear(), new Date(startDate).getMonth(), new Date(startDate).getDate() + (duration * 7));
+            case 'MONTHS':
+                return new Date(new Date(startDate).getFullYear(), new Date(startDate).getMonth() + parseFloat(duration || 0), new Date(startDate).getDate());
+            case 'YEARS':
+                return new Date(new Date(startDate).getFullYear() + duration, new Date(startDate).getMonth(), new Date(startDate).getDate());
+            default:
+                return '';
+        }
+    }
+
+     const handleCopyProposalLink = (proposalData: any) => {
+        let token = Cookies.get('__session') || Cookies.get('__org_session') || Cookies.get('clerk_session');
+        navigator.clipboard.writeText(`${process.env.NEXT_PUBLIC_CLIENT_PORTAL_URL}/client-portal?client_id=${proposalData?.client?.id}&proposal_id=${proposalData?.id}&token=${token}`);
+    }
+
+    const proposalLink = (proposalData: any) => {
+        let token = Cookies.get('__session') || Cookies.get('__org_session') || Cookies.get('clerk_session');
+        return `${process.env.NEXT_PUBLIC_CLIENT_PORTAL_URL}/client-portal?client_id=${proposalData?.client?.id}&proposal_id=${proposalData?.id}&token=${token}`;
+    }
+
     return (
         <>
             <Dialog open={openDeleteDialog}>
@@ -854,8 +1063,28 @@ export default function ProposalListPage() {
                 </div>
             </div>
             <ProposalDetailsDrawer
-                open={openProposalDetails}
-                setOpen={setOpenProposalDetails}
+                open={openProposalDrawer}
+                setOpen={setOpenProposalDrawer}
+                stepOrder={drawerStepOrder}
+                currentStep={currentStep}
+                setCurrentStep={setCurrentStep}
+                onEditProposal={handleEditProposal}
+                copyProposal={handleCopyProposal}
+                markLostProposal={handleMarkLostProposal}
+                onDeleteProposal={handleDeleteModalOpen}
+                proposalDetails={proposalDetails}
+                loading={proposalDetailsLoading}
+                appliedColor={appliedColor}
+                getEmbedUrl={getEmbedUrl}
+                thumbnailType={thumbnailType}
+                handleThumbnailType={handleThumbnailType}
+                getServicePriceLabel={getServicePriceLabel}
+                getServicePriceValue={getServicePriceValue}
+                getIndivisualServicePriceValue={getIndivisualServicePriceValue}
+                getServiceEndDate={getServiceEndDate}
+                handlePreviewProposal={handlePreviewProposal}
+                proposalLink={proposalLink}
+                handleCopyProposalLink={handleCopyProposalLink}
             />
         </>
     );
