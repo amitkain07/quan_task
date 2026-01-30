@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useEffect } from "react";
+import { useRef, useEffect, useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -26,11 +26,13 @@ export default function BrochureUploadModal({
   addBrochureContent: any;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const [showError, setShowError] = useState<boolean>(false);
+  const [uploadedFileSize, setUploadedFileSize] = useState<number>(0);
 
   // Fake upload progress
   useEffect(() => {
     if (!fileData || !fileData.uploading) return;
-
+    setShowError(false);
     const interval = setInterval(() => {
       setFileData((prev: any) => {
         if (!prev) return null;
@@ -48,8 +50,17 @@ export default function BrochureUploadModal({
   }, [fileData]);
 
   const handleFileSelect = (file: File) => {
-    if (!["application/pdf"].includes(file.type)) return;
-    if (file.size > 15 * 1024 * 1024) return;
+    setShowError(false);
+    if(!file) return;
+    if (!["application/pdf"].includes(file?.type)) return;
+    const MAX_SIZE_MB = 15;
+    const MAX_SIZE_BYTES = MAX_SIZE_MB * 1_000_000;
+    const sizeMB = (file.size / 1_000_000).toFixed(1);
+    setUploadedFileSize(parseFloat(sizeMB));
+    if (file.size > MAX_SIZE_BYTES) {
+      setShowError(true);
+      return;
+    };
 
     setFileData({
       file,
@@ -135,16 +146,26 @@ export default function BrochureUploadModal({
             </div>
           )}
         </div>
-
+        {showError && 
+          <p className="text-sm text-red-500 px-4 pb-4">
+            {`Uploaded File size is ${uploadedFileSize}MB. Please upload a file less than 15MB.`}
+          </p>
+        }
         {/* Footer */}
         <div className="px-4 pb-4 flex justify-end gap-2">
-          <Button disabled={uploadLoading || fileData?.uploading} variant="secondaryoutline" onClick={onClose}>
+          <Button disabled={uploadLoading || fileData?.uploading} variant="secondaryoutline" onClick={() => {
+            onClose();
+            setShowError(false);
+          }}>
             Cancel
           </Button>
           <Button
             variant="primary"
             disabled={!fileData || fileData.uploading || uploadLoading}
-            onClick={addBrochureContent}
+            onClick={() => {
+              addBrochureContent();
+              setShowError(false);
+            }}
         >
             {uploadLoading && (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
