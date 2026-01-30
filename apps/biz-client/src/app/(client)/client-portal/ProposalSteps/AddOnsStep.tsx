@@ -28,7 +28,7 @@ export const AddOnsStep = ({
                     <div className="bg-[#F2F3F9] py-3 px-2 text-[14px] font-[500]">{service?.service_name}</div>
                     <div className="mt-4 ps-2">
                         <span className="font-[450]">Description:</span>
-                        <p className="text-[#0A0D14] my-2 font-[350]">{service?.service?.description}</p>
+                        <p className="text-[#0A0D14] my-2 font-[350]" dangerouslySetInnerHTML={{ __html: service?.service?.description_html }}></p>
                     </div>
                     <div className="mt-4 ps-2">
                         <span className="font-[450]">Services Terms:</span>

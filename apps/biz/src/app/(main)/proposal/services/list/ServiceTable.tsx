@@ -3,6 +3,7 @@ import StatusBadge from './StatusBadge';
 import { Copy, MoreVertical, PencilLine, Trash2 } from 'lucide-react';
 import { format } from 'date-fns';
 import { uniqBy } from 'lodash';
+import { getFirstNameInitials } from '@/lib/utils';
 
 const columns = [
     "Services Name",
@@ -88,9 +89,9 @@ export default function ServiceTable({
                                 <td className="px-4 py-3 text-[#525252] whitespace-nowrap">
                                     <div className="flex items-center gap-2">
                                         <div className="h-8 w-8 flex items-center justify-center rounded-full bg-[#C2EFFF] text-[#164564]">
-                                            {item.created_by_user?.first_name?.charAt(0).toUpperCase()}
+                                            {item?.is_master_data ? 'S' : getFirstNameInitials(item?.created_by_user?.first_name)}
                                         </div>
-                                        <div className='text-[13px]'>{item.created_by_user?.first_name}</div>
+                                        <div className='text-[13px]'>{item?.is_master_data ? 'System' : item.created_by_user?.first_name}</div>
                                     </div>
                                 </td>
                                 <td onClick={(e) => e.stopPropagation()}>

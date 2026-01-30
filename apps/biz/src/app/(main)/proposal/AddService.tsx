@@ -229,7 +229,7 @@ export default function AddService({
                                             <Editor
                                                 placeholder="Enter descriptions"
                                                 onChange={(value) => updateForm("description", value)}
-                                                initialValue={formData?.description?.json}
+                                                initialValue={formData?.description}
                                                 showAttrButton={false}
                                             />
                                         </div>
@@ -247,7 +247,7 @@ export default function AddService({
                                             <Editor
                                                 placeholder="Enter descriptions"
                                                 onChange={(value) => updateForm("serviceTerms", value)}
-                                                initialValue={formData?.serviceTerms?.json}
+                                                initialValue={formData?.serviceTerms}
                                                 showAttrButton={false}
                                             />
                                         </div>
