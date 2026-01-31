@@ -71,7 +71,7 @@ export default function FolderPage() {
   const singleList = cache[`singleList-${folderId}`];
 
   const docsSearch = cache[`docsSearch-${search}`];
-  const activeData = search ? docsSearch : singleList;
+  const activeData =  singleList;
 
   const ListData = Array.isArray(activeData?.data?.data)
     ? activeData.data.data
@@ -186,16 +186,8 @@ export default function FolderPage() {
   useEffect(() => {
     if (!folderId) return;
 
-    if (debouncedSearch?.trim()) {
-      searchDocs(debouncedSearch.trim());
-    } else {
-      getSingleList();
-    }
-  }, [folderId, debouncedSearch, pagination.page]);
-
-  useEffect(() => {
-    setPagination((p) => ({ ...p, page: 1 }));
-  }, [debouncedSearch]);
+    getSingleList();
+  }, [folderId, pagination.page]);
 
   return (
     <>
@@ -241,7 +233,7 @@ export default function FolderPage() {
                   onKeyDown={(e) => {
                     if (e.key === "Enter") {
                       e.preventDefault();
-                      searchDocs(search.trim());
+                      // searchDocs(search.trim());
                     }
                   }}
                 />
@@ -291,7 +283,7 @@ export default function FolderPage() {
                 <Button
                   onClick={downloadAll}
                   disabled={!selectedIds.length}
-                  className="bg-[#22C55E] flex items-center justify-center text-white font-medium hover:bg-[#16A34A] "
+                  className="bg-[#375DFB] text-white font-medium hover:bg-[#1e49f5] "
                 >
                   {downloading ? (
                     <Loader2 className="animate-spin" />
@@ -322,7 +314,7 @@ export default function FolderPage() {
                   renderRow={(item: any) => (
                     <tr
                       key={item.id}
-                      className="hover:bg-gray-50 border-b border-[#E5E5E5] "
+                      className=" hover:bg-gray-50  border-b border-[#E5E5E5] "
                     >
                       <td className="px-4">
                         <Checkbox
@@ -398,7 +390,7 @@ export default function FolderPage() {
                         {item.business_user.first_name}
                       </td>
 
-                      <td className="py-3 px-2 flex gap-2">
+                      <td className="py-3 px-2   w-full flex gap-2">
                         <Button
                           onClick={() => {
                             if (!item?.id) return;

@@ -119,7 +119,7 @@ export default function DocumentsTableView<T extends { id: string }>({
               );
             })}
 
-            <th className="px-4 py-3" />
+            
           </tr>
         </thead>
 

@@ -251,7 +251,7 @@ export default function ListingTable({ setOpenUploadFile, setEditDocId }: any) {
             <Button
               onClick={downloadAll}
               disabled={!selectedIds.length}
-              className="bg-[#22C55E] flex items-center justify-center text-white font-medium hover:bg-[#16A34A] "
+              className="bg-[#375DFB] text-white font-medium hover:bg-[#1e49f5] "
             >
               {downloading ? (
                 <Loader2 className="animate-spin" />
@@ -282,7 +282,7 @@ export default function ListingTable({ setOpenUploadFile, setEditDocId }: any) {
               renderRow={(item: any) => (
                 <tr
                   key={item.id}
-                  className="hover:bg-gray-50 border-b border-[#E5E5E5] "
+                  className="hover:bg-gray-50 w-full border-b border-[#E5E5E5] "
                 >
                   <td className="px-4">
                     <Checkbox
