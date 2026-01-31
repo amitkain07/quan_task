@@ -197,6 +197,7 @@ export default function FolderPage() {
         id={folderId}
         docsId={editDocId}
         onSuccess={getSingleList}
+        onCancel={() => setEditDocId(null)}
       />
       <ViewFileModal open={open} onOpenChange={setOpen} id={selectedId} />
       <div className="px-8 py-6">

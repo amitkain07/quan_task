@@ -49,6 +49,7 @@ export default function CreateFolder() {
     customfetch(
       "docsFolder",
       async () => await apiGet<any>("/folders/list").then((r) => r.data),
+      {force: true},
     );
   };
 
@@ -70,6 +71,7 @@ export default function CreateFolder() {
           setFolderName("");
           setLoading(false);
           setOpen(false);
+          getFolders()
         }
       })
       .catch((err) => {
@@ -110,6 +112,7 @@ export default function CreateFolder() {
           onOpenChange={setOpenUploadFile}
           docsId={editDocId}
           onSuccess={getDocsList}
+          onCancel={() => setEditDocId(null)}
         />
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>

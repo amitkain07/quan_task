@@ -16,7 +16,7 @@ import {
   Input,
   useToast,
 } from "@spmfrontend/ui-components";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import { formatFolderName } from "@/lib/utils";
 import {
@@ -81,12 +81,14 @@ export default function UploadFileModal({
   id,
   docsId,
   onSuccess,
+  onCancel,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   id?: string | string[];
   docsId?: string | null;
   onSuccess?: () => void;
+  onCancel?: () => void;
 }) {
   const isUpdateMode = !!docsId;
   const [files, setFiles] = useState<UploadFile[]>([]);
@@ -123,7 +125,8 @@ export default function UploadFileModal({
   };
 
   useEffect(() => {
-    if (!isUpdateMode || !modalData?.accesses?.length) return;
+    if (!isUpdateMode) return;
+    if (!modalData?.accesses?.length) return;
 
     const access = modalData.accesses[0];
 
@@ -185,6 +188,13 @@ export default function UploadFileModal({
 
     if (docsId) {
       fetchSingleDoc();
+    }
+  }, [docsId]);
+
+  useEffect(() => {
+    if (!docsId) {
+      customfetch("singleDocs", async () => null, { force: true });
+      resetUpload();
     }
   }, [docsId]);
 
@@ -269,8 +279,11 @@ export default function UploadFileModal({
     <Dialog
       open={open}
       onOpenChange={(o) => {
+        if (!o) {
+          resetUpload();
+          onCancel?.();
+        }
         onOpenChange(o);
-        if (!o) resetUpload();
       }}
     >
       <DialogPortal>
@@ -642,6 +655,7 @@ export default function UploadFileModal({
             <button
               onClick={() => {
                 onOpenChange(false);
+                onCancel?.();
                 resetUpload();
               }}
               className="h-9 px-6 rounded-md border text-sm"
