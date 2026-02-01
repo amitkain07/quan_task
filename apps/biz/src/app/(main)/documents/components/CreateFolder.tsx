@@ -180,13 +180,13 @@ export default function CreateFolder() {
 
           {!isLoading && (
             <>
-              <div className="flex gap-5">
+              <div className="grid grid-cols-4 gap-4">
                 {hasFolders &&
                   paginatedFolders.map((folder: any) => (
                     <div
                       key={folder.id}
                       onClick={() => handleRoute(folder.id, folder.folder_name)}
-                      className="flex h-32 w-56 flex-shrink-0 flex-col items-center justify-center gap-1 rounded-xl bg-white shadow-sm cursor-pointer hover:bg-[#F9FAFB]"
+                      className="flex h-32  flex-col items-center justify-center gap-1 rounded-xl bg-white shadow-sm cursor-pointer hover:bg-[#F9FAFB]"
                     >
                       <Image
                         src="./icons/folder-2.svg"
