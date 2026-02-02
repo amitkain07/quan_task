@@ -179,10 +179,10 @@ export default function PackageListPage() {
   }
 
   const formatTypeLabel = (groupType: string, formatType: "type" | "tag") => {
-    switch (groupType) {
+    switch (groupType?.toLowerCase()) {
       case "recurring":
         return formatType === "type" ? "Recurring Services" : "Recurring";
-      case "one-off":
+      case "one_off":
         return formatType === "type" ? "One-off Services" : "One-off";
       case "deposit":
         return formatType === "type" ? "Deposit Services" : "Deposit";

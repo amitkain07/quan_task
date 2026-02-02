@@ -88,6 +88,7 @@ export default function ServiceListPage() {
 
     const handlePageChange = (data: any) => {
         setPagination({ ...pagination, page: data?.page || 1 });
+        fetchServices(isFilterApplied(), { ...pagination, page: data?.page || 1 });
     }
 
     const handleEditService = (id: string) => {
@@ -149,17 +150,17 @@ export default function ServiceListPage() {
             createdBy: '',
         })
         setShowFilters(false);
-        fetchServices();
+        fetchServices(false, pagination);
     }
 
     const handleApplyFilter = () => {
-        fetchServices(true);
+        fetchServices(true, pagination);
         setShowFilters(false);
     }
 
-    const fetchServices = async (applyFilter: boolean = false) => {
+    const fetchServices = async (applyFilter: boolean = false, resetPagination?: any) => {
         setServiceList({ data: [], loading: true, error: null });
-        let apiUrl = `/services/list?page=${pagination.page}&limit=${pagination.limit}`;
+        let apiUrl = `/services/list?page=${resetPagination.page}&limit=${resetPagination.limit}`;
         if (applyFilter) {
             apiUrl = `${apiUrl}&price_type=${filterData.priceType?.length ? filterData.priceType?.join(',') : ''}&billing_type=${filterData.billingType?.length ? filterData.billingType?.join(',') : ''}&status=${filterData.status}&created_by=${filterData.createdBy?.length ? filterData.createdBy?.join(',') : ''}&active_proposals=${filterData.activeProposals}&search_term=${debouncedSearch}`;
         }
@@ -167,7 +168,7 @@ export default function ServiceListPage() {
             .then(res => {
                 if (res?.data?.data && res.data.success) {
                     setServiceList({ data: res.data.data, loading: false, error: null });
-                    setPagination({ page: res.data.pagination.currentPage || 1, limit: res.data.pagination.limit || 10, totalPage: res.data.pagination.totalPages || 1 });
+                    setPagination({ page: res.data.pagination.currentPage || 1, limit: res.data.pagination.limit || 10, totalPage: res.data.pagination.totalPage || 1 });
                 } else {
                     setServiceList({ data: [], loading: false, error: null });
                     setPagination({ page: 1, limit: 10, totalPage: 1 });
@@ -190,7 +191,7 @@ export default function ServiceListPage() {
                     setDeleteServiceDialog(false);
                     toast.push({ message: "Service deleted successfully", type: "success" });
                     router.push("/proposal/services/list");
-                    fetchServices();
+                    fetchServices(isFilterApplied(), pagination);
                 }
             }).catch(err => {
                 console.log('err in proposal list', err)
@@ -315,12 +316,12 @@ export default function ServiceListPage() {
     }, [bussinessUserList])
 
     useEffect(() => {
-        fetchServices(true);
+        fetchServices(true, pagination);
     }, [debouncedSearch]);
 
 
     useEffect(() => {
-        fetchServices();
+        fetchServices(isFilterApplied(), pagination);
         getBusinessUserList();
     }, []);
 

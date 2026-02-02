@@ -22,7 +22,9 @@ export default function NotificationStep({
     handleChnageRecipData,
     handleAddNewRecipient,
     removeRecipient,
-    notificationError
+    notificationError,
+    emailTempListOptions,
+    loadedRef
 }: {
     handleNotfiTemplateDrawer: any;
     handleNotificationChangeEditor: any;
@@ -43,6 +45,8 @@ export default function NotificationStep({
     handleAddNewRecipient: any;
     removeRecipient: any;
     notificationError: any;
+    emailTempListOptions: any;
+    loadedRef: any;
 }) {
 
     return (
@@ -69,7 +73,7 @@ export default function NotificationStep({
                         <div className="mt-4 flex flex-col gap-1">
                             <Label className="text-[13px]">Template</Label>
                             <SearchableSelect
-                                options={[]}
+                                options={emailTempListOptions}
                                 value={recipientData?.template_id}
                                 onValueChange={(value) => handleChnageRecipData('template_id', value)}
                                 placeholder="Select template"
@@ -134,6 +138,7 @@ export default function NotificationStep({
                                 placeholder="Start typing..."
                                 onChange={handleNotificationChangeEditor}
                                 initialValue={emailEditorValue}
+                                loadedRef={loadedRef}
                             />
                             {notificationError.emailEditor?.showError && <span className="text-[12px] text-[#DF1C41]">{notificationError.emailEditor?.message}</span>}
                         </div>

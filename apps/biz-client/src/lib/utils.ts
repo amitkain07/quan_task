@@ -97,3 +97,23 @@ export const getFirstNameInitials = (name: string) => {
   initials += names[0][0];
   return initials;
 }
+
+export const formatUSD = (
+  value: number | string,
+  options?: {
+    minimumFractionDigits?: number;
+    maximumFractionDigits?: number;
+  }
+): string => {
+  if (value === null || value === undefined || value === "") return "$0.00";
+
+  const number = Number(value);
+  if (isNaN(number)) return "$0.00";
+
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: options?.minimumFractionDigits ?? 2,
+    maximumFractionDigits: options?.maximumFractionDigits ?? 2,
+  }).format(number);
+};
