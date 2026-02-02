@@ -18,7 +18,7 @@ import {
 } from "./sidebar"
 import { Separator } from "./separator"
 import { useClerk } from '@clerk/nextjs';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "./collapsible";
 import { ChevronUp, LogOut } from "lucide-react";
 import { DashboardIcon, ProposalIcon } from "./icons";
@@ -26,6 +26,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import Cookies from 'js-cookie';
 import { useEffect, useState } from "react";
 import { getFullName, getInitials } from "@/lib/utils";
+import Link from "next/link";
 
 const items = [
     {
@@ -97,7 +98,7 @@ const items = [
 export function AppSidebar() {
     const { signOut } = useClerk();
     const router = useRouter();
-
+    const pathname = usePathname();
     const [userData, setUserData] = useState<any>(null);
 
     useEffect(() => {
@@ -116,19 +117,18 @@ export function AppSidebar() {
     };
 
     const isSelectedMenu = (item: any) => {
-        let currentPath = window.location.pathname;
-        let isSelected = false;
-        if (currentPath === item.url || item.innerRoutes.includes(currentPath)) {
-            isSelected = true
+        if (pathname === item.url || item.innerRoutes?.includes(pathname)) {
+            return true;
         }
+
         if (item.hasChild) {
-            item.children.map((child: any) => {
-                if (currentPath === child.url || child.innerRoutes.includes(currentPath)) {
-                    isSelected = true
-                }
-            })
+            return item.children?.some(
+                (child: any) =>
+                    pathname === child.url ||
+                    child.innerRoutes?.includes(pathname)
+            );
         }
-        return isSelected;
+        return false;
     }
 
     const getIcon = (icon: any, color: string) => {
@@ -173,9 +173,9 @@ export function AppSidebar() {
                                                     {item.children?.map((child) => (
                                                         <SidebarMenuSubItem key={child.title}>
                                                             <SidebarMenuSubButton asChild className={`px-[2.6rem] py-[6px] h-[36px] rounded-[8px] ${isSelectedMenu(child) ? 'bg-[#EBF1FF] text-[#4D4DFF]' : 'text-[#525866] hover:bg-[#d4d7d9]'}`}>
-                                                                <a href={child.url}>
+                                                                <Link href={child.url}>
                                                                     <span className="text-[14px]">{child.title}</span>
-                                                                </a>
+                                                                </Link>
                                                             </SidebarMenuSubButton>
                                                         </SidebarMenuSubItem>
                                                     ))}
@@ -186,10 +186,10 @@ export function AppSidebar() {
                                 :
                                     <SidebarMenuItem key={item.title}>
                                         <SidebarMenuButton asChild className={`rounded-[8px] h-[36px] py-[10px] px-[6px] ${isSelectedMenu(item) ? 'bg-[#4D4DFF] text-white font-[500]' : 'text-[#525866] hover:bg-[#d4d7d9]'}`}>
-                                            <a href={item.url} className="flex items-center gap-3">
+                                            <Link href={item.url} className="flex items-center gap-3">
                                                 {getIcon(item.icon, !isSelectedMenu(item) ? '#525866' : '#fff')}
                                                 <span className="text-[14px]">{item.title}</span>
-                                            </a>
+                                            </Link>
                                         </SidebarMenuButton>
                                     </SidebarMenuItem>
                             ))}

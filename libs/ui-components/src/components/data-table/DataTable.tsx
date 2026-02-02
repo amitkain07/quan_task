@@ -9,6 +9,7 @@ interface DataTableProps<T> {
   showCheckBox?: boolean;
   data: T[];
   renderRow: (item: T) => React.ReactNode;
+  showPagination?: boolean;
   pagination: { page: number; limit: number; totalPage: number };
   onPageChange: (page: number) => void;
   checkBox?: boolean;
@@ -20,6 +21,7 @@ interface DataTableProps<T> {
   handleSelectAll?: any;
   allRowSelected?: boolean;
   selectedProposals?: any[];
+  showAction?: boolean;
 }
 
 export function ListTable<T>({
@@ -27,6 +29,7 @@ export function ListTable<T>({
   showCheckBox = true,
   data,
   renderRow,
+  showPagination = true,
   pagination,
   onPageChange,
   checkBox = true,
@@ -38,6 +41,7 @@ export function ListTable<T>({
   handleSelectAll,
   allRowSelected = false,
   selectedProposals = [],
+  showAction = true
 }: DataTableProps<T>) {
   return (
     <div className="bg-white rounded-xl border border-[#E5E5E5] overflow-hidden">
@@ -80,7 +84,7 @@ export function ListTable<T>({
             ))}
 
             {/* Action column */}
-            <th className="px-4 py-3"></th>
+            {showAction && <th className="px-4 py-3"></th>}
           </tr>
         </thead>
         <tbody>
@@ -108,11 +112,11 @@ export function ListTable<T>({
           </tfoot>
         )}
       </table>
-      <DataTablePagination
+      {showPagination && <DataTablePagination
         page={pagination.page || 1}
         totalPages={pagination.totalPage || 1}
         onChange={(p) => onPageChange(p)}
-      />
+      />}
     </div>
   );
 }
