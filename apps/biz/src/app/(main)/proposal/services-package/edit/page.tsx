@@ -171,7 +171,7 @@ export default function PackageCreatePage() {
           type: item.service_billing_type,
           package: item?.package_name ? item?.package_name : '',
           package_id: item?.package_id ? item?.package_id : null,
-          service_subtotal: calculateServiceSubtotal(services || [item]),
+          service_subtotal: calculateServiceSubtotal([item]),
           service_duration_type: item?.service_duration_type,
           service_duration: item?.service_duration,
           service_billing_on: item?.service_billing_on,
