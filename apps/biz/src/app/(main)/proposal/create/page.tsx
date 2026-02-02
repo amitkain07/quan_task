@@ -2981,14 +2981,14 @@ export default function ProposalCreatePage() {
         if (bussinessUserList?.data?.data?.length > 0) {
             let users = bussinessUserList?.data?.data?.map((item: any) => {
                 return {
-                    label: `${item?.first_name} ${item?.last_name} <${item?.email}>`,
+                    label: `${getFullName(item)} <${item?.email}>`,
                     value: item?.email,
                 }
             })
             setBusinessUserOptions(users);
             let clientUsers = bussinessUserList?.data?.data?.map((item: any) => {
                 return {
-                    label: `${item?.first_name} ${item?.last_name} <${item?.email}>`,
+                    label: `${getFullName(item)} <${item?.email}>`,
                     value: item?.id,
                 }
             })

@@ -12,6 +12,7 @@ import { useDataStore } from "@/app/store/data.store";
 import { faker } from "@faker-js/faker";
 import { format } from "date-fns";
 import { capitalizeFirstLetter, formatUSD } from "@/lib/utils";
+import { useDebounce } from "@/hooks/useDebounce";
 
 export type proposalStatuses = "All" | "DRAFT" | "AWAITING_ACCEPTANCE" | "ACCEPTED" | "LOST" | "WON" | "WORK_STARTED" | "ENDING_SOON" | "EXPIRED";
 
@@ -88,6 +89,8 @@ export default function ProposalListPage() {
     const [renewLoading, setRenewLoading] = useState(false);
     const [showBulkDeleteDialog, setShowBulkDeleteDialog] = useState(false);
     const [exportLoading, setExportLoading] = useState(false);
+    const [search, setSearch] = useState("");
+    const debouncedSearch = useDebounce(search, 500);
 
     const now = new Date();
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -183,7 +186,7 @@ export default function ProposalListPage() {
         setProposalList({ data: null, loading: true , error: null });
         let apiUrl = `/proposal/list?page=${pagination.page}&limit=${pagination.limit}&status=${status}`;
         if (applyFilter) {
-            apiUrl = `${apiUrl}&client_id=${filterData?.client_id?.join(',')}&created_from=${filterData.created_from}&created_to=${filterData.created_to}&contract_start_from=${filterData.contract_start_from}&contract_start_to=${filterData.contract_start_to}&amount=${filterData.amount}`
+            apiUrl = `${apiUrl}&client_id=${filterData?.client_id?.join(',')}&created_from=${filterData.created_from}&created_to=${filterData.created_to}&contract_start_from=${filterData.contract_start_from}&contract_start_to=${filterData.contract_start_to}&amount=${filterData.amount}&search_term=${debouncedSearch}`;
         }
         await apiGet<any>(apiUrl)
         .then(res => {
@@ -521,6 +524,10 @@ export default function ProposalListPage() {
     }
 
     useEffect(() => {
+        fetchProposals(true);
+    }, [debouncedSearch]);
+
+    useEffect(() => {
         getOrgClientList();
     }, []);
 
@@ -634,6 +641,7 @@ export default function ProposalListPage() {
                                     <Input
                                         placeholder="Search proposals"
                                         className="w-full pl-10 bg-white"
+                                        onChange={(e) => setSearch(e?.target?.value)}
                                     />
                                 </div>
                                 <div className="flex items-center gap-3">
