@@ -12,6 +12,7 @@ import { useDataStore } from "@/app/store/data.store";
 import { faker } from "@faker-js/faker";
 import { format } from "date-fns";
 import { capitalizeFirstLetter, formatUSD } from "@/lib/utils";
+import { useDebounce } from "@/hooks/useDebounce";
 
 export type proposalStatuses = "All" | "DRAFT" | "AWAITING_ACCEPTANCE" | "ACCEPTED" | "LOST" | "WON" | "WORK_STARTED" | "ENDING_SOON" | "EXPIRED";
 
@@ -88,6 +89,8 @@ export default function ProposalListPage() {
     const [renewLoading, setRenewLoading] = useState(false);
     const [showBulkDeleteDialog, setShowBulkDeleteDialog] = useState(false);
     const [exportLoading, setExportLoading] = useState(false);
+    const [search, setSearch] = useState("");
+    const debouncedSearch = useDebounce(search, 500);
 
     const now = new Date();
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -179,11 +182,11 @@ export default function ProposalListPage() {
             });
     }
 
-    const fetchProposals = async (applyFilter: boolean = false) => {
+    const fetchProposals = async (applyFilter: boolean = false, pagination?: any) => {
         setProposalList({ data: null, loading: true , error: null });
         let apiUrl = `/proposal/list?page=${pagination.page}&limit=${pagination.limit}&status=${status}`;
         if (applyFilter) {
-            apiUrl = `${apiUrl}&client_id=${filterData?.client_id?.join(',')}&created_from=${filterData.created_from}&created_to=${filterData.created_to}&contract_start_from=${filterData.contract_start_from}&contract_start_to=${filterData.contract_start_to}&amount=${filterData.amount}`
+            apiUrl = `${apiUrl}&client_id=${filterData?.client_id?.join(',')}&created_from=${filterData.created_from}&created_to=${filterData.created_to}&contract_start_from=${filterData.contract_start_from}&contract_start_to=${filterData.contract_start_to}&amount=${filterData.amount}&search_term=${debouncedSearch}`;
         }
         await apiGet<any>(apiUrl)
         .then(res => {
@@ -193,7 +196,7 @@ export default function ProposalListPage() {
                 }
                 setProposalList({ data: res.data.data, loading: false, error: null });
                 setStatusCounts(res.data.statusCounts);
-                setPagination({ page: res.data.pagination.currentPage || 1, limit: res.data.pagination.limit || 10, totalPage: res.data.pagination.totalPages || 1 });
+                setPagination({ page: res.data.pagination.currentPage || 1, limit: res.data.pagination.limit || 10, totalPage: res.data.pagination.totalPage || 1 });
             } else {
                 setProposalList({ data: [], loading: false, error: null });
                 setStatusCounts(res.data.statusCounts || defaultStatusCounts);
@@ -210,11 +213,12 @@ export default function ProposalListPage() {
     }
 
     useEffect(() => {
-        fetchProposals(isFilterApplied());
+        fetchProposals(isFilterApplied(), pagination);
     }, [status]);
 
     const handlePageChange = (data: any) => {
         setPagination({ ...pagination, page: data?.page || 1 });
+        fetchProposals(isFilterApplied(), { ...pagination, page: data?.page || 1 });
     }
 
     const handleEditProposal = (proposalId: string) => {
@@ -245,7 +249,7 @@ export default function ProposalListPage() {
         .then(res => {
             if(res?.data?.success) {
                 toast.push({ message: "Proposal marked as lost successfully", type: "success" });
-                fetchProposals();
+                fetchProposals(isFilterApplied(), pagination);
             } else {
                 toast.push({ message: "Failed to mark proposal as lost", type: "error" });
             }
@@ -272,7 +276,7 @@ export default function ProposalListPage() {
                 if(res.data.success) {
                     setOpenDeleteDialog(false);
                     toast.push({ message: "Proposal deleted successfully", type: "success" });
-                    fetchProposals();
+                    fetchProposals(isFilterApplied(), pagination);
                 } else {
                     setOpenDeleteDialog(false);
                     toast.push({ message: "Failed to delete proposal", type: "error" });
@@ -295,7 +299,7 @@ export default function ProposalListPage() {
         .then(res => {
             if(res?.data?.success) {
                 toast.push({ message: `${selectedProposals.length} proposals have been deleted.`, type: "success" });
-                fetchProposals(isFilterApplied());
+                fetchProposals(isFilterApplied(), pagination);
                 handleClearSelection();
                 setShowBulkDeleteDialog(false);
             } else {
@@ -399,12 +403,12 @@ export default function ProposalListPage() {
             amount: "",
         })
         setShowFilters(false);
-        fetchProposals();
+        fetchProposals(false, pagination);
         setFilterApplied(false);
     }
 
     const handleApplyFilter = () => {
-        fetchProposals(true);
+        fetchProposals(true, pagination);
         setShowFilters(false);
     }
 
@@ -449,6 +453,18 @@ export default function ProposalListPage() {
         return count;
     }
 
+    const closeFilters = () => {
+        setShowFilters(false);
+        setFilterData({
+            client_id: [],
+            created_from: "",
+            created_to: "",
+            contract_start_from: "",
+            contract_start_to: "",
+            amount: "",
+        })
+    }
+
     const handleClearSelection = () => {
         setSelectedProposals([]);
         setAllRowSelected(false);
@@ -464,7 +480,7 @@ export default function ProposalListPage() {
         .then(res => {
             if(res?.data?.success) {
                 toast.push({ message: `${selectedProposals.length} proposals have been updated and saved as drafts.`, type: "success" });
-                fetchProposals(isFilterApplied());
+                fetchProposals(isFilterApplied(), pagination);
                 handleClearSelection();
                 setRenewLoading(false);
                 setShowRenewModal(false);
@@ -486,7 +502,7 @@ export default function ProposalListPage() {
         .then(res => {
             if(res?.data?.success) {
                 toast.push({ message: `${selectedProposals.length} proposals have been marked as expired`, type: "success" });
-                fetchProposals(isFilterApplied());
+                fetchProposals(isFilterApplied(), pagination);
                 handleClearSelection();
             } else {
                 toast.push({ message: "Failed to mark selected proposals as expired", type: "error" });
@@ -504,7 +520,7 @@ export default function ProposalListPage() {
         .then(res => {
             if(res?.data?.success) {
                 toast.push({ message: `${selectedProposals.length} proposals have been moved to draft`, type: "success" });
-                fetchProposals(isFilterApplied());
+                fetchProposals(isFilterApplied(), pagination);
                 handleClearSelection();
             } else {
                 toast.push({ message: "Failed to move selected proposals to draft", type: "error" });
@@ -519,6 +535,10 @@ export default function ProposalListPage() {
     const bulkDelete = () => {
         setShowBulkDeleteDialog(true);
     }
+
+    useEffect(() => {
+        fetchProposals(true, pagination);
+    }, [debouncedSearch]);
 
     useEffect(() => {
         getOrgClientList();
@@ -587,7 +607,7 @@ export default function ProposalListPage() {
                         <h3 className="text-base font-[600] text-center">Renew proposals</h3>
                     </div>
                     <div className="flex flex-col gap-4 items-center text-center px-6 max-w-[25rem]">
-                        <span className="text-[12px] text-[#525866]">{`${selectedProposals.length} proposals were selected. Only proposals with statuses of Won, Accepted, and Expired will be extended.`}</span>
+                        <span className="text-[12px] text-[#525866]">{`${selectedProposals.length} proposals were selected. Only proposals with statuses of `}<span className="font-[550] text-[12px]">Won</span>, <span className="font-[550] text-[12px]">Accepted</span> and <span className="font-[550] text-[12px]">Expired</span> will be extended.</span>
                         <span className="text-[12px] text-[#525866]">Proposals that do not meet the requirements will be automatically skipped.</span>
                     </div>
                     <DialogFooter className="border-t border-t-[#E2E4E9] py-4 px-6 justify-center">
@@ -634,6 +654,7 @@ export default function ProposalListPage() {
                                     <Input
                                         placeholder="Search proposals"
                                         className="w-full pl-10 bg-white"
+                                        onChange={(e) => setSearch(e?.target?.value)}
                                     />
                                 </div>
                                 <div className="flex items-center gap-3">
@@ -660,7 +681,7 @@ export default function ProposalListPage() {
                                         <DropdownMenuContent align="end" className="w-[360px] border rounded-[10px] border-[#E2E4E9] p-0">
                                             <div className="flex items-center justify-between border-b border-[#E2E4E9] p-4">
                                                 <span className="text-[13px] font-[450]">Filter</span>
-                                                <X size={16} className="" />
+                                                <X onClick={() => closeFilters()} size={16} className="cursor-pointer" />
                                             </div>
                                             <div className="px-4 mt-4">
                                                 <Label className="text-[13px]">Client</Label>

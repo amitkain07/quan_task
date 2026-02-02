@@ -294,7 +294,7 @@ export default function PackageCreatePage() {
             </DialogHeader>
             <div className="flex items-center justify-center gap-3 p-4">
               <div
-                onClick={() => selectSeriveType("recurring")}
+                onClick={() => selectSeriveType("RECURRING")}
                 className="cursor-pointer flex flex-col justify-around items-start gap-2 border border-[#E2E4E9] p-5 rounded-[10px] w-[16rem] h-[11.3rem] duration-200 hover:bg-[#F6F8FA] hover:scale-[1.02] hover:border-[#C2D6FF] hover:shadow-[0px_4px_20px_rgba(55,93,251,0.2)]"
               >
                 <div className="bg-[#EBF1FF] p-3 rounded-[8px]">
@@ -312,7 +312,7 @@ export default function PackageCreatePage() {
                 </div>
               </div>
               <div
-                onClick={() => selectSeriveType("one_off")}
+                onClick={() => selectSeriveType("ONE_OFF")}
                 className="cursor-pointer flex flex-col justify-around items-start gap-2 border border-[#E2E4E9] p-5 rounded-[10px] w-[16rem] h-[11.3rem] duration-200 hover:bg-[#F6F8FA] hover:scale-[1.02] hover:border-[#C2D6FF] hover:shadow-[0px_4px_20px_rgba(55,93,251,0.2)]"
               >
                 <div className="bg-[#EBF1FF] p-3 rounded-[8px]">
@@ -330,7 +330,7 @@ export default function PackageCreatePage() {
                 </div>
               </div>
               <div
-                onClick={() => selectSeriveType("deposit")}
+                onClick={() => selectSeriveType("DEPOSIT")}
                 className="cursor-pointer flex flex-col justify-around items-start gap-2 border border-[#E2E4E9] p-5 rounded-[10px] w-[16rem] h-[11.3rem] duration-200 hover:bg-[#F6F8FA] hover:scale-[1.02] hover:border-[#C2D6FF] hover:shadow-[0px_4px_20px_rgba(55,93,251,0.2)]"
               >
                 <div className="bg-[#EBF1FF] p-3 rounded-[8px]">

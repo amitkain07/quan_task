@@ -6,26 +6,33 @@ import {
     DrawerContent,
     DrawerHeader,
     DrawerTitle,
-    LabelInput
+    LabelInput,
+    Spinner
 } from "@spmfrontend/ui-components";
 import Editor from "../LexicalEditor";
 
 const SaveTemplateDrawer = ({
     heading,
+    tempData,
+    handleTempData,
     open,
     setOpen,
     cancelTemplate,
     saveTemplate,
     editorValue,
-    handleChnageTempEditor
+    handleChnageTempEditor,
+    saveTempLoading = false
 }: {
     heading: string;
+    tempData: any;
+    handleTempData: any;
     open: boolean;
     setOpen: any;
     cancelTemplate: any;
     saveTemplate: any;
     editorValue: any;
     handleChnageTempEditor: any;
+    saveTempLoading?: boolean
 }) => {
 
 
@@ -39,15 +46,18 @@ const SaveTemplateDrawer = ({
                                 <span>{heading}</span>
                                 <div className="flex gap-2 items-center">
                                     <Button
+                                        disabled={saveTempLoading}
                                         variant="secondaryoutline"
                                         onClick={cancelTemplate}
                                     >
                                         Cancel
                                     </Button>
                                     <Button
+                                        disabled={saveTempLoading}
                                         variant="primary"
                                         onClick={saveTemplate}
                                     >
+                                        {saveTempLoading && <Spinner className="mr-1 animate-spin" />}
                                         Save Template
                                     </Button>
                                 </div>
@@ -57,8 +67,8 @@ const SaveTemplateDrawer = ({
                     <div className="p-4 bg-[#F6F8FA] h-[87vh] flex flex-col overflow-auto">
                         <div>
                             <LabelInput
-                                onChange={() => { }}
-                                value={''}
+                                onChange={(e) => handleTempData("template_name", e.target.value)}
+                                value={tempData?.template_name}
                                 id="template_name"
                                 placeholder="Enter template name"
                                 inputLabel="Template Name"
