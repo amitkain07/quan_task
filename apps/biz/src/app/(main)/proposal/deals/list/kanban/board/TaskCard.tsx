@@ -2,7 +2,7 @@ import React from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import type { Deal, DrawerTab } from '../../../Types';
-import { Button } from '@spmfrontend/ui-components';
+import { Button, Skeleton } from '@spmfrontend/ui-components';
 import {
     MoreVertical,
     Flag,
@@ -12,6 +12,7 @@ import {
 interface TaskCardProps {
     deal: Deal;
     onTaskClick: (deal: Deal, tab?: DrawerTab) => void;
+    isUpdating?: boolean;
 }
 
 const priorityConfig = {
@@ -40,7 +41,7 @@ const getAvatarColor = (name: string) => {
 };
 
 
-export const TaskCard: React.FC<TaskCardProps> = ({ deal, onTaskClick }) => {
+export const TaskCard: React.FC<TaskCardProps> = ({ deal, onTaskClick, isUpdating = false }) => {
     const {
         attributes,
         listeners,
@@ -66,12 +67,22 @@ export const TaskCard: React.FC<TaskCardProps> = ({ deal, onTaskClick }) => {
             {...listeners}
             onClick={() => onTaskClick(deal, 'contact')}
             className={`
-        bg-white rounded-2xl border border-slate-200 p-5 mb-3 cursor-pointer
+        relative bg-white rounded-2xl border border-slate-200 p-5 mb-3 cursor-pointer
         transition-all duration-200 hover:shadow-lg hover:border-primary-400
         ${isDragging ? 'opacity-50 shadow-2xl scale-105' : 'opacity-100'}
+        ${isUpdating ? 'pointer-events-none' : ''}
         group
       `}
         >
+            {isUpdating && (
+                <div className="absolute inset-0 z-10 rounded-2xl overflow-hidden">
+                    <div className="absolute inset-0 bg-white/80 backdrop-blur-[1px]" />
+                    <div className="absolute inset-0 flex items-center justify-center">
+                        <Skeleton className="h-8 w-8 rounded-full animate-pulse" />
+                    </div>
+                    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent animate-shimmer" />
+                </div>
+            )}
             {/* Header */}
             <div className="flex items-start justify-between mb-3">
                 <div>

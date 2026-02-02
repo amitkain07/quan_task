@@ -43,6 +43,7 @@ export interface Column {
 }
 
 export type DealForm = {
+    deal_id?: string;
     company: string;
     contactName: string;
     email: string;

@@ -14,6 +14,7 @@ interface ColumnProps {
     deals: Deal[];
     onDealClick: (deal: Deal, tab?: DrawerTab) => void;
     onAddDeal: (status: Status) => void;
+    updatingDealId?: string | null;
 }
 
 export const Column: React.FC<ColumnProps> = ({
@@ -22,6 +23,7 @@ export const Column: React.FC<ColumnProps> = ({
     deals,
     onDealClick,
     onAddDeal,
+    updatingDealId = null,
 }) => {
     const { setNodeRef, isOver } = useDroppable({
         id,
@@ -61,7 +63,12 @@ export const Column: React.FC<ColumnProps> = ({
                     strategy={verticalListSortingStrategy}
                 >
                     {deals.map((deal) => (
-                        <TaskCard key={deal.id} deal={deal} onTaskClick={onDealClick} />
+                        <TaskCard
+                            key={deal.id}
+                            deal={deal}
+                            onTaskClick={onDealClick}
+                            isUpdating={updatingDealId === String(deal.id)}
+                        />
                     ))}
                 </SortableContext>
 

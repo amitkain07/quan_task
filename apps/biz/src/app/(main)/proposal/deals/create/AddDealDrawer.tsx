@@ -640,8 +640,19 @@ const AddDealDrawer: React.FC<AddDealDrawerProps> = ({
                 <Label className="text-[14px]">Notes</Label>
                 <div className="border border-[#E2E4E9] rounded-[12px] box-shadow: 0px 1px 2px 0px #E4E5E73D;">
                   <Editor
-                    initialValue=""
-                    onChange={() => console.log("notes")}
+                    initialValue={
+                      dealForm.notes?.json
+                        ? typeof dealForm.notes.json === "string"
+                          ? dealForm.notes.json
+                          : JSON.stringify(dealForm.notes.json)
+                        : ""
+                    }
+                    onChange={(value) =>
+                      setDealForm((p) => ({
+                        ...p,
+                        notes: { json: value.json, html: value.html },
+                      }))
+                    }
                     showAttrButton={false}
                   />
                 </div>

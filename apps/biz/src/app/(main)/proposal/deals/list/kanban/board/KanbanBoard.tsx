@@ -11,6 +11,7 @@ import {
 import { Column } from './Column';
 import { TaskCard } from './TaskCard';
 import { Deal, Status, Priority, DrawerTab } from '../../../Types';
+import { Spinner, Skeleton } from '@spmfrontend/ui-components';
 import {
     Search,
     Filter,
@@ -59,6 +60,10 @@ export interface KanbanBoardProps {
     // Advanced customization
     renderTaskCard?: (deal: Deal, defaultCard: React.ReactNode) => React.ReactNode;
     renderHeader?: (defaultHeader: React.ReactNode) => React.ReactNode;
+
+    // Loading state for status update
+    isStatusUpdating?: boolean;
+    updatingDealId?: string | null;
 }
 
 export const KanbanBoard: React.FC<KanbanBoardProps> = ({
@@ -73,6 +78,8 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
     enableViewToggle = true,
     enableCreateTask = true,
     style = {},
+    isStatusUpdating = false,
+    updatingDealId = null,
     // renderTaskCard, // TODO: Implement custom task card rendering
     renderHeader,
 }) => {
@@ -405,13 +412,13 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
     );
 
     return (
-        <div className="max-w-[1228px] h-[calc(100vh-350px)] min-h-[450px] overflow-hidden overflow-x-auto">
+        <div className="max-w-[1228px] h-[calc(100vh-350px)] min-h-[450px] overflow-hidden overflow-x-auto relative">
             {/* Header */}
             {renderHeader ? renderHeader(headerContent) : headerContent}
 
             {/* Board Content */}
             <main className="max-w-[3000px] min-w-[100px] w-full h-full overflow-x-auto">
-                <div className="h-full px-6 py-2 overflow-y-auto">
+                <div className="h-full px-6 py-2 overflow-y-auto relative">
                     {viewMode === 'board' ? (
                         <DndContext
                             sensors={sensors}
@@ -427,9 +434,25 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                                         deals={tasksByStatus[column.id] || []}
                                         onDealClick={onDealClick}
                                         onAddDeal={handleAddDeal}
+                                        updatingDealId={updatingDealId}
                                     />
                                 ))}
                             </div>
+
+                            {/* Loading overlay with spinner and shimmer */}
+                            {isStatusUpdating && (
+                                <div className="absolute inset-0 z-50 flex items-center justify-center bg-white/60 backdrop-blur-[2px]">
+                                    <div className="relative flex flex-col items-center gap-4">
+                                        <div className="relative">
+                                            <div className="absolute inset-0 rounded-full bg-gradient-to-r from-transparent via-primary-200/80 to-transparent animate-shimmer" />
+                                            <div className="relative flex items-center justify-center w-14 h-14 rounded-full bg-white shadow-lg border border-slate-200">
+                                                <Spinner className="w-7 h-7 text-primary-600" />
+                                            </div>
+                                        </div>
+                                        <span className="text-sm font-medium text-slate-600">Updating status...</span>
+                                    </div>
+                                </div>
+                            )}
 
                             <DragOverlay>
                                 {activeDeal && (

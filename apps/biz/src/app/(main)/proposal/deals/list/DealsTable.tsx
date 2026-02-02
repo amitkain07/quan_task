@@ -33,7 +33,7 @@ export default function DealsTable({
     if (loading) {
         return (
             <div className="bg-white rounded-xl p-6 text-sm text-gray-500">
-                Loading services...
+                Loading deals...
             </div>
         );
     }
@@ -53,34 +53,34 @@ export default function DealsTable({
                                     <Checkbox />
                                 </td>
                                 <td className="px-4 py-3">
-                                    <div className='font-medium text-[#0A0A0A]'>{item.dealName}</div>
+                                    <div className='font-medium text-[#0A0A0A]'>{item.deal_name}</div>
                                     <div className="text-xs ">
-                                        {item.dealName?.trim().split(" ").pop()}
+                                        {item.deal_name?.trim().split(" ").pop()}
                                     </div>
                                 </td>
 
                                 <td className="px-4 py-3">
                                     <div className='flex gap-3 items-center'>
                                         <div className='rounded-full bg-gray-300 w-6 h-6'></div>
-                                        {item.client}
+                                        {item.company_name || item.contact_name || "—"}
                                     </div>
                                 </td>
 
                                 <td className="px-4 py-3 font-medium">
-                                    <StatusBadge status={item.status} />
+                                    <StatusBadge status={item.deal_status} />
                                 </td>
                                 <td className="px-4 py-3">
-                                    {item.proposal}
+                                    {item.proposals?.map((p: any) => p.proposal_name).join(", ") || "—"}
                                 </td>
 
                                 <td className='px-4 py-3'>
                                     <div className="flex items-center gap-2">
                                         <div className="h-7 w-7 flex items-center justify-center rounded-full bg-[#C2EFFF] text-[#164564]"></div>
-                                        {item.owner}
+                                        {item.deal_owner ? `${item.deal_owner.first_name} ${item.deal_owner.last_name}` : "—"}
                                     </div>
                                 </td>
                                 <td className="px-4 py-3">
-                                    ${item.value}
+                                    ${item.deal_value || "0"}
                                 </td>
                                 <td onClick={(e) => e.stopPropagation()}>
                                     <RowActionMenu
