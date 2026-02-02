@@ -292,9 +292,7 @@ export function ProposalDetailsDrawer({
                                                             </div>
 
                                                             <div className="flex-1">
-                                                                <p className="text-[14px] font-medium text-[#0A0A0A]">
-                                                                    Proposal {item.type} by {item.created_by}
-                                                                </p>
+                                                                <p className="text-[14px] font-medium text-[#0A0A0A]" dangerouslySetInnerHTML={{ __html: item.message}}></p>
                                                             </div>
 
                                                             <div className="text-[14px] text-[#525866] whitespace-nowrap">

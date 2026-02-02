@@ -121,7 +121,6 @@ export default function ProposalListPage() {
     const [activeProposalId, setActiveProposalId] = useState<string | null>(null);
     const [proposalDetails, setProposalDetails] = useState<any>(null);
     const [proposalDetailsLoading, setProposalDetailsLoading] = useState(false);
-    const [appliedColor, setAppliedColor] = useState<string>('#FF4405');
     const [thumbnailType, setThumbnailType] = useState('image');
 
     const now = new Date();
@@ -1074,7 +1073,7 @@ export default function ProposalListPage() {
                 onDeleteProposal={handleDeleteModalOpen}
                 proposalDetails={proposalDetails}
                 loading={proposalDetailsLoading}
-                appliedColor={appliedColor}
+                appliedColor={proposalDetails?.proposal_theme_data?.theme_color || '#375dfb'}
                 getEmbedUrl={getEmbedUrl}
                 thumbnailType={thumbnailType}
                 handleThumbnailType={handleThumbnailType}
