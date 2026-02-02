@@ -166,6 +166,41 @@ const price_charge_types = [
     { value: 'PER_YEAR', label: 'Per Year' }
 ]
 
+const initialIntroTempData = {
+    template_type: 'INTRODUCTION',
+    template_name: '',
+    description: null,
+    lexical_content: '',
+    html_content: '',
+    image_data: null,
+    video_data: null,
+    pdf_data: null,
+}
+
+const initialTermsTempData = {
+    template_type: 'TERMS',
+    template_name: '',
+    description: null,
+    lexical_content: '',
+    html_content: ''
+}
+
+const initialNxtStpTempData = {
+    template_type: 'NEXT',
+    template_name: '',
+    description: null,
+    lexical_content: '',
+    html_content: ''
+}
+
+const initialEmailTempData = {
+    template_type: 'EMAIL',
+    template_name: '',
+    description: null,
+    lexical_content: '',
+    html_content: ''
+}
+
 export default function ProposalCreatePage() {
     const router = useRouter();
     const searchParams = useSearchParams();
@@ -212,8 +247,6 @@ export default function ProposalCreatePage() {
     const [showAddTermsTempDrawer, setShowAddTermsTempDrawer] = useState(false);
     const [showAddNxtStpTempDrawer, setShowAddNxtStpTempDrawer] = useState(false);
     const [showEmailNotifiDrawer, setShowEmailNotifiDrawer] = useState(false);
-    const [showWtsappNotifiDrawer, setShowWtsappNotifiDrawer] = useState(false);
-    const [showSmsNotifiDrawer, setShowSmsNotifiDrawer] = useState(false);
     const [clientCurrentTab, setClientCurrentTab] = useState<'details' | 'company'>('details');
     const [showClientMoreDetails, setShowClientMoreDetails] = useState(false);
     const [generalData, setGeneralData] = useState<Record<string, any>>({
@@ -262,9 +295,7 @@ export default function ProposalCreatePage() {
     const [emailEditorValue, setEmailEditorValue] = useState<{ json: any; html: string }>({ json: '', html: '' });
     const [emailTempEditorValue, setEmailTempEditorValue] = useState<{ json: any; html: string }>({ json: '', html: '' });
     const [wtsappContentValue, setWtsappContentValue] = useState('');
-    const [wtsappTempEditorValue, setWtsappTempEditorValue] = useState<{ json: any; html: string }>({ json: '', html: '' });
     const [smsContentValue, setSmsContentValue] = useState('')
-    const [smsTempEditorValue, setSmsTempEditorValue] = useState<{ json: any; html: string }>({ json: '', html: '' });
     const [currentNotificationTab, setCurrentNotificationTab] = useState('EMAIL');
     const [sendNotification, setSendNotification] = useState<any>({
         email: false,
@@ -348,6 +379,20 @@ export default function ProposalCreatePage() {
         variable: false,
         payable: false
     });
+    const [saveTempLoading, setSaveTempLoading] = useState(false);
+    const [introTempData, setIntroTempData] = useState<any>(initialIntroTempData);
+    const [termsTempData, setTermsTempData] = useState<any>(initialTermsTempData);
+    const [nxtStpTempData, setNxtStpTempData] = useState<any>(initialNxtStpTempData);
+    const [emailTempData, setEmailTempData] = useState<any>(initialEmailTempData);
+
+    const [introTempListOptions, setIntroTempListOptions] = useState<any>([]);
+    const [termsTempListOptions, setTermsTempListOptions] = useState<any>([]);
+    const [nxtStpTempListOptions, setNxtStpTempListOptions] = useState<any>([]);
+    const [emailTempListOptions, setEmailTempListOptions] = useState<any>([]);
+    const introEditorLoadedRef = useRef(false);
+    const termsLoadedRef = useRef(false);
+    const nxtStpLoadedRef = useRef(false);
+    const emailLoadedRef = useRef(false);
 
     const getStatusClass = () => {
         switch (proposalStatus) {
@@ -476,6 +521,7 @@ export default function ProposalCreatePage() {
             } else {
                 setProposalCreateLoading(true);
             }
+            getTemplateList('INTRODUCTION');
             const params = new URLSearchParams(searchParams.toString());
             const currentProposalId: any = params.get("proposalId");
             if (currentProposalId) {
@@ -1207,7 +1253,7 @@ export default function ProposalCreatePage() {
 
     const handleTemplateDrawer = () => {
         setShowAddIntroTempDrawer(true);
-        setIntroTempEditorValue(introEditorValue?.json);
+        setIntroTempEditorValue(introEditorValue);
     }
 
     const handleTermsTemplateDrawer = () => {
@@ -1227,12 +1273,8 @@ export default function ProposalCreatePage() {
                 setEmailTempEditorValue(emailEditorValue);
                 break;
             case 'WHATSAPP':
-                setShowWtsappNotifiDrawer(true);
-                // setWtsappTempEditorValue(wtsappContentValue);
                 break;
             case 'SMS':
-                setShowSmsNotifiDrawer(true);
-                // setSmsTempEditorValue(smsContentValue);
                 break;
             default:
                 break;
@@ -1255,40 +1297,224 @@ export default function ProposalCreatePage() {
         setShowEmailNotifiDrawer(false);
     }
 
-    const cancelWtsappNotifiTemplate = () => {
-        setShowWtsappNotifiDrawer(false);
+    const handleIntroTempData = (key: any, value: any) => {
+        setIntroTempData((prevData: any) => ({
+            ...prevData,
+            [key]: value
+        }))
     }
 
-    const cancelSmsNotifiTemplate = () => {
-        setShowSmsNotifiDrawer(false);
+    const saveIntroTemplate = async () => {
+        setSaveTempLoading(true);
+        let payload = {
+            template_type: 'INTRODUCTION',
+            template_name: introTempData?.template_name,
+            description: introTempData?.description ?? null,
+            lexical_content: introTempEditorValue.json,
+            html_content: introTempEditorValue.html,
+            image_data: introData?.content_image_data,
+            video_data: introData?.content_video_data,
+            pdf_data: introData?.content_pdf_data
+        }
+        await apiPost<any>(`/template`, payload).then(res => {
+            if (res.data.success) {
+                setSaveTempLoading(false);
+                setShowAddIntroTempDrawer(false);
+                toast.push({
+                    message: 'Template saved successfully',
+                    type: 'success'
+                })
+                getTemplateList('INTRODUCTION');
+            }
+        }).catch((err) => {
+            setSaveTempLoading(false);
+            console.log('===Error in saving template===', err);
+            toast.push({
+                message: 'Failed to save template',
+                type: 'error'
+            })
+        })
     }
 
-    const saveIntroTemplate = () => {
-        setShowAddIntroTempDrawer(false);
+    const handleTermsTempData = (key: any, value: any) => {
+        setTermsTempData((prevData: any) => ({
+            ...prevData,
+            [key]: value
+        }))
     }
 
-    const saveTermsTemplate = () => {
-        setShowAddTermsTempDrawer(false);
+    const saveTermsTemplate = async () => {
+        setSaveTempLoading(true);
+        let payload = {
+            template_type: 'TERMS',
+            template_name: termsTempData?.template_name,
+            description: termsTempData?.description ?? null,
+            lexical_content: termsTempEditorValue.json,
+            html_content: termsTempEditorValue.html,
+        }
+        await apiPost<any>(`/template`, payload).then(res => {
+            if (res.data.success) {
+                setSaveTempLoading(false);
+                setShowAddTermsTempDrawer(false);
+                toast.push({
+                    message: 'Template saved successfully',
+                    type: 'success'
+                })
+                getTemplateList('TERMS');
+            }
+        }).catch((err) => {
+            setSaveTempLoading(false);
+            console.log('===Error in saving template===', err);
+            toast.push({
+                message: 'Failed to save template',
+                type: 'error'
+            })
+        })
     }
 
-    const saveNxtStpTemplate = () => {
-        setShowAddNxtStpTempDrawer(false);
+    const handleNxtStpTempData = (key: any, value: any) => {
+        setNxtStpTempData((prevData: any) => ({
+            ...prevData,
+            [key]: value
+        }))
     }
 
-    const saveEmailNotifiTemplate = () => {
-        setShowEmailNotifiDrawer(false);
+    const saveNxtStpTemplate = async () => {
+        setSaveTempLoading(true);
+        let payload = {
+            template_type: 'NEXT',
+            template_name: nxtStpTempData?.template_name,
+            description: nxtStpTempData?.description ?? null,
+            lexical_content: nxtStpTempEditorValue.json,
+            html_content: nxtStpTempEditorValue.html,
+        }
+        await apiPost<any>(`/template`, payload).then(res => {
+            if (res.data.success) {
+                setSaveTempLoading(false);
+                setShowAddNxtStpTempDrawer(false);
+                toast.push({
+                    message: 'Template saved successfully',
+                    type: 'success'
+                })
+                getTemplateList('NEXT');
+            }
+        }).catch((err) => {
+            setSaveTempLoading(false);
+            console.log('===Error in saving template===', err);
+            toast.push({
+                message: 'Failed to save template',
+                type: 'error'
+            })
+        })
     }
 
-    const saveWtsappNotifiTemplate = () => {
-        setShowWtsappNotifiDrawer(false);
+    const handleEmailTempData = (key: any, value: any) => {
+        setEmailTempData((prevData: any) => ({
+            ...prevData,
+            [key]: value
+        }))
     }
 
-    const saveSmsNotifiTemplate = () => {
-        setShowSmsNotifiDrawer(false);
+    const saveEmailNotifiTemplate = async () => {
+        setSaveTempLoading(true);
+        let payload = {
+            template_type: 'EMAIL',
+            template_name: emailTempData?.template_name,
+            description: emailTempData?.description ?? null,
+            lexical_content: emailTempEditorValue.json,
+            html_content: emailTempEditorValue.html,
+        }
+        await apiPost<any>(`/template`, payload).then(res => {
+            if (res.data.success) {
+                setSaveTempLoading(false);
+                setShowEmailNotifiDrawer(false);
+                toast.push({
+                    message: 'Template saved successfully',
+                    type: 'success'
+                })
+                getTemplateList('EMAIL');
+            }
+        }).catch((err) => {
+            setSaveTempLoading(false);
+            console.log('===Error in saving template===', err);
+            toast.push({
+                message: 'Failed to save template',
+                type: 'error'
+            })
+        })
     }
 
     const handleIntroEditorChange = (value: any) => {
         setIntroEditorValue(value);
+    }
+
+    const handleIntroTemplateSelect = (value: any) => {
+        setIntroData((prevData: any) => ({
+            ...prevData,
+            template_id: value
+        }))
+        getSelectedTemplateData(value, 'INTRODUCTION');
+    }
+
+    const getTemplateList = async (type: any) => {
+        await apiGet<any>(`/template/list?template_type=${type}`).then((res) => {
+            if (res.data.success) {
+                saveTemplateList(res.data.data, type);
+            }
+        }).catch((err) => {
+            console.log('===Error in getting template list===', err);
+        })
+    }
+
+    const saveTemplateList = (data: any, type: any) => {
+        switch (type) {
+            case 'INTRODUCTION':
+                if (data?.length) {
+                    let options = data?.map((item: any) => {
+                        return {
+                            label: item.template_name,
+                            value: item.id
+                        }
+                    })
+                    setIntroTempListOptions(options);
+                }
+                break;
+            case 'TERMS':
+                if (data?.length) {
+                    let options = data?.map((item: any) => {
+                        return {
+                            label: item.template_name,
+                            value: item.id
+                        }
+                    })
+                    setTermsTempListOptions(options);
+                }
+                break;
+            case 'NEXT':
+                if (data?.length) {
+                    let options = data?.map((item: any) => {
+                        return {
+                            label: item.template_name,
+                            value: item.id
+                        }
+                    })
+                    setNxtStpTempListOptions(options);
+                }
+                break;
+            case 'EMAIL':
+                if (data?.length) {
+                    let options = data?.map((item: any) => {
+                        return {
+                            label: item.template_name,
+                            value: item.id
+                        }
+                    })
+                    setEmailTempListOptions(options);
+                }
+                break;
+            default:
+                break;
+        }
     }
 
     const handleIntroDataChange = (key: any, value: any) => {
@@ -1302,6 +1528,57 @@ export default function ProposalCreatePage() {
         }))
     }
 
+    const getSelectedTemplateData = async (id: any, type: any) => {
+        await apiGet<any>(`/template?template_id=${id}`).then((res) => {
+            if (res.data.success) {
+                applyTemplateData(res.data.data, type);
+            }
+        }).catch((err) => {
+            console.log('===Error in getting template list===', err);
+        })
+    }
+
+    const applyTemplateData = (data: any, type: any) => {
+        switch (type) {
+            case 'INTRODUCTION':
+                introEditorLoadedRef.current = false;
+                setIntroEditorValue({
+                    html: data?.html_content,
+                    json: data?.lexical_content
+                })
+                setIntroData((prevData: any) => ({
+                    ...prevData,
+                    content_image_data: data?.image_data,
+                    content_pdf_data: data?.pdf_data,
+                    content_video_data: data?.video_data
+                }))
+                break;
+            case 'TERMS':
+                termsLoadedRef.current = false;
+                setTermsEditorValue({
+                    html: data?.html_content,
+                    json: data?.lexical_content
+                })
+                break;
+            case 'NEXT':
+                nxtStpLoadedRef.current = false;
+                setNxtStpEditorValue({
+                    html: data?.html_content,
+                    json: data?.lexical_content
+                })
+                break;
+            case 'EMAIL':
+                emailLoadedRef.current = false;
+                setEmailEditorValue({
+                    html: data?.html_content,
+                    json: data?.lexical_content
+                })
+                break;
+            default:
+                break;
+        }
+    }
+
     const handleTermsChangeEditor = (value: any) => {
         setTermsEditorValue(value);
     }
@@ -1311,6 +1588,7 @@ export default function ProposalCreatePage() {
             ...prevData,
             [key]: value
         }))
+        getSelectedTemplateData(value, 'TERMS');
     }
 
     const handleNxtStpChangeEditor = (value: any) => {
@@ -1322,6 +1600,7 @@ export default function ProposalCreatePage() {
             ...prevData,
             [key]: value
         }))
+        getSelectedTemplateData(value, 'NEXT');
     }
 
     const handleSelectThemeTemplate = (template_type: any) => {
@@ -1433,14 +1712,6 @@ export default function ProposalCreatePage() {
 
     const handleEmailNotifiEditorChange = (value: any) => {
         setEmailTempEditorValue(value);
-    }
-
-    const handleWtsappNotifiEditorChange = (value: any) => {
-        setWtsappTempEditorValue(value);
-    }
-
-    const handleSmsNotifiEditorChange = (value: any) => {
-        setSmsTempEditorValue(value);
     }
 
     const handleAddContent = (type: any) => {
@@ -2276,6 +2547,9 @@ export default function ProposalCreatePage() {
                 [key]: value,
             }
         })
+        if (key == 'template_id') {
+            getSelectedTemplateData(value, 'EMAIL');
+        }
     }
 
     const checkValidData = () => {
@@ -2923,6 +3197,25 @@ export default function ProposalCreatePage() {
     }, [router])
 
     useEffect(() => {
+        switch (currentStep) {
+            case 'Introduction':
+                getTemplateList('INTRODUCTION');
+                break;
+            case 'Terms & Sign':
+                getTemplateList('TERMS');
+                break;
+            case 'Next Step':
+                getTemplateList('NEXT');
+                break;
+            case 'Notification':
+                getTemplateList('EMAIL');
+                break;
+            default:
+                break;
+        }
+    }, [currentStep]);
+
+    useEffect(() => {
         const handler = (event: MessageEvent) => {
 
             if (event.data?.type === "XERO_CONNECTED") {
@@ -3076,57 +3369,51 @@ export default function ProposalCreatePage() {
                 />
                 <SaveTemplateDrawer
                     heading="Add Introduction Template"
+                    tempData={introTempData}
+                    handleTempData={handleIntroTempData}
                     open={showAddIntroTempDrawer}
                     setOpen={setShowAddIntroTempDrawer}
                     cancelTemplate={cancelIntroTemplate}
                     saveTemplate={saveIntroTemplate}
                     editorValue={introTempEditorValue?.json}
                     handleChnageTempEditor={handleIntroTempEditorChange}
+                    saveTempLoading={saveTempLoading}
                 />
                 <SaveTemplateDrawer
                     heading="Add Terms Template"
+                    tempData={termsTempData}
+                    handleTempData={handleTermsTempData}
                     open={showAddTermsTempDrawer}
                     setOpen={setShowAddTermsTempDrawer}
                     cancelTemplate={cancelTermsTemplate}
                     saveTemplate={saveTermsTemplate}
                     editorValue={termsTempEditorValue?.json}
                     handleChnageTempEditor={handleTermsTempEditorChange}
+                    saveTempLoading={saveTempLoading}
                 />
                 <SaveTemplateDrawer
-                    heading="Add Terms Template"
+                    heading="Add Next Step Template"
+                    tempData={nxtStpTempData}
+                    handleTempData={handleNxtStpTempData}
                     open={showAddNxtStpTempDrawer}
                     setOpen={setShowAddNxtStpTempDrawer}
                     cancelTemplate={cancelNxtStpTemplate}
                     saveTemplate={saveNxtStpTemplate}
                     editorValue={nxtStpTempEditorValue?.json}
                     handleChnageTempEditor={handleNxtStpTempEditorChange}
+                    saveTempLoading={saveTempLoading}
                 />
                 <SaveTemplateDrawer
                     heading="Add Email Template"
+                    tempData={emailTempData}
+                    handleTempData={handleEmailTempData}
                     open={showEmailNotifiDrawer}
                     setOpen={setShowEmailNotifiDrawer}
                     cancelTemplate={cancelEmailNotifiTemplate}
                     saveTemplate={saveEmailNotifiTemplate}
                     editorValue={emailTempEditorValue?.json}
                     handleChnageTempEditor={handleEmailNotifiEditorChange}
-                />
-                <SaveTemplateDrawer
-                    heading="Add Whatsapp Template"
-                    open={showWtsappNotifiDrawer}
-                    setOpen={setShowWtsappNotifiDrawer}
-                    cancelTemplate={cancelWtsappNotifiTemplate}
-                    saveTemplate={saveWtsappNotifiTemplate}
-                    editorValue={wtsappTempEditorValue?.json}
-                    handleChnageTempEditor={handleWtsappNotifiEditorChange}
-                />
-                <SaveTemplateDrawer
-                    heading="Add SMS Template"
-                    open={showSmsNotifiDrawer}
-                    setOpen={setShowSmsNotifiDrawer}
-                    cancelTemplate={cancelSmsNotifiTemplate}
-                    saveTemplate={saveSmsNotifiTemplate}
-                    editorValue={smsTempEditorValue?.json}
-                    handleChnageTempEditor={handleSmsNotifiEditorChange}
+                    saveTempLoading={saveTempLoading}
                 />
                 <ImageUploadModal
                     open={currentContentType?.image?.showModal}
@@ -3597,6 +3884,7 @@ export default function ProposalCreatePage() {
                 {currentStep == "Introduction" &&
                     <IntroductionStep
                         introData={introData}
+                        introTempListOptions={introTempListOptions}
                         introDataError={introDataError}
                         handleIntroDataChange={handleIntroDataChange}
                         businessUserOptions={businessUserOptions}
@@ -3604,11 +3892,10 @@ export default function ProposalCreatePage() {
                         introEditorValue={introEditorValue?.json}
                         handleChangeEditor={handleIntroEditorChange}
                         handleAddContent={handleAddContent}
-                        imageContentData={imageContentData}
-                        videoContentData={videoContentData}
-                        brochureContentData={brochureContentData}
                         handleReplaceContent={handleReplaceContent}
                         handleRemoveContent={handleRemoveContent}
+                        handleIntroTemplateSelect={handleIntroTemplateSelect}
+                        loadedRef={introEditorLoadedRef}
                     />
                 }
                 {currentStep == "Add. Docs." &&
@@ -3688,6 +3975,8 @@ export default function ProposalCreatePage() {
                         termsEditorValue={termsEditorValue?.json}
                         handleTermsChange={handleTermsChange}
                         termsData={termsData}
+                        termsTempListOptions={termsTempListOptions}
+                        loadedRef={termsLoadedRef}
                     />
                 }
                 {currentStep == 'Next Step' &&
@@ -3697,6 +3986,8 @@ export default function ProposalCreatePage() {
                         nxtStpEditorValue={nxtStpEditorValue?.json}
                         handleNxtStpChange={handleNxtStpChange}
                         nxtStpData={nxtStpData}
+                        nxtStpTempListOptions={nxtStpTempListOptions}
+                        loadedRef={nxtStpLoadedRef}
                     />
                 }
                 {currentStep == 'Theme' &&
@@ -3751,6 +4042,8 @@ export default function ProposalCreatePage() {
                         handleAddNewRecipient={handleAddNewRecipient}
                         removeRecipient={removeRecipient}
                         notificationError={notificationError}
+                        emailTempListOptions={emailTempListOptions}
+                        loadedRef={emailLoadedRef}
                     />
                 }
             </div>

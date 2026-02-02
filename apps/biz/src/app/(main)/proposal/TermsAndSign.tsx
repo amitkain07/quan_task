@@ -7,13 +7,17 @@ export default function TermsAndSign({
     handleTermsChangeEditor,
     termsEditorValue,
     handleTermsChange,
-    termsData
+    termsData,
+    termsTempListOptions,
+    loadedRef
 }: {
     handleTermsTemplateDrawer: any;
     handleTermsChangeEditor: any;
     termsEditorValue: any;
     handleTermsChange: any;
     termsData: any;
+    termsTempListOptions: any;
+    loadedRef: any;
 }) {
     return (
         <div className="bg-[#F2F3F9] max-w-[85rem] mx-auto h-[78vh] m-3 rounded-[24px] p-4">
@@ -26,7 +30,7 @@ export default function TermsAndSign({
                 <div className="mt-4 flex flex-col gap-1">
                     <Label className="text-[13px]">Terms Template</Label>
                     <SearchableSelect
-                        options={[]}
+                        options={termsTempListOptions}
                         value={termsData.template_id}
                         onValueChange={(value) => handleTermsChange('template_id', value)}
                         placeholder="Select template"
@@ -40,6 +44,7 @@ export default function TermsAndSign({
                         placeholder="Start typing..."
                         onChange={handleTermsChangeEditor}
                         initialValue={termsEditorValue}
+                        loadedRef={loadedRef}
                     />
                 </div>
 
