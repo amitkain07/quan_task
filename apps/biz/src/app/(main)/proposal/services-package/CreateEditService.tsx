@@ -829,7 +829,7 @@ export default function CreateEditService({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      <div className="flex justify-between items-center">
+      <div className="flex justify-between items-center  ">
         <div className="flex items-center gap-2">
           <div
             onClick={() => handleBack()}
@@ -889,7 +889,7 @@ export default function CreateEditService({
         )}
       </div>
       <div className="space-y-4 pt-4">
-        <div className="bg-[#F2F3F9] rounded-[10px] overflow-auto p-4 min-h-[calc(100vh-180px)] max-h-[calc(100vh-180px)]">
+        <div className="bg-[#F2F3F9] rounded-[10px] overflow-auto max-w-[calc(100vw-22rem)] p-4 min-h-[calc(100vh-180px)] max-h-[calc(100vh-180px)]">
           {loading ? (
             <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/30">
               <div className="absolute left-[55%] flex flex-col items-center gap-3 rounded-2xl bg-white px-6 py-5 shadow-lg">
@@ -930,7 +930,7 @@ export default function CreateEditService({
                 <div key={index}>
                   <div
                     key={`${index}`}
-                    className="bg-white border border-[#E2E4E9] rounded-[14px] mt-4 py-4  "
+                    className="bg-white border overflow-auto w-full border-[#E2E4E9] rounded-[14px] mt-4 py-4  "
                   >
                     <div className="py-4 px-10 flex items-center justify-between">
                       <div className="flex items-center gap-2">

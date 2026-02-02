@@ -27,7 +27,7 @@ export function RowActionMenu({
       <DropdownMenuContent
         align="end"
         sideOffset={8}
-        className="w-48 rounded-xl p-2 shadow-lg border-[#E2E4E9]"
+        className="w-44 rounded-xl p-2 shadow-lg border-[#E2E4E9]"
       >
         {actions?.filter((action) => action.visible)?.map((action, index) => (
           <React.Fragment key={index}>

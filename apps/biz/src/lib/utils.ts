@@ -136,6 +136,17 @@ export const formatUSD = (
   }).format(number);
 };
 
+export function formatFolderName(slug?: string) {
+  if (!slug || typeof slug !== "string") return "";
+
+  return slug
+    .replace(/[_-]+/g, " ")
+    .replace(/\d+/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase()
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
 export function getCreatedTime(dateString?: string) {
   if (!dateString) return "";
 

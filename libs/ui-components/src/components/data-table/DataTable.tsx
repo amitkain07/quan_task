@@ -4,6 +4,7 @@ import { Minus } from "lucide-react";
 import { Checkbox } from "../ui/checkbox";
 import { DataTablePagination } from "./DataTablePagination";
 
+
 interface DataTableProps<T> {
   columns: string[];
   showCheckBox?: boolean;

@@ -21,7 +21,7 @@ import { useClerk } from '@clerk/nextjs';
 import { usePathname, useRouter } from 'next/navigation';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "./collapsible";
 import { ChevronUp, LogOut } from "lucide-react";
-import { DashboardIcon, ProposalIcon } from "./icons";
+import { DashboardIcon, ProposalIcon,DocumentHubIcon } from "./icons";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "./dropdown-menu";
 import Cookies from 'js-cookie';
 import { useEffect, useState } from "react";
@@ -48,12 +48,13 @@ const items = [
     //     icon: 'assets/components/dashboard.svg',
     //     hasChild: false
     // },
-    // {
-    //     title: "Documents",
-    //     url: "/documents",
-    //     icon: 'assets/components/dashboard.svg',
-    //     hasChild: false
-    // },
+    {
+        title: "Docs",
+        url: "/documents",
+        icon: DocumentHubIcon,
+        innerRoutes: [],
+        hasChild: false
+    },
     {
         title: "Proposal",
         url: '/proposal',
