@@ -62,13 +62,13 @@ export default function ListingTable({ setOpenUploadFile, setEditDocId }: any) {
     ? activeData.data.data
     : [];
 
-  const isLoading = docsList?.loading === true;
+  const isLoading = activeData?.loading === true;
 
   const [pagination, setPagination] = useState({
     page: 1,
     limit: 12,
   });
-  const totalPages = docsList?.data?.pagination?.totalPages ?? 1;
+  const totalPages = activeData?.data?.pagination?.totalPages ?? 1;
 
   const handlePageChange = (data: any) => {
     setPagination((prev) => ({

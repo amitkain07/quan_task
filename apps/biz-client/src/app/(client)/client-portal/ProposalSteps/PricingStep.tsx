@@ -1,5 +1,6 @@
 "use client";
 
+import { formatUSD } from "@/lib/utils";
 import { format } from "date-fns";
 import { Check } from "lucide-react";
 
@@ -117,14 +118,14 @@ export const PricingStep = ({
                 <div className="flex items-center justify-between">
                     <span className="text-[18px] font-[500]">Minimum price</span>
                     <div className="flex items-center gap-2">
-                        {validServices?.some((service: any) => service?.discount > 0) && <span className="text-[13px] border border-[#FE9A9A] text-[#DD2222] rounded-full px-3">{`Save $${getTotalDiscount(validServices)}`}</span>}
+                        {validServices?.some((service: any) => service?.discount > 0) && <span className="text-[13px] border border-[#FE9A9A] text-[#DD2222] rounded-full px-3">{`Save ${formatUSD(getTotalDiscount(validServices))}`}</span>}
                         {validServices?.some((service: any) => service?.discount > 0) ?
                             <div className="flex items-center gap-3">
-                                <span className="text-[13px] font-[350] text-[#7B7D85] line-through">${getMinimumPrice(validServices)}</span>
-                                <span className="text-[16px] font-[500]">${getOffedMinimumPrice(validServices)}</span>
+                                <span className="text-[13px] font-[350] text-[#7B7D85] line-through">{formatUSD(getMinimumPrice(validServices))}</span>
+                                <span className="text-[16px] font-[500]">{formatUSD(getOffedMinimumPrice(validServices))}</span>
                             </div>
                             :
-                            <span className="text-[16px] font-[500]">${getMinimumPrice(validServices)}</span>
+                            <span className="text-[16px] font-[500]">{formatUSD(getMinimumPrice(validServices))}</span>
                         }
                     </div>
                 </div>
@@ -140,7 +141,7 @@ export const PricingStep = ({
                         </div>
                         <div className="flex items-center gap-2">
                             <span className="text-[13px] text-[#868C98] font-[600]">(minimum)</span>
-                            <span className="font-[600]">{`$${getOneOffAcceptanceBills(validServices) + getDepositAcceptanceBills(validServices) + getReccAcceptanceBills(validServices)}`}</span>
+                            <span className="font-[600]">{`${formatUSD(getDepositAcceptanceBills(validServices) + getReccAcceptanceBills(validServices))}`}</span>
                         </div>
                     </div>
                     <div className="ms-8 mt-2">
@@ -148,19 +149,19 @@ export const PricingStep = ({
                             <li>
                                 <div className="flex items-center justify-between">
                                     <div className="text-[13px] text-[#525866]">One-off services billed on proposal acceptance date</div>
-                                    <div className="flex items-center gap-2"><span className="text-[13px] text-[#868C98]">(minimum)</span>{`$${getOneOffAcceptanceBills(validServices)}`}</div>
+                                    <div className="flex items-center gap-2"><span className="text-[13px] text-[#868C98]">(minimum)</span>{`${formatUSD(getOneOffAcceptanceBills(validServices))}`}</div>
                                 </div>
                             </li>
                             <li className="mt-1">
                                 <div className="flex items-center justify-between">
                                     <div className="text-[13px] text-[#525866]">Deposits billed on proposal acceptance date</div>
-                                    <div className="flex items-center gap-2"><span className="text-[13px] text-[#868C98]">(minimum)</span>{`$${getDepositAcceptanceBills(validServices)}`}</div>
+                                    <div className="flex items-center gap-2"><span className="text-[13px] text-[#868C98]">(minimum)</span>{`${formatUSD(getDepositAcceptanceBills(validServices))}`}</div>
                                 </div>
                             </li>
                             <li className="mt-1">
                                 <div className="flex items-center justify-between">
                                     <div className="text-[13px] text-[#525866]">First cycle of recurring services starting on proposal acceptance</div>
-                                    <div className="flex items-center gap-2"><span className="text-[13px] text-[#868C98]">(minimum)</span>{`$${getReccAcceptanceBills(validServices)}`}</div>
+                                    <div className="flex items-center gap-2"><span className="text-[13px] text-[#868C98]">(minimum)</span>{`${formatUSD(getReccAcceptanceBills(validServices))}`}</div>
                                 </div>
                             </li>
                         </ul>
