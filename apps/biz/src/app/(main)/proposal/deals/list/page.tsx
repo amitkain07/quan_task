@@ -25,7 +25,7 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { apiGet, apiPost, apiPut } from "@/app/helper/api";
+import { apiDelete, apiGet, apiPost, apiPut } from "@/app/helper/api";
 import Cookies from "js-cookie";
 import { useDataStore } from "@/app/store/data.store";
 import DealsTable from "./DealsTable";
@@ -480,8 +480,24 @@ export default function DealsListPage() {
     setOpenDealDrawer(true);
   };
 
-  const handleDeleteDeal = () => {
-    console.log("Delete Deals");
+  const handleDeleteDeal = async (dealId: string) => {
+    try {
+      const res = await apiDelete<any>(`/deal?deal_id=${dealId}`);
+      if (!res?.data?.success) {
+        throw new Error(res?.data?.message || "Failed to delete deal");
+      }
+      toast.push({ message: "Deal deleted successfully", type: "success" });
+      if (view === "table") fetchDealsTableList();
+      else {
+        setKanbanPagination((prev) => ({ ...prev, page: 1, hasMore: true }));
+        fetchDealsKanbanList(false);
+      }
+    } catch (err: any) {
+      toast.push({
+        message: err?.message || "Failed to delete deal",
+        type: "error",
+      });
+    }
   };
 
   const [saveLoading, setSaveLoading] = useState(false);
@@ -716,13 +732,25 @@ export default function DealsListPage() {
     }
   };
 
-  const handleDealDelete = (dealId: string) => {
-    setSelectedDeal(null);
-    setSelectedDealRaw(null);
-    if (view === "table") fetchDealsTableList();
-    else {
-      setKanbanPagination((prev) => ({ ...prev, page: 1, hasMore: true }));
-      fetchDealsKanbanList(false);
+  const handleDealDelete = async (dealId: string) => {
+    try {
+      const res = await apiDelete<any>(`/deal?deal_id=${dealId}`);
+      if (!res?.data?.success) {
+        throw new Error(res?.data?.message || "Failed to delete deal");
+      }
+      setSelectedDeal(null);
+      setSelectedDealRaw(null);
+      toast.push({ message: "Deal deleted successfully", type: "success" });
+      if (view === "table") fetchDealsTableList();
+      else {
+        setKanbanPagination((prev) => ({ ...prev, page: 1, hasMore: true }));
+        fetchDealsKanbanList(false);
+      }
+    } catch (err: any) {
+      toast.push({
+        message: err?.message || "Failed to delete deal",
+        type: "error",
+      });
     }
   };
 
