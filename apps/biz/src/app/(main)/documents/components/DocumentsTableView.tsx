@@ -17,7 +17,7 @@ interface ListTableProps<T extends { id: string }> {
   renderRow: (item: T) => React.ReactNode;
   pagination: Pagination;
   onPageChange: (page: number) => void;
-  loading?: boolean;
+  loading?: boolean ;
   sortDirection?: "asc" | "desc";
   onSortChange?: (dir: "asc" | "desc") => void;
   selectedIds: string[];

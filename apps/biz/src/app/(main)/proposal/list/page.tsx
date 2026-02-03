@@ -13,8 +13,10 @@ import { faker } from "@faker-js/faker";
 import { format } from "date-fns";
 import { capitalizeFirstLetter, formatUSD } from "@/lib/utils";
 import { useDebounce } from "@/hooks/useDebounce";
+import ProposalDetailsDrawer from "../details/page";
 
 export type proposalStatuses = "All" | "DRAFT" | "AWAITING_ACCEPTANCE" | "ACCEPTED" | "LOST" | "WON" | "WORK_STARTED" | "ENDING_SOON" | "EXPIRED";
+export type Step = "Details" | "Introduction" | "Brochure" | "Services" | "Pricing" | "Add. Docs." | "Terms" | "Next Step";
 
 const defaultStatusCounts = {
     All: 0,
@@ -44,7 +46,30 @@ const PROPOSAL_EXPORT_HEADERS = [
     { label: "Date Created", key: "created_at" },
     { label: "Contract Start", key: "contract_start_date" },
     { label: "Amount", key: "amount" },
+];
+
+const defaultStepsOrder = [
+    'Details',
+    'Introduction',
+    "Services",
+    "Pricing",
+    "Terms",
+    "Next Step",
 ]
+
+const durationTypes = [
+    { label: 'Days', value: 'DAYS' },
+    { label: 'Weeks', value: 'WEEKS' },
+    { label: 'Months', value: 'MONTHS' },
+    { label: 'Years', value: 'YEARS' }
+];
+
+const price_charge_types = [
+    { value: 'PER_DAY', label: 'Per Day' },
+    { value: 'PER_WEEK', label: 'Per Week' },
+    { value: 'PER_MONTH', label: 'Per Month' },
+    { value: 'PER_YEAR', label: 'Per Year' }
+];
 
 export default function ProposalListPage() {
     const router = useRouter();
@@ -91,6 +116,12 @@ export default function ProposalListPage() {
     const [exportLoading, setExportLoading] = useState(false);
     const [search, setSearch] = useState("");
     const debouncedSearch = useDebounce(search, 500);
+    const [currentStep, setCurrentStep] = useState<Step>("Details");
+    const [openProposalDrawer, setOpenProposalDrawer] = useState(false);
+    const [activeProposalId, setActiveProposalId] = useState<string | null>(null);
+    const [proposalDetails, setProposalDetails] = useState<any>(null);
+    const [proposalDetailsLoading, setProposalDetailsLoading] = useState(false);
+    const [thumbnailType, setThumbnailType] = useState('image');
 
     const now = new Date();
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -104,6 +135,39 @@ export default function ProposalListPage() {
         from: new Date(now.getFullYear(), now.getMonth(), 16),
         to: endOfMonth,
     });
+
+    const drawerStepOrder: Step[] = React.useMemo(() => {
+        if (!proposalDetails) return defaultStepsOrder as Step[];
+
+        const steps: Step[] = [
+            "Details",
+            "Introduction",
+        ];
+
+        if (proposalDetails?.content_pdf_data?.url) {
+            steps.push("Brochure");
+        }
+        if (proposalDetails?.addition_doc_urls?.length > 0) {
+            steps.push("Add. Docs.");
+        }
+
+        steps.push(
+            "Services",
+            "Pricing",
+            "Terms",
+            "Next Step"
+        );
+
+        return steps;
+
+    }, [proposalDetails]);
+
+
+    useEffect(() => {
+        if (proposalDetails) {
+            setCurrentStep("Details");
+        }
+    }, [proposalDetails]);
 
     const addNewProposal = () => {
         router.push("/proposal/create");
@@ -189,27 +253,27 @@ export default function ProposalListPage() {
             apiUrl = `${apiUrl}&client_id=${filterData?.client_id?.join(',')}&created_from=${filterData.created_from}&created_to=${filterData.created_to}&contract_start_from=${filterData.contract_start_from}&contract_start_to=${filterData.contract_start_to}&amount=${filterData.amount}&search_term=${debouncedSearch}`;
         }
         await apiGet<any>(apiUrl)
-        .then(res => {
-            if(res?.data?.data && res.data.success) {
-                if (applyFilter) {
-                    setFilterApplied(true);
+            .then(res => {
+                if (res?.data?.data && res.data.success) {
+                    if (applyFilter) {
+                        setFilterApplied(true);
+                    }
+                    setProposalList({ data: res.data.data, loading: false, error: null });
+                    setStatusCounts(res.data.statusCounts);
+                    setPagination({ page: res.data.pagination.currentPage || 1, limit: res.data.pagination.limit || 10, totalPage: res.data.pagination.totalPages || 1 });
+                } else {
+                    setProposalList({ data: [], loading: false, error: null });
+                    setStatusCounts(res.data.statusCounts || defaultStatusCounts);
+                    setPagination({ page: 1, limit: 10, totalPage: 1 });
                 }
-                setProposalList({ data: res.data.data, loading: false, error: null });
-                setStatusCounts(res.data.statusCounts);
-                setPagination({ page: res.data.pagination.currentPage || 1, limit: res.data.pagination.limit || 10, totalPage: res.data.pagination.totalPage || 1 });
-            } else {
-                setProposalList({ data: [], loading: false, error: null });
-                setStatusCounts(res.data.statusCounts || defaultStatusCounts);
+            })
+            .catch(err => {
+                console.log('err in proposal list', err)
+                toast.push({ message: "Failed to fetch proposals", type: "error" });
+                setProposalList({ data: [], loading: false, error: err });
+                setStatusCounts(defaultStatusCounts);
                 setPagination({ page: 1, limit: 10, totalPage: 1 });
-            }
-        })
-        .catch(err => {
-            console.log('err in proposal list', err)
-            toast.push({ message: "Failed to fetch proposals", type: "error" });
-            setProposalList({ data: [], loading: false, error: err});
-            setStatusCounts(defaultStatusCounts);
-            setPagination({ page: 1, limit: 10, totalPage: 1 });
-        });
+            });
     }
 
     useEffect(() => {
@@ -221,20 +285,58 @@ export default function ProposalListPage() {
         fetchProposals(isFilterApplied(), { ...pagination, page: data?.page || 1 });
     }
 
+    const handleReviewProposal = async (proposalId: string) => {
+        setActiveProposalId(proposalId);
+        setOpenProposalDrawer(true);
+
+    }
+
+    const getProposalDetails = async (proposalId: string) => {
+        if (!proposalId) return;
+
+        setProposalDetailsLoading(true);
+
+        try {
+            const res = await apiGet<any>(
+                `/proposal/details?proposal_id=${proposalId}`
+            );
+
+            if (res?.status === 200 && res?.data?.success) {
+                setProposalDetails(res.data.data);
+            } else {
+                setProposalDetails(null);
+            }
+
+        } catch (error) {
+            console.error('error in getting proposal details', error);
+            setProposalDetails(null);
+        } finally {
+            setProposalDetailsLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        if (!activeProposalId) return;
+
+        setProposalDetails(null);
+        getProposalDetails(activeProposalId);
+    }, [activeProposalId]);
+
+
     const handleEditProposal = (proposalId: string) => {
         try {
             apiGet<any>(`/proposal?proposal_id=${proposalId}`)
-            .then(res => {
-                if(res?.data?.data && res.data.success) {
-                    router.push(`/proposal/create?proposalId=${proposalId}&step=${res.data.data.current_step}`);
-                } else {
+                .then(res => {
+                    if (res?.data?.data && res.data.success) {
+                        router.push(`/proposal/create?proposalId=${proposalId}&step=${res.data.data.current_step}`);
+                    } else {
+                        toast.push({ message: "Failed to fetch proposal", type: "error" });
+                    }
+                })
+                .catch(err => {
+                    console.log('err in proposal list', err)
                     toast.push({ message: "Failed to fetch proposal", type: "error" });
-                }
-            })
-            .catch(err => {
-                console.log('err in proposal list', err)
-                toast.push({ message: "Failed to fetch proposal", type: "error" });
-            });
+                });
         } catch (error) {
             toast.push({ message: "Failed to fetch proposal", type: "error" });
         }
@@ -246,18 +348,18 @@ export default function ProposalListPage() {
 
     const handleMarkLostProposal = async (proposalId: string) => {
         await apiPost<any>(`/proposal/update/status`, { proposal_ids: [proposalId], status: 'LOST' })
-        .then(res => {
-            if(res?.data?.success) {
-                toast.push({ message: "Proposal marked as lost successfully", type: "success" });
-                fetchProposals(isFilterApplied(), pagination);
-            } else {
+            .then(res => {
+                if (res?.data?.success) {
+                    toast.push({ message: "Proposal marked as lost successfully", type: "success" });
+                    fetchProposals(isFilterApplied(), pagination);
+                } else {
+                    toast.push({ message: "Failed to mark proposal as lost", type: "error" });
+                }
+            })
+            .catch(err => {
+                console.log('err in proposal list', err)
                 toast.push({ message: "Failed to mark proposal as lost", type: "error" });
-            }
-        })
-        .catch(err => {
-            console.log('err in proposal list', err)
-            toast.push({ message: "Failed to mark proposal as lost", type: "error" });
-        })
+            })
     }
 
     const handleDeleteModalOpen = (proposalId: string) => {
@@ -268,25 +370,25 @@ export default function ProposalListPage() {
 
     const handleDeleteProposal = (proposalId: string) => {
         try {
-            if(!proposalId) {
+            if (!proposalId) {
                 return toast.push({ message: "Proposal Id is required", type: "error" });
             }
             apiDelete<any>(`/proposal?proposal_id=${proposalId}`)
-            .then(res => {
-                if(res.data.success) {
+                .then(res => {
+                    if (res.data.success) {
+                        setOpenDeleteDialog(false);
+                        toast.push({ message: "Proposal deleted successfully", type: "success" });
+                        fetchProposals(isFilterApplied(), pagination);
+                    } else {
+                        setOpenDeleteDialog(false);
+                        toast.push({ message: "Failed to delete proposal", type: "error" });
+                    }
+                })
+                .catch(err => {
                     setOpenDeleteDialog(false);
-                    toast.push({ message: "Proposal deleted successfully", type: "success" });
-                    fetchProposals(isFilterApplied(), pagination);
-                } else {
-                    setOpenDeleteDialog(false);
+                    console.log('err in proposal list', err)
                     toast.push({ message: "Failed to delete proposal", type: "error" });
-                }
-            })
-            .catch(err => {
-                setOpenDeleteDialog(false);
-                console.log('err in proposal list', err)
-                toast.push({ message: "Failed to delete proposal", type: "error" });
-            });
+                });
         } catch (error) {
             setOpenDeleteDialog(false);
             console.log('err in proposal list', error)
@@ -296,20 +398,20 @@ export default function ProposalListPage() {
 
     const handleBulkDeleteProposal = async () => {
         await apiPost<any>(`/proposal/bulk/delete`, { proposal_ids: selectedProposals })
-        .then(res => {
-            if(res?.data?.success) {
-                toast.push({ message: `${selectedProposals.length} proposals have been deleted.`, type: "success" });
-                fetchProposals(isFilterApplied(), pagination);
-                handleClearSelection();
-                setShowBulkDeleteDialog(false);
-            } else {
+            .then(res => {
+                if (res?.data?.success) {
+                    toast.push({ message: `${selectedProposals.length} proposals have been deleted.`, type: "success" });
+                    fetchProposals(isFilterApplied(), pagination);
+                    handleClearSelection();
+                    setShowBulkDeleteDialog(false);
+                } else {
+                    toast.push({ message: "Failed to delete proposals", type: "error" });
+                }
+            })
+            .catch(err => {
+                console.log('err in proposal list', err)
                 toast.push({ message: "Failed to delete proposals", type: "error" });
-            }
-        })
-        .catch(err => {
-            console.log('err in proposal list', err)
-            toast.push({ message: "Failed to delete proposals", type: "error" });
-        })
+            })
     }
 
     const handlePreviewProposal = (proposalData: any) => {
@@ -420,7 +522,7 @@ export default function ProposalListPage() {
     }
 
     const cancelDateRange = (key: string) => {
-        if (key === 'created') {   
+        if (key === 'created') {
             setCreatedRange({ from: from, to: to });
             setCalendarOpen((prev: any) => ({
                 ...prev,
@@ -437,11 +539,11 @@ export default function ProposalListPage() {
 
     const isFilterApplied = () => {
         return filterApplied && (filterData.client_id?.length ||
-        filterData?.created_from !== '' ||
-        filterData?.created_to !== '' ||
-        filterData?.contract_start_from !== '' ||
-        filterData?.contract_start_to !== '' ||
-        filterData?.amount !== '')
+            filterData?.created_from !== '' ||
+            filterData?.created_to !== '' ||
+            filterData?.contract_start_from !== '' ||
+            filterData?.contract_start_to !== '' ||
+            filterData?.amount !== '')
     }
 
     const getAppliedFilterCount = () => {
@@ -477,59 +579,59 @@ export default function ProposalListPage() {
     const handleRenewProposal = async () => {
         setRenewLoading(true);
         await apiPost<any>(`/proposal/update/status`, { proposal_ids: selectedProposals, status: 'DRAFT' })
-        .then(res => {
-            if(res?.data?.success) {
-                toast.push({ message: `${selectedProposals.length} proposals have been updated and saved as drafts.`, type: "success" });
-                fetchProposals(isFilterApplied(), pagination);
-                handleClearSelection();
-                setRenewLoading(false);
-                setShowRenewModal(false);
-            } else {
+            .then(res => {
+                if (res?.data?.success) {
+                    toast.push({ message: `${selectedProposals.length} proposals have been updated and saved as drafts.`, type: "success" });
+                    fetchProposals(isFilterApplied(), pagination);
+                    handleClearSelection();
+                    setRenewLoading(false);
+                    setShowRenewModal(false);
+                } else {
+                    toast.push({ message: "Failed to renew proposal(s)", type: "error" });
+                    setRenewLoading(false);
+                }
+            })
+            .catch(err => {
+                console.log('err in proposal list', err)
                 toast.push({ message: "Failed to renew proposal(s)", type: "error" });
                 setRenewLoading(false);
-            }
-        })
-        .catch(err => {
-            console.log('err in proposal list', err)
-            toast.push({ message: "Failed to renew proposal(s)", type: "error" });
-            setRenewLoading(false);
-        })
+            })
     }
 
     const markasExpired = async () => {
         setProposalList({ ...proposalList, loading: true });
         await apiPost<any>(`/proposal/update/status`, { proposal_ids: selectedProposals, status: 'EXPIRED' })
-        .then(res => {
-            if(res?.data?.success) {
-                toast.push({ message: `${selectedProposals.length} proposals have been marked as expired`, type: "success" });
-                fetchProposals(isFilterApplied(), pagination);
-                handleClearSelection();
-            } else {
+            .then(res => {
+                if (res?.data?.success) {
+                    toast.push({ message: `${selectedProposals.length} proposals have been marked as expired`, type: "success" });
+                    fetchProposals(isFilterApplied(), pagination);
+                    handleClearSelection();
+                } else {
+                    toast.push({ message: "Failed to mark selected proposals as expired", type: "error" });
+                }
+            })
+            .catch(err => {
+                console.log('err in proposal list', err)
                 toast.push({ message: "Failed to mark selected proposals as expired", type: "error" });
-            }
-        })
-        .catch(err => {
-            console.log('err in proposal list', err)
-            toast.push({ message: "Failed to mark selected proposals as expired", type: "error" });
-        })
+            })
     }
 
     const movetoDraft = async () => {
         setProposalList({ ...proposalList, loading: true });
         await apiPost<any>(`/proposal/update/status`, { proposal_ids: selectedProposals, status: 'DRAFT' })
-        .then(res => {
-            if(res?.data?.success) {
-                toast.push({ message: `${selectedProposals.length} proposals have been moved to draft`, type: "success" });
-                fetchProposals(isFilterApplied(), pagination);
-                handleClearSelection();
-            } else {
+            .then(res => {
+                if (res?.data?.success) {
+                    toast.push({ message: `${selectedProposals.length} proposals have been moved to draft`, type: "success" });
+                    fetchProposals(isFilterApplied(), pagination);
+                    handleClearSelection();
+                } else {
+                    toast.push({ message: "Failed to move selected proposals to draft", type: "error" });
+                }
+            })
+            .catch(err => {
+                console.log('err in proposal list', err)
                 toast.push({ message: "Failed to move selected proposals to draft", type: "error" });
-            }
-        })
-        .catch(err => {
-            console.log('err in proposal list', err)
-            toast.push({ message: "Failed to move selected proposals to draft", type: "error" });
-        })
+            })
     }
 
     const bulkDelete = () => {
@@ -553,6 +655,119 @@ export default function ProposalListPage() {
             setClientListOptions(clientList);
         }
     }, [orgClientList])
+
+    const getEmbedUrl = (videoUrl: any) => {
+        if (!videoUrl) return null;
+
+        // YouTube
+        if (videoUrl.includes("youtube.com") || videoUrl.includes("youtu.be")) {
+            let videoId = "";
+            if (videoUrl.includes("v=")) {
+                videoId = videoUrl.split("v=")[1]?.split("&")[0];
+            } else if (videoUrl.includes("youtu.be/")) {
+                videoId = videoUrl.split("youtu.be/")[1]?.split("?")[0];
+            } else if (videoUrl.includes("/shorts/")) {
+                videoId = videoUrl.split("/shorts/")[1]?.split("?")[0];
+            }
+            return videoId ? `https://www.youtube.com/embed/${videoId}` : null;
+        }
+
+        // Vimeo
+        if (videoUrl.includes("vimeo.com")) {
+            const id = videoUrl.split("vimeo.com/")[1];
+            return id ? `https://player.vimeo.com/video/${id}` : null;
+        }
+
+        // Loom
+        if (videoUrl.includes("loom.com")) {
+            const id = videoUrl.split("/share/")[1];
+            return id ? `https://www.loom.com/embed/${id}` : null;
+        }
+
+        return null;
+    };
+
+    const handleThumbnailType = (type: string) => {
+        setThumbnailType(type);
+    }
+
+    const getDurationTypeLabel = (type: any) => {
+        let currentType = durationTypes.find((item: any) => item.value == type);
+        return currentType?.label
+    }
+
+    const getServicePriceLabel = (service: any) => {
+        switch (service?.service_billing_type) {
+            case 'RECURRING':
+                return `Billed ${`every ${getDurationTypeLabel(service?.service_duration_type)}`}`
+            case 'ONE_OFF':
+            case 'DEPOSIT':
+                return `Billed on ${service?.service_billing_on == 'ACCEPTANCE' ? 'acceptance' : service?.service_billing_on == 'SPECIFIC_DATE' ? (service?.service_billing_start_date ? format(service?.service_billing_start_date, 'dd MMMM yyyy') : '') : 'completion'}`
+            default:
+                return '';
+        }
+    }
+
+    const getServicePriceValue = (services: any) => {
+        let total = 0;
+        if (services?.filter((item: any) => item.price_type != 'INCLUDED')?.every((item: any) => item.price_type == 'FIXED')) {
+            services?.map((item: any) => {
+                total += item.price * item.quantity;
+            })
+            return `$${total.toFixed(2)}`;
+        } else {
+            return 'Prices to be confirmed';
+        }
+    }
+
+    const getPriceChargeTypeLabel = (type: any) => {
+        let currentType = price_charge_types.find((item: any) => item.value == type);
+        return currentType?.label
+    }
+
+    const getIndivisualServicePriceValue = (service: any) => {
+        let total = 0;
+        switch (service?.price_type) {
+            case 'FIXED':
+                total = service.price * service.quantity;
+                return `$${total.toFixed(2)}`;
+            case 'UNIT_PRICE':
+                return `$${service.price} ${getPriceChargeTypeLabel(service?.price_charge_type)}`;
+            case 'MINIMUM_PRICE':
+                return `From $${service.price}`;
+            case 'PRICE_RANGE':
+                return `From $${service.price_range_start} to $${service.price_range_end}`;
+            case 'INCLUDED':
+                return 'Included';
+            default:
+                return '';
+        }
+    }
+
+    const getServiceEndDate = (startDate: any, duration: any, type: any) => {
+        switch (type) {
+            case 'DAYS':
+                return new Date(new Date(startDate).getFullYear(), new Date(startDate).getMonth(), new Date(startDate).getDate() + duration);
+            case 'WEEKS':
+                return new Date(new Date(startDate).getFullYear(), new Date(startDate).getMonth(), new Date(startDate).getDate() + (duration * 7));
+            case 'MONTHS':
+                return new Date(new Date(startDate).getFullYear(), new Date(startDate).getMonth() + parseFloat(duration || 0), new Date(startDate).getDate());
+            case 'YEARS':
+                return new Date(new Date(startDate).getFullYear() + duration, new Date(startDate).getMonth(), new Date(startDate).getDate());
+            default:
+                return '';
+        }
+    }
+
+     const handleCopyProposalLink = (proposalData: any) => {
+        let token = Cookies.get('__session') || Cookies.get('__org_session') || Cookies.get('clerk_session');
+        navigator.clipboard.writeText(`${process.env.NEXT_PUBLIC_CLIENT_PORTAL_URL}/client-portal?client_id=${proposalData?.client?.id}&proposal_id=${proposalData?.id}&token=${token}`);
+    }
+
+    const proposalLink = (proposalData: any) => {
+        let token = Cookies.get('__session') || Cookies.get('__org_session') || Cookies.get('clerk_session');
+        return `${process.env.NEXT_PUBLIC_CLIENT_PORTAL_URL}/client-portal?client_id=${proposalData?.client?.id}&proposal_id=${proposalData?.id}&token=${token}`;
+    }
 
     return (
         <>
@@ -842,6 +1057,7 @@ export default function ProposalListPage() {
                                         loading={proposalList.loading}
                                         pagination={pagination}
                                         handlePageChange={handlePageChange}
+                                        onReviewProposal={handleReviewProposal}
                                         onEditProposal={handleEditProposal}
                                         copyProposal={handleCopyProposal}
                                         markLostProposal={handleMarkLostProposal}
@@ -858,6 +1074,30 @@ export default function ProposalListPage() {
                     </div>
                 </div>
             </div>
+            <ProposalDetailsDrawer
+                open={openProposalDrawer}
+                setOpen={setOpenProposalDrawer}
+                stepOrder={drawerStepOrder}
+                currentStep={currentStep}
+                setCurrentStep={setCurrentStep}
+                onEditProposal={handleEditProposal}
+                copyProposal={handleCopyProposal}
+                markLostProposal={handleMarkLostProposal}
+                onDeleteProposal={handleDeleteModalOpen}
+                proposalDetails={proposalDetails}
+                loading={proposalDetailsLoading}
+                appliedColor={proposalDetails?.proposal_theme_data?.theme_color || '#375dfb'}
+                getEmbedUrl={getEmbedUrl}
+                thumbnailType={thumbnailType}
+                handleThumbnailType={handleThumbnailType}
+                getServicePriceLabel={getServicePriceLabel}
+                getServicePriceValue={getServicePriceValue}
+                getIndivisualServicePriceValue={getIndivisualServicePriceValue}
+                getServiceEndDate={getServiceEndDate}
+                handlePreviewProposal={handlePreviewProposal}
+                proposalLink={proposalLink}
+                handleCopyProposalLink={handleCopyProposalLink}
+            />
         </>
     );
 }

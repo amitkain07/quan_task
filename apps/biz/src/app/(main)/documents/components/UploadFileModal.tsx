@@ -64,11 +64,6 @@ const tasks = [
   { id: "3c4d5e6f-7a8b-4c9d-a1e2-f3b4c5d6e603", name: "Prepare BAS draft" },
 ];
 
-const statuses = [
-  { id: "approved", name: "Approved" },
-  { id: "pending", name: "Pending" },
-];
-
 type UploadFile = {
   file: File;
   progress: number;
@@ -97,7 +92,7 @@ export default function UploadFileModal({
   const [job, setJob] = useState("");
   const [project, setProject] = useState("");
   const [folder, setFolder] = useState("");
-  const [status, setStatus] = useState<string | undefined>(undefined);
+  // const [status, setStatus] = useState<string | undefined>(undefined);
   const [minimized, setMinimized] = useState(true);
   const [loading, setLoading] = useState(false);
   const [fileInputKey, setFileInputKey] = useState(0);
@@ -167,9 +162,8 @@ export default function UploadFileModal({
     : rawFolders;
 
   const getFolders = () => {
-    customfetch(
-      "docsFolder",
-      async () => await apiGet<any>("/folders/list").then((r) => r.data),
+    customfetch("docsFolder", () =>
+      apiGet<any>("/folders/list").then((r) => r.data),
     );
   };
 
