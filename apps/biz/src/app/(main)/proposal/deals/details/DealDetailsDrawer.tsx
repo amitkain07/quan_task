@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { apiPost } from "@/app/helper/api";
 import {
   Drawer,
   DrawerContent,
@@ -49,6 +50,16 @@ type DealDetailsDrawerProps = {
 };
 
 type MarkAsStatus = "Won" | "Lost";
+
+const statusToApiMap: Record<Status, string> = {
+  "New Lead": "NEW_LEAD",
+  Prospecting: "PROSPECTING",
+  Qualified: "QUALIFIED",
+  "Proposal Sent": "PROPOSAL_SENT",
+  Negotiating: "NEGOTIATING",
+  Won: "WON",
+  Lost: "LOST",
+};
 
 export default function DealDetailsDrawer({
   open,
@@ -111,14 +122,27 @@ export default function DealDetailsDrawer({
     setEditedDeal({ ...editedDeal, [field]: value });
   };
 
-  const handleMarkAs = (value: MarkAsStatus) => {
-    handleUpdate({ status: value });
-    setIsMarkOpen(false);
-
-    if (value === "Won") {
-      toast.push({ message: "Deal marked as Won", type: "success" });
-    } else if (value === "Lost") {
-      toast.push({ message: "Deal marked as Lost", type: "success" });
+  const handleMarkAs = async (value: MarkAsStatus) => {
+    const apiStatus = value === "Won" ? "WON" : "LOST";
+    try {
+      const res = await apiPost<any>("/deal/status", {
+        deal_id: String(deal.id),
+        status: apiStatus,
+      });
+      if (!res?.data?.success) {
+        throw new Error(res?.data?.message || "Failed to update deal status");
+      }
+      handleUpdate({ status: value });
+      setIsMarkOpen(false);
+      toast.push({
+        message: value === "Won" ? "Deal marked as Won" : "Deal marked as Lost",
+        type: "success",
+      });
+    } catch (err: any) {
+      toast.push({
+        message: err?.message || "Failed to update deal status",
+        type: "error",
+      });
     }
   };
 
@@ -230,10 +254,34 @@ export default function DealDetailsDrawer({
                         value={editedDeal.status}
                         open={isStatusOpen}
                         onOpenChange={setIsStatusOpen}
-                        onValueChange={(value) => {
-                          handleUpdate({ status: value as Status });
-                          setIsEditingStatus(false);
-                          setIsStatusOpen(false);
+                        onValueChange={async (value) => {
+                          const apiStatus =
+                            statusToApiMap[value as Status] || value;
+                          try {
+                            const res = await apiPost<any>("/deal/status", {
+                              deal_id: String(deal.id),
+                              status: apiStatus,
+                            });
+                            if (!res?.data?.success) {
+                              throw new Error(
+                                res?.data?.message ||
+                                  "Failed to update deal status",
+                              );
+                            }
+                            handleUpdate({ status: value as Status });
+                            setIsEditingStatus(false);
+                            setIsStatusOpen(false);
+                            toast.push({
+                              message: "Status updated successfully",
+                              type: "success",
+                            });
+                          } catch (err: any) {
+                            toast.push({
+                              message:
+                                err?.message || "Failed to update deal status",
+                              type: "error",
+                            });
+                          }
                         }}
                       >
                         <SelectTrigger className="h-7 px-2 text-[12px]">

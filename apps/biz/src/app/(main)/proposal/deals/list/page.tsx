@@ -207,7 +207,7 @@ export default function DealsListPage() {
   const [uploadProgress, setUploadProgress] = useState(0);
   const [isStatusUpdating, setIsStatusUpdating] = useState(false);
   const [updatingDealId, setUpdatingDealId] = useState<string | null>(null);
-  const [minValue, setMinValue] = useState<number>(100);
+  const [minValue, setMinValue] = useState<number>(0);
   const [maxValue, setMaxValue] = useState<number>(560);
   const [searchTerm, setSearchTerm] = useState<string>("");
   const [filterApplied, setFilterApplied] = useState(false);
@@ -759,7 +759,7 @@ export default function DealsListPage() {
     setSelectedPriority(null);
     setRecentActivity("");
     setSelectedProposal("");
-    setMinValue(100);
+    setMinValue(0);
     setMaxValue(560);
     setSearchTerm("");
     setOpenFilter(false);
@@ -1276,8 +1276,8 @@ export default function DealsListPage() {
                 </div>
               </div>
             ) : (
-              <div className="">
-                <div className="max-w-full">
+              <div className="w-full flex-1 flex flex-col min-h-0 overflow-hidden">
+                <div className="w-full flex-1 min-h-0 overflow-hidden">
                   <KanbanBoard
                     deals={kanbanDeals}
                     onDealMove={handleDealMove}
