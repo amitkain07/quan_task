@@ -389,22 +389,22 @@ function OnboardingContent() {
   const validateBillingData = () => {
     let isValid = true;
     let allErrors = { ...billingDataError };
-    if (billingData?.address === '') {
-      allErrors.address = { showError: true, message: 'Address is required' };
-      isValid = false;
-    }
-    if (billingData?.city === '') {
-      allErrors.city = { showError: true, message: 'City is required' };
-      isValid = false;
-    }
-    if (billingData?.state === '') {
-      allErrors.state = { showError: true, message: 'State is required' };
-      isValid = false;
-    }
-    if (billingData?.postcode === '') {
-      allErrors.postcode = { showError: true, message: 'Postal code is required' };
-      isValid = false;
-    }
+    // if (billingData?.address === '') {
+    //   allErrors.address = { showError: true, message: 'Address is required' };
+    //   isValid = false;
+    // }
+    // if (billingData?.city === '') {
+    //   allErrors.city = { showError: true, message: 'City is required' };
+    //   isValid = false;
+    // }
+    // if (billingData?.state === '') {
+    //   allErrors.state = { showError: true, message: 'State is required' };
+    //   isValid = false;
+    // }
+    // if (billingData?.postcode === '') {
+    //   allErrors.postcode = { showError: true, message: 'Postal code is required' };
+    //   isValid = false;
+    // }
     setBillingDataError(allErrors);
     return isValid;
   }
