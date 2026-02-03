@@ -48,8 +48,8 @@ export default function CreateFolder() {
   const getFolders = () => {
     customfetch(
       "docsFolder",
-      async () => await apiGet<any>("/folders/list").then((r) => r.data),
-      {force: true},
+       () =>  apiGet<any>("/folders/list").then((r) => r.data),
+      { force: true },
     );
   };
 
@@ -57,10 +57,10 @@ export default function CreateFolder() {
     getFolders();
   }, []);
 
-  const handleSubmit = async () => {
+  const handleSubmit =  () => {
     if (!folderName.trim()) return;
     setLoading(true);
-    await apiPost("/folders/create", { folder_name: folderName })
+     apiPost("/folders/create", { folder_name: folderName })
       .then((res) => {
         if (res?.data?.success) {
           toast.push({
@@ -71,7 +71,7 @@ export default function CreateFolder() {
           setFolderName("");
           setLoading(false);
           setOpen(false);
-          getFolders()
+          getFolders();
         }
       })
       .catch((err) => {
@@ -84,13 +84,10 @@ export default function CreateFolder() {
       });
   };
 
-   const getDocsList = () => {
+  const getDocsList = () => {
     customfetch(
       "docsList",
-      async () =>
-        await apiGet<any>(
-          `/folders/docs/list`,
-        ).then((r) => r.data),
+       () => apiGet<any>(`/folders/docs/list`).then((r) => r.data),
       { force: true },
     );
   };
@@ -111,7 +108,10 @@ export default function CreateFolder() {
           open={opneUploadFile}
           onOpenChange={setOpenUploadFile}
           docsId={editDocId}
-          onSuccess={getDocsList}
+          onSuccess={() => {
+            getDocsList();
+            getFolders();
+          }}
           onCancel={() => setEditDocId(null)}
         />
         <Dialog open={open} onOpenChange={setOpen}>
@@ -217,7 +217,10 @@ export default function CreateFolder() {
       </div>
       {hasFolders && (
         <div className="mt-4 ">
-          <ListingTable setOpenUploadFile={setOpenUploadFile} setEditDocId={setEditDocId} />
+          <ListingTable
+            setOpenUploadFile={setOpenUploadFile}
+            setEditDocId={setEditDocId}
+          />
         </div>
       )}
       {showEmpty && (

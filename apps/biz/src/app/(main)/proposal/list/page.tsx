@@ -13,7 +13,7 @@ import { faker } from "@faker-js/faker";
 import { format } from "date-fns";
 import { capitalizeFirstLetter, formatUSD } from "@/lib/utils";
 import { useDebounce } from "@/hooks/useDebounce";
-import { ProposalDetailsDrawer } from "../details/page";
+import ProposalDetailsDrawer from "../details/page";
 
 export type proposalStatuses = "All" | "DRAFT" | "AWAITING_ACCEPTANCE" | "ACCEPTED" | "LOST" | "WON" | "WORK_STARTED" | "ENDING_SOON" | "EXPIRED";
 export type Step = "Details" | "Introduction" | "Brochure" | "Services" | "Pricing" | "Add. Docs." | "Terms" | "Next Step";
