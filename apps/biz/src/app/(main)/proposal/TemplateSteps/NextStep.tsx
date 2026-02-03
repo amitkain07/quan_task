@@ -4,7 +4,7 @@ export const NextStep = ({
     proposalDetails: any
 }) => {
     return (
-        <div className="p-4 h-[29rem] overflow-y-scroll">
+        <div className="px-8 py-4 h-[29rem] overflow-y-scroll">
             <span className="editor-html-data" dangerouslySetInnerHTML={{__html: proposalDetails?.next_html_content}}></span>
         </div>
     )
