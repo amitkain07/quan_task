@@ -266,7 +266,7 @@ export default function ListingTable({ setOpenUploadFile, setEditDocId }: any) {
           </div>
         </div>
         {view === "list" && (
-          <div className={`pr-3 pl-1 h-[calc(100vh-365px)] overflow-y-auto `}>
+          <div className={`pr-3 pl-1 h-[calc(100vh-310px)] overflow-y-auto `}>
             <DocumentsTableView
               columns={columns}
               data={ListData}
@@ -418,7 +418,7 @@ export default function ListingTable({ setOpenUploadFile, setEditDocId }: any) {
           </div>
         )}
         {view === "grid" && (
-          <div className="pr-3 pl-1 h-[calc(100vh-365px)] overflow-y-auto">
+          <div className="pr-3 pl-1 h-[calc(100vh-310px)] overflow-y-auto">
             {ListData?.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center text-gray-500">
                 <p className="text-sm font-medium">No documents found</p>
