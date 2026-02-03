@@ -51,7 +51,7 @@ export default function CreateFolder() {
   const hasFolders = isDataLoaded && folders.length > 0;
   const hasDocsList = (docsList?.data?.data?.length ?? 0) > 0;
   const showEmpty = isDataLoaded && !hasDocsList;
-  const isLoading = docsFolder?.loading === true || docsList?.loading === true;
+  const isLoading = docsFolder?.loading === true ;
 
   const handleRoute = (id: any, name: string) => {
     router.push(`/documents/${id}?name=${encodeURIComponent(name)}`);

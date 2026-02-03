@@ -45,7 +45,7 @@ const columns = [
 export default function ListingTable({ setOpenUploadFile, setEditDocId }: any) {
   const [view, setView] = useState<"list" | "grid">("list");
   const [sort, setSort] = useState<"asc" | "desc">("asc");
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(false); 
   const toast = useToast();
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebounce(search, 1000);
@@ -97,7 +97,7 @@ export default function ListingTable({ setOpenUploadFile, setEditDocId }: any) {
     );
   };
 
-    const getFolders = () => {
+  const getFolders = () => {
     customfetch(
       "docsFolder",
       () => apiGet<any>("/folders/list").then((r) => r.data),
@@ -112,8 +112,7 @@ export default function ListingTable({ setOpenUploadFile, setEditDocId }: any) {
         type: "success",
       });
       getDocsList();
-      getFolders()
-      
+      getFolders();
     } catch (e) {
       console.log(e);
       toast.push({
