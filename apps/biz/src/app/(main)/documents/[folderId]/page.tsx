@@ -31,7 +31,6 @@ import { useDataStore } from "@/app/store/data.store";
 import { apiGet, apiDelete, apiPost } from "@/app/helper/api";
 import { formatFolderName } from "@/lib/utils";
 import { useToast } from "@spmfrontend/ui-components";
-import { useDebounce } from "@/hooks/useDebounce";
 import JSZip from "jszip";
 import { saveAs } from "file-saver";
 const columns = [
@@ -65,12 +64,12 @@ export default function FolderPage() {
   const [editDocId, setEditDocId] = useState<string | null>(null);
   const toast = useToast();
   const [search, setSearch] = useState("");
-  const debouncedSearch = useDebounce(search, 1000);
+  
   const cache = useDataStore((state: any) => state.cache);
   const customfetch = useDataStore((state: any) => state.fetch);
   const singleList = cache[`singleList-${folderId}`];
 
-  const docsSearch = cache[`docsSearch-${search}`];
+  
   const activeData =  singleList;
 
   const ListData = Array.isArray(activeData?.data?.data)
@@ -103,14 +102,7 @@ export default function FolderPage() {
     );
   };
 
-  const searchDocs = (query: string) => {
-    customfetch(
-      `docsSearch-${query}`,
-      async () =>
-        await apiGet<any>(`/folders/search?name=${query}`).then((r) => r.data),
-      { force: true },
-    );
-  };
+
 
   const handleDelete = async (docId: string) => {
     try {

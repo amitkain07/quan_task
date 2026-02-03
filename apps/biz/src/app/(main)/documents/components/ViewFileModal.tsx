@@ -7,7 +7,6 @@ import {
   ExternalLink,
   X,
   SendHorizonal,
-  Send,
   Loader2,
 } from "lucide-react";
 import * as Dialog from "@radix-ui/react-dialog";
