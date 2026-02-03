@@ -457,12 +457,12 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
   }, [onLoadMore, hasMore, isLoadingMore]);
 
   return (
-    <div className="max-w-[1228px] h-[calc(100vh-350px)] min-h-[450px] overflow-hidden overflow-x-auto relative">
+    <div className="w-full h-full min-h-[400px] overflow-hidden overflow-x-auto [&::-webkit-scrollbar]:hidden [scrollbar-width:none] [-ms-overflow-style:none] relative">
       {/* Header */}
       {renderHeader ? renderHeader(headerContent) : headerContent}
 
       {/* Board Content */}
-      <main className="max-w-[3000px] min-w-[100px] w-full h-full overflow-x-auto">
+      <main className="max-w-[3000px] min-w-[100px] w-full h-full overflow-x-auto [&::-webkit-scrollbar]:hidden [scrollbar-width:none] [-ms-overflow-style:none]">
         <div
           ref={scrollContainerRef}
           className="h-full px-6 py-2 overflow-y-auto relative"
