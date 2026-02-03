@@ -25,14 +25,13 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { apiGet, apiPost, apiPut } from "@/app/helper/api";
+import { apiDelete, apiGet, apiPost, apiPut } from "@/app/helper/api";
 import Cookies from "js-cookie";
 import { useDataStore } from "@/app/store/data.store";
 import DealsTable from "./DealsTable";
 import { KanbanBoard } from "./kanban/board/KanbanBoard";
 import type { Status, Priority, DrawerTab, Option } from "../Types";
 import {
-  proposalOptions,
   statusOptions,
   priorityOptions,
   tabs,
@@ -210,6 +209,9 @@ export default function DealsListPage() {
   const [updatingDealId, setUpdatingDealId] = useState<string | null>(null);
   const [minValue, setMinValue] = useState<number>(100);
   const [maxValue, setMaxValue] = useState<number>(560);
+  const [searchTerm, setSearchTerm] = useState<string>("");
+  const [filterApplied, setFilterApplied] = useState(false);
+  const [filterVersion, setFilterVersion] = useState(0);
   const [ownerOptions, setOwnerOptions] = useState<Option[]>([]);
   const [clientOptions, setClientOptions] = useState<Option[]>([]);
   const [proposalOptionsForMultiSelect, setProposalOptionsForMultiSelect] =
@@ -332,9 +334,11 @@ export default function DealsListPage() {
     const page = append ? kanbanPagination.page : 1;
     if (append) setKanbanLoadingMore(true);
     else setDealsList((prev: any) => ({ ...prev, loading: true, error: null }));
-    await apiGet<any>(
-      `/deal/kanban/list?page=${page}&limit=${kanbanPagination.limit}`,
-    )
+    const filterParams = buildFilterParams();
+    const url = `/deal/kanban/list?page=${page}&limit=${
+      kanbanPagination.limit
+    }${filterParams ? `&${filterParams}` : ""}`;
+    await apiGet<any>(url)
       .then((res) => {
         const data = res?.data?.data ?? res?.data ?? [];
         const paginationRes = res?.data?.pagination;
@@ -368,11 +372,39 @@ export default function DealsListPage() {
     setKanbanPagination((prev) => ({ ...prev, page: prev.page + 1 }));
   };
 
+  const buildFilterParams = () => {
+    const params = new URLSearchParams();
+    if (searchTerm?.trim()) params.set("search_term", searchTerm.trim());
+    if (selectedStatuses?.length)
+      params.set(
+        "status",
+        selectedStatuses.map((s) => statusToApiMap[s] || s).join(","),
+      );
+    if (selectedPriority)
+      params.set(
+        "priority",
+        priorityToApiMap[selectedPriority] || selectedPriority,
+      );
+    if (
+      minValue != null &&
+      maxValue != null &&
+      (minValue > 0 || maxValue < 1000)
+    ) {
+      params.set("min_value_range", String(minValue));
+      params.set("max_value_range", String(maxValue));
+    }
+    if (recentActivity) params.set("recent_activity", recentActivity);
+    if (selectedProposal) params.set("proposal_id", selectedProposal);
+    return params.toString();
+  };
+
   const fetchDealsTableList = async () => {
     setTableList((prev: any) => ({ ...prev, loading: true, error: null }));
-    await apiGet<any>(
-      `/deal/table/list?page=${pagination.page}&limit=${pagination.limit}`,
-    )
+    const filterParams = buildFilterParams();
+    const url = `/deal/table/list?page=${pagination.page}&limit=${
+      pagination.limit
+    }${filterParams ? `&${filterParams}` : ""}`;
+    await apiGet<any>(url)
       .then((res) => {
         const data = res?.data?.data ?? res?.data ?? [];
         const paginationRes = res?.data?.pagination;
@@ -398,13 +430,13 @@ export default function DealsListPage() {
     if (view === "kanban") {
       fetchDealsKanbanList(kanbanPagination.page > 1);
     }
-  }, [view, kanbanPagination.page]);
+  }, [view, kanbanPagination.page, filterVersion]);
 
   useEffect(() => {
     if (view === "table") {
       fetchDealsTableList();
     }
-  }, [view, pagination.page, pagination.limit]);
+  }, [view, pagination.page, pagination.limit, filterVersion]);
 
   const handlePageChange = (data: any) => {
     setPagination({ ...pagination, page: data?.page || 1 });
@@ -448,8 +480,24 @@ export default function DealsListPage() {
     setOpenDealDrawer(true);
   };
 
-  const handleDeleteDeal = () => {
-    console.log("Delete Deals");
+  const handleDeleteDeal = async (dealId: string) => {
+    try {
+      const res = await apiDelete<any>(`/deal?deal_id=${dealId}`);
+      if (!res?.data?.success) {
+        throw new Error(res?.data?.message || "Failed to delete deal");
+      }
+      toast.push({ message: "Deal deleted successfully", type: "success" });
+      if (view === "table") fetchDealsTableList();
+      else {
+        setKanbanPagination((prev) => ({ ...prev, page: 1, hasMore: true }));
+        fetchDealsKanbanList(false);
+      }
+    } catch (err: any) {
+      toast.push({
+        message: err?.message || "Failed to delete deal",
+        type: "error",
+      });
+    }
   };
 
   const [saveLoading, setSaveLoading] = useState(false);
@@ -527,8 +575,13 @@ export default function DealsListPage() {
   ) => {
     const formData = new FormData();
     Object.entries(payload).forEach(([key, value]) => {
-      if (key === "proposal_ids" && Array.isArray(value)) {
-        value.forEach((id) => formData.append("proposal_ids", id));
+      if (key === "proposal_ids") {
+        const ids = Array.isArray(value)
+          ? value
+          : value != null && value !== ""
+          ? [value]
+          : [];
+        ids.forEach((id) => formData.append("proposal_ids", id));
       } else if (Array.isArray(value)) {
         formData.append(key, JSON.stringify(value));
       } else if (value != null && value !== "") {
@@ -679,13 +732,25 @@ export default function DealsListPage() {
     }
   };
 
-  const handleDealDelete = (dealId: string) => {
-    setSelectedDeal(null);
-    setSelectedDealRaw(null);
-    if (view === "table") fetchDealsTableList();
-    else {
-      setKanbanPagination((prev) => ({ ...prev, page: 1, hasMore: true }));
-      fetchDealsKanbanList(false);
+  const handleDealDelete = async (dealId: string) => {
+    try {
+      const res = await apiDelete<any>(`/deal?deal_id=${dealId}`);
+      if (!res?.data?.success) {
+        throw new Error(res?.data?.message || "Failed to delete deal");
+      }
+      setSelectedDeal(null);
+      setSelectedDealRaw(null);
+      toast.push({ message: "Deal deleted successfully", type: "success" });
+      if (view === "table") fetchDealsTableList();
+      else {
+        setKanbanPagination((prev) => ({ ...prev, page: 1, hasMore: true }));
+        fetchDealsKanbanList(false);
+      }
+    } catch (err: any) {
+      toast.push({
+        message: err?.message || "Failed to delete deal",
+        type: "error",
+      });
     }
   };
 
@@ -696,10 +761,20 @@ export default function DealsListPage() {
     setSelectedProposal("");
     setMinValue(100);
     setMaxValue(560);
+    setSearchTerm("");
+    setOpenFilter(false);
+    setFilterApplied(false);
+    setKanbanPagination((prev) => ({ ...prev, page: 1, hasMore: true }));
+    setPagination((prev) => ({ ...prev, page: 1 }));
+    setFilterVersion((v) => v + 1);
   };
 
   const applyFilters = () => {
-    console.log("Apply Filters");
+    setOpenFilter(false);
+    setFilterApplied(true);
+    setKanbanPagination((prev) => ({ ...prev, page: 1, hasMore: true }));
+    setPagination((prev) => ({ ...prev, page: 1 }));
+    setFilterVersion((v) => v + 1);
   };
 
   return (
@@ -758,6 +833,11 @@ export default function DealsListPage() {
             <Input
               placeholder="Search Deals"
               className="w-full pl-10 bg-white"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") applyFilters();
+              }}
             />
           </div>
 
@@ -1145,10 +1225,10 @@ export default function DealsListPage() {
                     <div className="space-y-2">
                       <Label className="text-sm font-medium">Proposal</Label>
                       <SearchableSelect
-                        options={proposalOptions}
+                        options={proposalOptionsForMultiSelect}
                         value={selectedProposal}
                         onValueChange={setSelectedProposal}
-                        placeholder="Select Amount"
+                        placeholder="Select Proposal"
                         selectClassName="w-full"
                         showAsDropdown={true}
                       />
