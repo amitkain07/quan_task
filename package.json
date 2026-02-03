@@ -89,6 +89,7 @@
     "@radix-ui/react-tooltip": "^1.2.8",
     "@react-input/mask": "^2.0.4",
     "@tanstack/react-table": "^8.21.3",
+    "apexcharts": "^5.3.6",
     "country-list": "^2.4.1",
     "date-fns": "^4.1.0",
     "dnd-kit": "^0.0.2",
