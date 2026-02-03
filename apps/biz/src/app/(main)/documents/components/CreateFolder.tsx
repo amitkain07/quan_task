@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Button } from "@spmfrontend/ui-components";
-import { Loader2, Upload } from "lucide-react";
+import { Upload } from "lucide-react";
 import Image from "next/image";
 import ListingTable from "./ListingTable";
 import { useRouter } from "next/navigation";
@@ -19,6 +19,7 @@ export default function CreateFolder() {
   const cache = useDataStore((state: any) => state.cache);
   const customfetch = useDataStore((state: any) => state.fetch);
   const docsFolder = cache["docsFolder"];
+  const docsList = cache["docsList"];
 
   const getFolders = () => {
     customfetch(
@@ -31,6 +32,7 @@ export default function CreateFolder() {
   useEffect(() => {
     if (!docsFolder) {
       getFolders();
+      getDocsList();
     } else {
       const rawFolders = docsFolder?.data?.data?.[0]?.children ?? [];
       setFolders(rawFolders);
@@ -47,8 +49,9 @@ export default function CreateFolder() {
 
   const isDataLoaded = Array.isArray(docsFolder?.data?.data);
   const hasFolders = isDataLoaded && folders.length > 0;
-  const showEmpty = isDataLoaded && folders.length === 0;
-  const isLoading = docsFolder?.loading === true;
+  const hasDocsList = (docsList?.data?.data?.length ?? 0) > 0;
+  const showEmpty = isDataLoaded && !hasDocsList;
+  const isLoading = docsFolder?.loading === true || docsList?.loading === true;
 
   const handleRoute = (id: any, name: string) => {
     router.push(`/documents/${id}?name=${encodeURIComponent(name)}`);
@@ -71,7 +74,9 @@ export default function CreateFolder() {
         <div className="flex flex-col w-full">
           {isLoading && (
             <div className="h-48 flex items-center justify-center">
-              <Loader2 className="h-6 w-6 animate-spin text-gray-500" />
+              <span className="h-6 w-6 text-gray-500">
+                Loading...
+              </span>
             </div>
           )}
 
@@ -104,7 +109,7 @@ export default function CreateFolder() {
           )}
         </div>
       </div>
-      {hasFolders && (
+      {hasDocsList && (
         <div className="mt-4 ">
           <ListingTable
             setOpenUploadFile={setOpenUploadFile}

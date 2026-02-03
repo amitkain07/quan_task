@@ -97,6 +97,13 @@ export default function ListingTable({ setOpenUploadFile, setEditDocId }: any) {
     );
   };
 
+    const getFolders = () => {
+    customfetch(
+      "docsFolder",
+      () => apiGet<any>("/folders/list").then((r) => r.data),
+      { force: true },
+    );
+  };
   const handleDelete = async (docId: string) => {
     try {
       await apiDelete<any>(`/folders/doc/${docId}`);
@@ -105,6 +112,7 @@ export default function ListingTable({ setOpenUploadFile, setEditDocId }: any) {
         type: "success",
       });
       getDocsList();
+      getFolders()
       
     } catch (e) {
       console.log(e);

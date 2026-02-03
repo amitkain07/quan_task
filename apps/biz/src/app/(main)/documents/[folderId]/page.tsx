@@ -115,6 +115,14 @@ export default function FolderPage() {
     );
   };
 
+  const getFolders = () => {
+    customfetch(
+      "docsFolder",
+      () => apiGet<any>("/folders/list").then((r) => r.data),
+      { force: true },
+    );
+  };
+
   const handleDelete = async (docId: string) => {
     try {
       await apiDelete<any>(`/folders/doc/${docId}`);
@@ -123,6 +131,7 @@ export default function FolderPage() {
         type: "success",
       });
       getSingleList();
+      getFolders();
     } catch (e) {
       console.log(e);
       toast.push({
@@ -207,7 +216,10 @@ export default function FolderPage() {
         onOpenChange={setOpenUploadFile}
         id={folderId}
         docsId={editDocId}
-        onSuccess={getSingleList}
+        onSuccess={() => {
+          getSingleList();
+          getFolders();
+        }}
         onCancel={() => setEditDocId(null)}
       />
       <ViewFileModal open={open} onOpenChange={setOpen} id={selectedId} />
