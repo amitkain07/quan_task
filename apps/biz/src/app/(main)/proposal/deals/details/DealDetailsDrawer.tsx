@@ -156,8 +156,8 @@ export default function DealDetailsDrawer({
 
   return (
     <Drawer direction="right" open={open} onOpenChange={setOpen}>
-      <DrawerContent>
-        <div className="relative bg-[#F6F8FA] h-full rounded-[10px] right-[-12rem] w-[calc(100vw-20rem)] max-w-[600px]">
+      <DrawerContent className="!m-0 sm:!max-w-[600px]">
+        <div className="relative bg-[#F6F8FA] h-full rounded-[10px] w-full max-w-[600px]">
           <DrawerHeader className="px-4 py-0 bg-white border-b border-[#E1E4EA] rounded-t-[10px]">
             <DrawerTitle>
               <div className="px-4 py-6 flex justify-between items-center">
