@@ -105,6 +105,7 @@ export default function ListingTable({ setOpenUploadFile, setEditDocId }: any) {
         type: "success",
       });
       getDocsList();
+      
     } catch (e) {
       console.log(e);
       toast.push({
