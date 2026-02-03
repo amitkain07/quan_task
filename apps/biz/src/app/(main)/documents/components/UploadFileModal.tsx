@@ -64,8 +64,6 @@ const tasks = [
   { id: "3c4d5e6f-7a8b-4c9d-a1e2-f3b4c5d6e603", name: "Prepare BAS draft" },
 ];
 
-
-
 type UploadFile = {
   file: File;
   progress: number;
@@ -164,9 +162,8 @@ export default function UploadFileModal({
     : rawFolders;
 
   const getFolders = () => {
-    customfetch(
-      "docsFolder",
-       () =>  apiGet<any>("/folders/list").then((r) => r.data),
+    customfetch("docsFolder", () =>
+      apiGet<any>("/folders/list").then((r) => r.data),
     );
   };
 
