@@ -7,7 +7,6 @@ import {
   ExternalLink,
   X,
   SendHorizonal,
-  Send,
   Loader2,
 } from "lucide-react";
 import * as Dialog from "@radix-ui/react-dialog";
@@ -181,6 +180,7 @@ export default function ViewFileModal({
           <Dialog.Overlay className="fixed inset-0 z-50 bg-black/50 " />
 
           <Dialog.Content className="fixed right-0 top-0 z-50 h-[98vh] my-4 rounded-2xl  mx-4 max-w-[420px] min-w-[420px] bg-white shadow-xl outline-none flex flex-col">
+            <Dialog.Title></Dialog.Title>
             <div className="flex items-start justify-between  p-4">
               <div className="flex items-center gap-3">
                 <div className="flex h-10 w-10 ">
