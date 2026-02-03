@@ -452,7 +452,7 @@ export default function ProposalCreatePage() {
     }
 
     const getContractEndDate = (startDate: any, value: any) => {
-        return new Date(new Date(startDate).getFullYear(), new Date(startDate).getMonth() + value, new Date(startDate).getDate())
+        return new Date(new Date(startDate).getFullYear(), new Date(startDate).getMonth() + parseInt(value || 0), new Date(startDate).getDate())
     }
 
     const handleGeneralDataChange = (value: any, name: any) => {
