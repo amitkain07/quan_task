@@ -40,6 +40,22 @@ const getAvatarColor = (name: string) => {
     return colors[Math.abs(hash) % colors.length];
 };
 
+const timeAgo = (date: Date) => {
+    const now = Date.now();
+    const diffMs = now - date.getTime();
+
+    if (diffMs < 0) return "just now";
+
+    const minutes = Math.floor(diffMs / 60000);
+    if (minutes < 1) return "just now";
+    if (minutes < 60) return `${minutes} min ago`;
+
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return `${hours} hr ago`;
+
+    const days = Math.floor(hours / 24);
+    return `${days} day${days > 1 ? "s" : ""} ago`;
+};
 
 export const TaskCard: React.FC<TaskCardProps> = ({ deal, onTaskClick, isUpdating = false }) => {
     const {
@@ -108,9 +124,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ deal, onTaskClick, isUpdatin
                 <span className="text-[12px] text-[#868C98]">•</span>
 
                 <span className="text-[12px]">
-                    {new Date(deal.createdAt).toLocaleTimeString([], {
-                        minute: "2-digit",
-                    })} min ago
+                    {timeAgo(deal.createdAt)}
                 </span>
             </div>
 

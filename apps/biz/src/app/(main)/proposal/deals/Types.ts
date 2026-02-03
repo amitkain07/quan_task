@@ -17,6 +17,16 @@ export interface Comment {
     timestamp: Date;
 }
 
+export type OtherDoc = {
+  id: string;
+  name: string;
+  size?: string;
+  status?: string;
+  url?: string;
+  uploadedBy?: string;
+  uploadedAt?: string | Date;
+};
+
 
 export type Deal = {
     id: number | string;
@@ -27,6 +37,7 @@ export type Deal = {
     value: number;
     owner: string;
     proposal: string[];
+    otherDocs?: OtherDoc | null;
     priority: Priority;
     contactName: string;
     email: string;
@@ -93,4 +104,5 @@ export type DealDetails = Pick<
   | "value"
   | "projectedCloseDate"
   | "priority"
+  | "otherDocs"
 >;

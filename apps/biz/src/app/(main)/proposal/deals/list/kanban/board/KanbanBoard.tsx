@@ -281,22 +281,20 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                   <div className="flex bg-slate-100 rounded-lg p-1">
                     <button
                       onClick={() => setViewMode("board")}
-                      className={`px-3 py-1.5 rounded-md flex items-center gap-2 transition-all ${
-                        viewMode === "board"
-                          ? "bg-white text-primary-600 shadow-sm"
-                          : "text-slate-600 hover:text-slate-900"
-                      }`}
+                      className={`px-3 py-1.5 rounded-md flex items-center gap-2 transition-all ${viewMode === "board"
+                        ? "bg-white text-primary-600 shadow-sm"
+                        : "text-slate-600 hover:text-slate-900"
+                        }`}
                     >
                       <LayoutGrid className="w-4 h-4" />
                       <span className="text-sm font-medium">Board</span>
                     </button>
                     <button
                       onClick={() => setViewMode("list")}
-                      className={`px-3 py-1.5 rounded-md flex items-center gap-2 transition-all ${
-                        viewMode === "list"
-                          ? "bg-white text-primary-600 shadow-sm"
-                          : "text-slate-600 hover:text-slate-900"
-                      }`}
+                      className={`px-3 py-1.5 rounded-md flex items-center gap-2 transition-all ${viewMode === "list"
+                        ? "bg-white text-primary-600 shadow-sm"
+                        : "text-slate-600 hover:text-slate-900"
+                        }`}
                     >
                       <List className="w-4 h-4" />
                       <span className="text-sm font-medium">List</span>
@@ -474,17 +472,27 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
               onDragEnd={handleDragEnd}
             >
               <div className="flex gap-4 pb-4 scrollbar-thin ">
-                {boardColumns.map((column) => (
-                  <Column
-                    key={column.id}
-                    id={column.id}
-                    title={column.title}
-                    deals={tasksByStatus[column.id] || []}
-                    onDealClick={onDealClick}
-                    onAddDeal={handleAddDeal}
-                    updatingDealId={updatingDealId}
-                  />
-                ))}
+                {boardColumns.map((column) => {
+                  const columnDeals = tasksByStatus[column.id] || [];
+
+                  const columnTotalValue = columnDeals.reduce(
+                    (sum, deal) => sum + deal.value,
+                    0
+                  );
+
+                  return (
+                    <Column
+                      key={column.id}
+                      id={column.id}
+                      title={column.title}
+                      deals={columnDeals}
+                      onDealClick={onDealClick}
+                      onAddDeal={handleAddDeal}
+                      updatingDealId={updatingDealId}
+                      totalValue={columnTotalValue} 
+                    />
+                  );
+                })}
               </div>
 
               {/* Loading overlay with spinner and shimmer */}

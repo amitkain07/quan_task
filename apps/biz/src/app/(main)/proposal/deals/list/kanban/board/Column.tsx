@@ -15,6 +15,7 @@ interface ColumnProps {
     onDealClick: (deal: Deal, tab?: DrawerTab) => void;
     onAddDeal: (status: Status) => void;
     updatingDealId?: string | null;
+    totalValue?: number;
 }
 
 export const Column: React.FC<ColumnProps> = ({
@@ -24,6 +25,7 @@ export const Column: React.FC<ColumnProps> = ({
     onDealClick,
     onAddDeal,
     updatingDealId = null,
+    totalValue,
 }) => {
     const { setNodeRef, isOver } = useDroppable({
         id,
@@ -43,9 +45,9 @@ export const Column: React.FC<ColumnProps> = ({
                     </div>
                 </div>
                 <div className="flex justify-between items-center px-2">
-                    <span className='font-semibold text-[12px] text-[#525866]'>$1260</span>
+                    <span className='font-semibold text-[12px] text-[#525866]'>$ {totalValue}</span>
                     <span className='font-medium text-[12px] text-[#525866]'>FORCAST:
-                        <span className='font-semibold text-[12px] text-[#525866]'> $1260</span>
+                        <span className='font-semibold text-[12px] text-[#525866]'> $ {totalValue}</span>
                     </span>
                 </div>
             </div>
