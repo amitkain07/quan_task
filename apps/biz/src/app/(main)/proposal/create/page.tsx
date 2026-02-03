@@ -256,7 +256,7 @@ export default function ProposalCreatePage() {
         expire_in_days: 1,
         contract_start_type: 'ON_SPECIFIC_DATE',
         contract_start_date: new Date(),
-        contract_length: 1,
+        contract_length: '1',
         contract_custom_length: 1,
         contract_end_date: new Date(new Date().getFullYear(), new Date().getMonth() + 1, new Date().getDate())
     })
@@ -485,6 +485,10 @@ export default function ProposalCreatePage() {
         return stepOrder.indexOf(step) < stepOrder.indexOf(currentStep);
     }
 
+    const handleTabClick = (step: Step) => {
+        handleNextStep(false, step);
+    }
+
     const proposalTrigger = (type: any) => {
         setProposalTriggerType(type);
         setGeneralData((prevData) => ({
@@ -512,7 +516,7 @@ export default function ProposalCreatePage() {
         setGeneralDataError(errors);
         return isValid;
     }
-    const handleCreateProposal = async (saveDraft: boolean = false) => {
+    const handleCreateProposal = async (saveDraft: boolean = false, givenNextStep: any = null) => {
         try {
             let isValidData = validateProposalData();
             if (!isValidData) return;
@@ -545,7 +549,7 @@ export default function ProposalCreatePage() {
                     })
                     if (saveDraft) router.push('/proposal/list');
                     else {
-                        const nextStep = stepOrder[stepOrder.indexOf(currentStep) + 1];
+                        const nextStep = givenNextStep ? givenNextStep : stepOrder[stepOrder.indexOf(currentStep) + 1];
                         params.set("step", nextStep);
                         router.replace(`?${params.toString()}`, { scroll: false });
                         setCurrentStep(nextStep);
@@ -565,7 +569,7 @@ export default function ProposalCreatePage() {
                     if (saveDraft) router.push('/proposal/list');
                     let proposalId = res.data.data;
                     setProposalId(proposalId);
-                    const nextStep = stepOrder[stepOrder.indexOf(currentStep) + 1];
+                    const nextStep = givenNextStep ? givenNextStep : stepOrder[stepOrder.indexOf(currentStep) + 1];
                     const params = new URLSearchParams(searchParams.toString());
                     params.set("proposalId", proposalId);
                     params.set("step", nextStep);
@@ -592,7 +596,7 @@ export default function ProposalCreatePage() {
         return isValid;
     }
 
-    const handleSaveIntroData = async (saveDraft: boolean = false) => {
+    const handleSaveIntroData = async (saveDraft: boolean = false, givenNextStep: any = null) => {
         try {
             let isValidData = validateIntroData();
             if (!isValidData) return;
@@ -633,7 +637,7 @@ export default function ProposalCreatePage() {
                     message: 'Introduction saved successfully',
                     type: 'success'
                 })
-                const nextStep = stepOrder[stepOrder.indexOf(currentStep) + 1];
+                const nextStep = givenNextStep ? givenNextStep : stepOrder[stepOrder.indexOf(currentStep) + 1];
                 const params = new URLSearchParams(searchParams.toString());
                 params.set("step", nextStep);
                 router.replace(`?${params.toString()}`, { scroll: false });
@@ -646,8 +650,15 @@ export default function ProposalCreatePage() {
         }
     }
 
-    const handleSaveServies = async (saveDraft: boolean = false) => {
+    const handleSaveServies = async (saveDraft: boolean = false, givenNextStep: any = null) => {
         try {
+            if (selectedServiceData.length === 0 && givenNextStep == null) {
+                toast.push({
+                    message: 'Please add at least one service',
+                    type: 'error'
+                })
+                return;
+            }
             if (saveDraft) {
                 setSaveDraftLoading(true);
             } else {
@@ -708,7 +719,7 @@ export default function ProposalCreatePage() {
                     message: 'Services saved successfully',
                     type: 'success'
                 })
-                const nextStep = stepOrder[stepOrder.indexOf(currentStep) + 1];
+                const nextStep = givenNextStep ? givenNextStep : stepOrder[stepOrder.indexOf(currentStep) + 1];
                 const params = new URLSearchParams(searchParams.toString());
                 params.set("step", nextStep);
                 router.replace(`?${params.toString()}`, { scroll: false });
@@ -720,7 +731,7 @@ export default function ProposalCreatePage() {
         }
     }
 
-    const handleSaveTermsAndSign = async (saveDraft: boolean = false) => {
+    const handleSaveTermsAndSign = async (saveDraft: boolean = false, givenNextStep: any = null) => {
         try {
             if (saveDraft) {
                 setSaveDraftLoading(true);
@@ -751,7 +762,7 @@ export default function ProposalCreatePage() {
                     message: 'Terms & Sign saved successfully',
                     type: 'success'
                 })
-                const nextStep = stepOrder[stepOrder.indexOf(currentStep) + 1];
+                const nextStep = givenNextStep ? givenNextStep : stepOrder[stepOrder.indexOf(currentStep) + 1];
                 const params = new URLSearchParams(searchParams.toString());
                 params.set("step", nextStep);
                 router.replace(`?${params.toString()}`, { scroll: false });
@@ -763,7 +774,7 @@ export default function ProposalCreatePage() {
         }
     }
 
-    const handleSaveNxtStepData = async (saveDraft: boolean = false) => {
+    const handleSaveNxtStepData = async (saveDraft: boolean = false, givenNextStep: any = null) => {
         try {
             if (saveDraft) {
                 setSaveDraftLoading(true);
@@ -794,7 +805,7 @@ export default function ProposalCreatePage() {
                     message: 'Next Step saved successfully',
                     type: 'success'
                 })
-                const nextStep = stepOrder[stepOrder.indexOf(currentStep) + 1];
+                const nextStep = givenNextStep ? givenNextStep : stepOrder[stepOrder.indexOf(currentStep) + 1];
                 const params = new URLSearchParams(searchParams.toString());
                 params.set("step", nextStep);
                 router.replace(`?${params.toString()}`, { scroll: false });
@@ -806,7 +817,7 @@ export default function ProposalCreatePage() {
         }
     }
 
-    const handleSaveThemeData = async (saveDraft: boolean = false) => {
+    const handleSaveThemeData = async (saveDraft: boolean = false, givenNextStep: any = null) => {
         try {
             if (saveDraft) {
                 setSaveDraftLoading(true);
@@ -833,7 +844,7 @@ export default function ProposalCreatePage() {
                         router.push('/proposal/list');
                         return;
                     }
-                    const nextStep = stepOrder[stepOrder.indexOf(currentStep) + 1];
+                    const nextStep = givenNextStep ? givenNextStep : stepOrder[stepOrder.indexOf(currentStep) + 1];
                     const params = new URLSearchParams(searchParams.toString());
                     params.set("step", nextStep);
                     router.replace(`?${params.toString()}`, { scroll: false });
@@ -851,8 +862,15 @@ export default function ProposalCreatePage() {
         }
     }
 
-    const handleSaveNotificationData = async (saveDraft: boolean = false) => {
+    const handleSaveNotificationData = async (saveDraft: boolean = false, givenNextStep: any = null) => {
         try {
+            if (selectedServiceData.length == 0 && givenNextStep == null) {
+                toast.push({
+                    message: 'Please add at least one service.',
+                    type: 'error'
+                })
+                return;
+            }
             let errors = { ...notificationError };
             let recipientErrors = { ...recipientError };
             if (sendNotification?.email) {
@@ -947,7 +965,15 @@ export default function ProposalCreatePage() {
                     router.push('/proposal/list');
                     return;
                 }
-                sendProposal(proposalId);
+                if (givenNextStep) {
+                    const nextStep = givenNextStep ? givenNextStep : stepOrder[stepOrder.indexOf(currentStep) + 1];
+                    const params = new URLSearchParams(searchParams.toString());
+                    params.set("step", nextStep);
+                    router.replace(`?${params.toString()}`, { scroll: false });
+                    setCurrentStep(nextStep);
+                } else {
+                    sendProposal(proposalId);
+                }
             }
         } catch (error) {
             setNotificationLoading(false);
@@ -992,32 +1018,32 @@ export default function ProposalCreatePage() {
         }
     }
 
-    const handleNextStep = (saveDraft: boolean = false) => {
+    const handleNextStep = (saveDraft: boolean = false, givenNextStep: any = null) => {
         switch (currentStep) {
             case 'General':
-                handleCreateProposal(saveDraft);
+                handleCreateProposal(saveDraft, givenNextStep);
                 break;
             case 'Introduction':
-                handleSaveIntroData(saveDraft);
+                handleSaveIntroData(saveDraft, givenNextStep);
                 break;
             case 'Services':
-                handleSaveServies(saveDraft);
+                handleSaveServies(saveDraft, givenNextStep);
                 break;
             case 'Add. Docs.':
-                additionalDocRef.current?.onNext();
+                additionalDocRef.current?.onNext(givenNextStep);
                 if (saveDraft) router.push('/proposal/list');
                 break;
             case 'Terms & Sign':
-                handleSaveTermsAndSign(saveDraft);
+                handleSaveTermsAndSign(saveDraft, givenNextStep);
                 break;
             case 'Next Step':
-                handleSaveNxtStepData(saveDraft);
+                handleSaveNxtStepData(saveDraft, givenNextStep);
                 break;
             case 'Theme':
-                handleSaveThemeData(saveDraft);
+                handleSaveThemeData(saveDraft, givenNextStep);
                 break;
             case 'Notification':
-                handleSaveNotificationData(saveDraft);
+                handleSaveNotificationData(saveDraft, givenNextStep);
                 break;
             default:
                 if (saveDraft) {
@@ -1025,7 +1051,7 @@ export default function ProposalCreatePage() {
                     return;
                 }
                 setCurrentNotificationTab('EMAIL');
-                const nextStep = stepOrder[stepOrder.indexOf(currentStep) + 1];
+                const nextStep = givenNextStep ? givenNextStep : stepOrder[stepOrder.indexOf(currentStep) + 1];
                 const params = new URLSearchParams(searchParams.toString());
                 params.set("step", nextStep);
                 router.replace(`?${params.toString()}`, { scroll: false });
@@ -1055,7 +1081,7 @@ export default function ProposalCreatePage() {
     }
 
     const getCredList = async () => {
-        customfetch("credentials", () => apiGet<Credential[]>("/credentials/list").then((r) => r.data));
+        customfetch("credentials", () => apiGet<any>("/credentials/list").then((r) => r.data));
     }
 
     const handleClientTabChange = (tab: 'details' | 'company') => {
@@ -3026,7 +3052,7 @@ export default function ProposalCreatePage() {
                 }));
                 setIntroData((prevData: any) => ({
                     ...prevData,
-                    message_from: proposalData?.message_from?.email,
+                    message_from: proposalData?.message_from?.email ? proposalData?.message_from?.email : prevData.message_from,
                     template_id: proposalData?.introduction_template_id ? proposalData?.introduction_template_id : null,
                     content_image_data: proposalData?.content_image_data,
                     content_video_data: proposalData?.content_video_data,
@@ -3267,6 +3293,12 @@ export default function ProposalCreatePage() {
                 }
             })
             setInternalClientOptions(clients);
+            if (!proposalId) {
+                setGeneralData((prevData) => ({
+                    ...prevData,
+                    client_id: clients?.[0]?.value
+                }))
+            }
         }
     }, [orgClientList?.data?.data]);
 
@@ -3279,6 +3311,10 @@ export default function ProposalCreatePage() {
                 }
             })
             setBusinessUserOptions(users);
+            setIntroData((prevData: any) => ({
+                ...prevData,
+                message_from: users?.[0]?.value
+            }))
             let clientUsers = bussinessUserList?.data?.data?.map((item: any) => {
                 return {
                     label: `${getFullName(item)} <${item?.email}>`,
@@ -3774,10 +3810,11 @@ export default function ProposalCreatePage() {
                         {stepOrder.map((step, idx) => (
                             <div
                                 key={step}
-                                className={`flex gap-2 items-center ${currentStep === step
+                                className={`flex gap-2 items-center cursor-pointer ${currentStep === step
                                     ? "font-semibold text-black"
                                     : "text-gray-400"
                                     }`}
+                                onClick={() => handleTabClick(step)}
                             >
                                 <div
                                     className={`w-[20px] h-[20px] rounded-full border-2 flex items-center justify-center text-[10px] ${currentStep == step
