@@ -779,8 +779,8 @@ export default function DealsListPage() {
 
   return (
     <>
-      <div className="min-h-screen h-screen flex flex-col overflow-y-auto md:overflow-hidden">
-        <div className="py-3 px-6 sm:px-10 flex sm:flex-row flex-col justify-between items-center w-full">
+      <div className="min-h-screen h-screen w-full max-w-full min-w-0 flex flex-col overflow-y-auto overflow-x-hidden md:overflow-hidden">
+        <div className="py-3 px-6 sm:px-10 flex sm:flex-row flex-col justify-between items-center w-full min-w-0">
           <div className="flex flex-col gap-2 sm:auto w-full">
             <Label className="font-[500] text-lg ">Deals</Label>
             <span className="text-[#525866] text-[14px]">
@@ -811,7 +811,7 @@ export default function DealsListPage() {
             </Button>
           </div>
         </div>
-        <div className="py-3 px-6 sm:px-10 flex sm:flex-row flex-col gap-4 justify-between items-center w-full">
+        <div className="py-3 px-6 sm:px-10 flex sm:flex-row flex-col gap-4 justify-between items-center w-full min-w-0">
           {tabs.map((tab) => (
             <div
               key={tab.id}
@@ -824,7 +824,7 @@ export default function DealsListPage() {
             </div>
           ))}
         </div>
-        <div className="py-3 px-6 sm:px-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 w-full">
+        <div className="py-3 px-6 sm:px-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 w-full min-w-0">
           <div className="relative w-full sm:max-w-96">
             <Search
               size={16}
@@ -1259,7 +1259,7 @@ export default function DealsListPage() {
             </div>
           </div>
         </div>
-        <div className="flex-1 px-6 sm:px-8 py-3 flex flex-col sm:min-h-0">
+        <div className="flex-1 min-w-0 px-6 sm:px-8 py-3 flex flex-col sm:min-h-0 overflow-hidden">
           {showTableOrKanban ? (
             view === "table" ? (
               <div className="bg-[#F2F3F9] rounded-[22px] p-4 flex flex-col overflow-y-auto ">
@@ -1276,8 +1276,8 @@ export default function DealsListPage() {
                 </div>
               </div>
             ) : (
-              <div className="w-full flex-1 flex flex-col min-h-0 overflow-hidden">
-                <div className="w-full flex-1 min-h-0 overflow-hidden">
+              <div className="w-full min-w-0 flex-1 flex flex-col min-h-0 overflow-hidden">
+                <div className="w-full min-w-0 flex-1 min-h-0 overflow-x-auto overflow-y-hidden">
                   <KanbanBoard
                     deals={kanbanDeals}
                     onDealMove={handleDealMove}
