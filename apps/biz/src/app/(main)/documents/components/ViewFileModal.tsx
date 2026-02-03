@@ -257,17 +257,19 @@ export default function ViewFileModal({
                 <div className="grid grid-cols-[160px_10px_1fr] items-center">
                   <span className="text-[#525866] text-sm">Status </span>
                   <span className="text-[#525866] text-sm">:</span>
-                  <span
-                    className={`inline-flex px-2 py-1 rounded-md text-sm font-medium w-fit ${
-                      modalData?.document_status === "APPROVED"
-                        ? "bg-green-50 text-green-700 border border-green-700"
-                        : modalData?.document_status === "PENDING"
-                        ? "bg-yellow-50 text-yellow-700 border border-yellow-700"
-                        : "bg-red-50 text-red-700 border border-red-700"
-                    }`}
-                  >
-                    {modalData?.document_status}
-                  </span>
+                  {modalData?.document_status && (
+                    <span
+                      className={`inline-flex px-2 py-1 rounded-md text-sm font-medium w-fit ${
+                        modalData?.document_status === "APPROVED"
+                          ? "bg-green-50 text-green-700 border border-green-700"
+                          : modalData?.document_status === "PENDING"
+                          ? "bg-yellow-50 text-yellow-700 border border-yellow-700"
+                          : "bg-red-50 text-red-700 border border-red-700"
+                      }`}
+                    >
+                      {modalData?.document_status}
+                    </span>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-[160px_10px_1fr] items-center">
