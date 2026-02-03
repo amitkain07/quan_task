@@ -39,7 +39,7 @@ export function DataTablePagination({
   const pages = getPages();
 
   return (
-    <div className="flex justify-between items-center p-4 text-sm">
+    <div className="flex justify-between items-center p-3 text-sm">
       <span>
         Page {page} of {totalPages}
       </span>
@@ -80,7 +80,7 @@ export function DataTablePagination({
               >
                 {p}
               </button>
-            )
+            ),
           )}
         </div>
 
