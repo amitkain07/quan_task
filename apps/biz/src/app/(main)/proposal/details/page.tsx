@@ -33,7 +33,7 @@ import StatusBadge from "../list/StatusBadge";
 import { format } from "date-fns";
 import AdditionalDocumentsList from "../TemplateSteps/AdditionalDocumentList";
 
-export function ProposalDetailsDrawer({
+export default function ProposalDetailsDrawer({
   open,
   setOpen,
   stepOrder,
