@@ -16,8 +16,23 @@ export default function CropModal({ image, onClose, onCropComplete }: any) {
   const [completedCrop, setCompletedCrop] = useState<Crop | null>(null);
   const imgRef = useRef<HTMLImageElement | null>(null);
 
+  function getFullCrop(): Crop {
+    return {
+      unit: "px",
+      x: 0,
+      y: 0,
+      width: 472,
+      height: 411,
+    };
+  }
+
+
   const onImageLoaded = (img: HTMLImageElement) => {
     imgRef.current = img;
+
+    const fullCrop = getFullCrop();
+    setCrop(fullCrop);
+    setCompletedCrop(fullCrop);
   };
 
 const getCroppedImage = async () => {

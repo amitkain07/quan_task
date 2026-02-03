@@ -1,6 +1,6 @@
 import { Button, Checkbox, RowActionMenu, ListTable } from "@spmfrontend/ui-components";
 import StatusBadge from "./StatusBadge";
-import { MoreVertical } from "lucide-react";
+import { MoreVertical, ScanEye } from "lucide-react";
 import { Eye, PencilLine, Plus, Copy, CircleX, Trash2 } from "lucide-react";
 import { format } from "date-fns";
 import { formatUSD } from "@/lib/utils";
@@ -19,6 +19,7 @@ export default function ProposalTable({
   loading,
   pagination,
   handlePageChange,
+  onReviewProposal,
   onEditProposal,
   copyProposal,
   markLostProposal,
@@ -33,6 +34,7 @@ export default function ProposalTable({
   loading: boolean;
   pagination: { page: number; limit: number, totalPage: number };
   handlePageChange: (data: any) => void;
+  onReviewProposal: (proposalId: string) => void;
   copyProposal: (proposalId: string) => void;
   markLostProposal: (proposalId: string) => void;
   onEditProposal: (proposalId: string) => void;
@@ -99,6 +101,12 @@ export default function ProposalTable({
                   </Button>
                 }
                 actions={[
+                  {
+                    label: "Review",
+                    onClick: () => onReviewProposal(item.id),
+                    icon: <ScanEye size={16} />,
+                    visible: true,
+                  },
                   {
                     label: "Preview",
                     onClick: () => handlePreviewProposal(item),
