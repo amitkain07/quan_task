@@ -141,6 +141,7 @@ export default function AccountStep({
                         placeholder="Select your country"
                         selectClassName={`w-full ${onboardingErrors?.country?.showError ? 'border-[#F44336]' : ''}`}
                         emptyOptionsMessage="No countries found."
+                        showSearch={true}
                     />
                     {onboardingErrors?.country?.showError && <span className="text-red-500 text-[12px]">{onboardingErrors.country.message}</span>}
                 </div>
