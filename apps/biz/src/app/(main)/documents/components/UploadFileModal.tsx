@@ -166,7 +166,7 @@ export default function UploadFileModal({
   const getFolders = () => {
     customfetch(
       "docsFolder",
-      async () => await apiGet<any>("/folders/list").then((r) => r.data),
+       () =>  apiGet<any>("/folders/list").then((r) => r.data),
     );
   };
 

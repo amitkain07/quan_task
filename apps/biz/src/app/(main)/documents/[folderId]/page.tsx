@@ -33,6 +33,7 @@ import { formatFolderName } from "@/lib/utils";
 import { useToast } from "@spmfrontend/ui-components";
 import JSZip from "jszip";
 import { saveAs } from "file-saver";
+import { useDebounce } from "@/hooks/useDebounce";
 const columns = [
   "Document Name",
   "Assign to Client",
@@ -57,26 +58,27 @@ export default function FolderPage() {
   const [view, setView] = useState<"list" | "grid">("list");
   const [sort, setSort] = useState<"asc" | "desc">("asc");
   const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const debouncedSearch = useDebounce(search, 1000);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [opneUploadFile, setOpenUploadFile] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [editDocId, setEditDocId] = useState<string | null>(null);
   const toast = useToast();
-  const [search, setSearch] = useState("");
-  
   const cache = useDataStore((state: any) => state.cache);
   const customfetch = useDataStore((state: any) => state.fetch);
   const singleList = cache[`singleList-${folderId}`];
+  const docsSearch = cache[`docsSearch-${folderId}-${debouncedSearch}`];
 
-  
-  const activeData =  singleList;
+  const activeData = search ? docsSearch : singleList;
 
   const ListData = Array.isArray(activeData?.data?.data)
     ? activeData.data.data
     : [];
 
-  const isLoading = singleList?.loading === true;
+  const showLoading =
+    activeData?.loading || !activeData || search !== debouncedSearch;
 
   const [pagination, setPagination] = useState({
     page: 1,
@@ -91,18 +93,27 @@ export default function FolderPage() {
     }));
   };
 
+  const searchDocs = (query: string) => {
+    customfetch(
+      `docsSearch-${folderId}-${query}`,
+      () =>
+        apiGet<any>(`/folders/items/search/${folderId}?search=${query}`).then(
+          (r) => r.data,
+        ),
+      { force: true },
+    );
+  };
+
   const getSingleList = () => {
     customfetch(
       `singleList-${folderId}`,
-      async () =>
+      () =>
         apiGet<any>(
           `/folders/items/${folderId}?page=${pagination.page}&limit=${pagination.limit}`,
         ).then((r) => r.data),
       { force: true },
     );
   };
-
-
 
   const handleDelete = async (docId: string) => {
     try {
@@ -178,8 +189,16 @@ export default function FolderPage() {
   useEffect(() => {
     if (!folderId) return;
 
-    getSingleList();
-  }, [folderId, pagination.page]);
+    if (debouncedSearch.trim()) {
+      searchDocs(debouncedSearch);
+    } else {
+      getSingleList();
+    }
+  }, [folderId, debouncedSearch, pagination.page]);
+
+  useEffect(() => {
+    setPagination((p) => ({ ...p, page: 1 }));
+  }, [debouncedSearch]);
 
   return (
     <>
@@ -226,7 +245,7 @@ export default function FolderPage() {
                   onKeyDown={(e) => {
                     if (e.key === "Enter") {
                       e.preventDefault();
-                      // searchDocs(search.trim());
+                      searchDocs(search.trim());
                     }
                   }}
                 />
@@ -303,7 +322,7 @@ export default function FolderPage() {
                   onSortChange={setSort}
                   selectedIds={selectedIds}
                   setSelectedIds={setSelectedIds}
-                  loading={isLoading}
+                  loading={showLoading}
                   renderRow={(item: any) => (
                     <tr
                       key={item.id}

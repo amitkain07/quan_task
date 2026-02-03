@@ -55,14 +55,15 @@ export default function ListingTable({ setOpenUploadFile, setEditDocId }: any) {
   const cache = useDataStore((state: any) => state.cache);
   const customfetch = useDataStore((state: any) => state.fetch);
   const docsList = cache["docsList"];
-  const docsSearch = cache[`docsSearch-${search}`];
+  const docsSearch = cache[`docsSearch-${debouncedSearch}`];
   const activeData = search ? docsSearch : docsList;
 
   const ListData = Array.isArray(activeData?.data?.data)
     ? activeData.data.data
     : [];
 
-  const isLoading = activeData?.loading === true;
+  const showLoading =
+    activeData?.loading || !activeData || search !== debouncedSearch;
 
   const [pagination, setPagination] = useState({
     page: 1,
@@ -80,8 +81,8 @@ export default function ListingTable({ setOpenUploadFile, setEditDocId }: any) {
   const getDocsList = () => {
     customfetch(
       "docsList",
-      async () =>
-        await apiGet<any>(
+      () =>
+        apiGet<any>(
           `/folders/docs/list?page=${pagination.page}&limit=${pagination.limit}`,
         ).then((r) => r.data),
       { force: true },
@@ -91,8 +92,7 @@ export default function ListingTable({ setOpenUploadFile, setEditDocId }: any) {
   const searchDocs = (query: string) => {
     customfetch(
       `docsSearch-${query}`,
-      async () =>
-        await apiGet<any>(`/folders/search?name=${query}`).then((r) => r.data),
+      () => apiGet<any>(`/folders/search?name=${query}`).then((r) => r.data),
       { force: true },
     );
   };
@@ -278,7 +278,7 @@ export default function ListingTable({ setOpenUploadFile, setEditDocId }: any) {
               onSortChange={setSort}
               selectedIds={selectedIds}
               setSelectedIds={setSelectedIds}
-              loading={isLoading}
+              loading={showLoading}
               renderRow={(item: any) => (
                 <tr
                   key={item.id}
