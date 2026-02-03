@@ -103,6 +103,7 @@ function LoginSignUpPage() {
         });
       } else {
         setCurrentStep("create-password");
+        setPassword("");
       }
     } catch (err) {
       console.error(err);
@@ -270,6 +271,7 @@ function LoginSignUpPage() {
     setErrorEmail(null);
     setEmail("");
     setSubmitting(false);
+    setPassword("");
   };
 
   const openInbox = async () => {
