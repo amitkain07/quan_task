@@ -17,7 +17,8 @@ export function CustomCalender({
     handleApplySelectedDate,
     handleCancelSelectedDate,
     calendarOpen,
-    setCalendarOpen
+    setCalendarOpen,
+    className
 }: {
     shortcuts: any;
     date: any;
@@ -25,7 +26,8 @@ export function CustomCalender({
     handleApplySelectedDate: any;
     handleCancelSelectedDate: any;
     calendarOpen: any;
-    setCalendarOpen: any
+    setCalendarOpen: any;
+    className?: string;
 }) {
 
     return (
@@ -34,7 +36,8 @@ export function CustomCalender({
                 <div
                     className={cn(
                         "w-[280px] justify-start text-left font-normal flex items-center text-sm border border-[#E2E4E9] rounded-[10px] px-3 py-2 h-[40px] data-[state=open]:border-[#4D4DFF] data-[state=open]:shadow-[0px_0px_0px_4px_#4D4DFF33]",
-                        !date && "text-muted-foreground"
+                        !date && "text-muted-foreground",
+                        className
                     )}
                 >
                     <CalendarIcon className="mr-2 h-4 w-4" />
