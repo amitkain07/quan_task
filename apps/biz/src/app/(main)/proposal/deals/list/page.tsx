@@ -306,6 +306,27 @@ export default function DealsListPage() {
     }
   }, [userListCache]);
 
+  const clientMap = useMemo(() => {
+    const data = clientListCache?.data?.data ?? clientListCache?.data;
+    const list = Array.isArray(data) ? data : [];
+    const map: Record<
+      string,
+      {
+        client_name: string;
+        client_contacts?: any[];
+        company_information?: any;
+      }
+    > = {};
+    list.forEach((client: any) => {
+      map[String(client.id)] = {
+        client_name: client.client_name,
+        client_contacts: client.client_contacts,
+        company_information: client.company_information,
+      };
+    });
+    return map;
+  }, [clientListCache]);
+
   useEffect(() => {
     const data = clientListCache?.data?.data ?? clientListCache?.data;
     const list = Array.isArray(data) ? data : [];
@@ -464,18 +485,22 @@ export default function DealsListPage() {
     const rawDeal = isApiDeal
       ? (deal as ApiDeal)
       : selectedDealRaw ?? getRawDealFromId(String((deal as Deal).id));
-    setDealForm(
-      rawDeal
-        ? mapApiDealToDealForm(rawDeal)
-        : {
-            ...initialDealForm,
-            ...deal,
-            deal_id: String((deal as Deal).id),
-            priority: toDealFormPriority(
-              (deal as Deal).priority ?? (deal as ApiDeal).priority,
-            ),
-          },
-    );
+    const form = rawDeal
+      ? mapApiDealToDealForm(rawDeal)
+      : {
+          ...initialDealForm,
+          ...deal,
+          deal_id: String((deal as Deal).id),
+          priority: toDealFormPriority(
+            (deal as Deal).priority ?? (deal as ApiDeal).priority,
+          ),
+        };
+    setDealForm(form);
+    if (rawDeal?.client_id || form.clientId) {
+      setDrawerView("Saved_Client");
+    } else {
+      setDrawerView("New_Client");
+    }
     setMode("edit");
     setOpenDealDrawer(true);
   };
@@ -665,6 +690,10 @@ export default function DealsListPage() {
   };
 
   const getRawDealFromId = (id: string): ApiDeal | null => {
+    if (view === "table" && tableList?.data?.length) {
+      const found = (tableList.data as ApiDeal[]).find((d) => d.id === id);
+      if (found) return found;
+    }
     const data = DealsList?.data;
     if (!data) return null;
     let flat: ApiDeal[];
@@ -1345,6 +1374,7 @@ export default function DealsListPage() {
         dealForm={dealForm}
         setDealForm={setDealForm}
         clientOptions={clientOptions}
+        clientMap={clientMap}
         ownerOptions={ownerOptions}
         statusOptions={statusOptions}
         priorityOptions={priorityOptions}
