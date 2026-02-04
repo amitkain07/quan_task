@@ -18,6 +18,7 @@ import {
   Dot,
   Grid,
   ListFilter,
+  Loader2,
   Plus,
   Search,
   SortAsc,
@@ -28,7 +29,7 @@ import { apiDelete, apiGet, apiPost, apiPut } from "@/app/helper/api";
 import Cookies from "js-cookie";
 import { useDataStore } from "@/app/store/data.store";
 import DealsTable from "./DealsTable";
-import { KanbanBoard } from "./kanban/board/KanbanBoard";
+import { KanbanBoard } from "../../../common/kanban/board/KanbanBoard";
 import type { Status, Priority, DrawerTab, Option } from "../Types";
 import {
   statusOptions,
@@ -40,6 +41,17 @@ import {
 import { initialDealForm, Deal, type DealForm } from "../Types";
 import AddDealDrawer from "../create/AddDealDrawer";
 import DealDetailsDrawer from "../details/DealDetailsDrawer";
+import { format } from "date-fns";
+
+const DEAL_EXPORT_HEADERS = [
+  { label: "Deal Name", key: "deal_name" },
+  { label: "Client", key: "client" },
+  { label: "Status", key: "deal_status" },
+  { label: "Proposal", key: "proposal" },
+  { label: "Owner", key: "deal_owner" },
+  { label: "Value", key: "deal_value" },
+];
+
 
 type ApiDeal = {
   id: string;
@@ -224,6 +236,7 @@ export default function DealsListPage() {
   const [isFilterLoading, setIsFilterLoading] = useState(false);
   const [ownerOptions, setOwnerOptions] = useState<Option[]>([]);
   const [clientOptions, setClientOptions] = useState<Option[]>([]);
+  const [exportLoading, setExportLoading] = useState(false);
   const [proposalOptionsForMultiSelect, setProposalOptionsForMultiSelect] =
     useState<Option<string>[]>([]);
   const MIN = 0;
@@ -518,13 +531,13 @@ export default function DealsListPage() {
     const form = rawDeal
       ? mapApiDealToDealForm(rawDeal)
       : {
-          ...initialDealForm,
-          ...deal,
-          deal_id: String((deal as Deal).id),
-          priority: toDealFormPriority(
-            (deal as Deal).priority ?? (deal as ApiDeal).priority,
-          ),
-        };
+        ...initialDealForm,
+        ...deal,
+        deal_id: String((deal as Deal).id),
+        priority: toDealFormPriority(
+          (deal as Deal).priority ?? (deal as ApiDeal).priority,
+        ),
+      };
     setDealForm(form);
     if (rawDeal?.client_id || form.clientId) {
       setDrawerView("Saved_Client");
@@ -836,6 +849,101 @@ export default function DealsListPage() {
     setFilterVersion((v) => v + 1);
   };
 
+  const convertDealsToCSV = (data: any[]) => {
+    if (!data.length) return "";
+
+    const headerRow = DEAL_EXPORT_HEADERS.map(h => `"${h.label}"`).join(",");
+
+    const rows = data.map(item =>
+      DEAL_EXPORT_HEADERS.map(h => {
+        let value = "";
+
+        switch (h.key) {
+          case "client":
+            value = item.company_name || item.contact_name || "";
+            break;
+
+          case "proposal":
+            value = item.proposals?.map((p: any) => p.proposal_name).join(" | ") || "";
+            break;
+
+          case "deal_owner":
+            value = item.deal_owner
+              ? `${item.deal_owner.first_name} ${item.deal_owner.last_name}`
+              : "";
+            break;
+
+          default:
+            value = item[h.key] ?? "";
+        }
+
+        return `"${String(value).replace(/"/g, '""')}"`;
+      }).join(",")
+    );
+
+    return [headerRow, ...rows].join("\n");
+  };
+
+  const downloadCSV = (csv: string, fileName: string) => {
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = fileName;
+
+    document.body.appendChild(link);
+    link.click();
+
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  const exportDeals = async () => {
+    setExportLoading(true);
+
+    try {
+      const filterParams = buildFilterParams();
+
+      const endpoint =
+        view === "kanban"
+          ? "/deal/kanban/list"
+          : "/deal/table/list";
+
+      const res = await apiGet<any>(
+        `${endpoint}?is_export=true${filterParams ? `&${filterParams}` : ""}`
+      );
+
+      let data = res?.data?.data || res?.data || [];
+
+      if (view === "kanban" && !Array.isArray(data)) {
+        data = Object.values(data).flatMap((v: any) => v?.items || []);
+      }
+
+      if (!data.length) {
+        toast.push({ message: "No deals to export", type: "error" });
+        return;
+      }
+
+      const csv = convertDealsToCSV(data);
+
+      downloadCSV(
+        csv,
+        `deal_${view}_list_${format(new Date(), "yyyy-MM-dd_HH-mm")}.csv`
+      );
+
+      toast.push({ message: "Deals exported successfully", type: "success" });
+    } catch (err: any) {
+      toast.push({
+        message: err?.message || "Failed to export deals",
+        type: "error",
+      });
+    } finally {
+      setExportLoading(false);
+    }
+  };
+
+
   return (
     <>
       <div className="min-h-screen h-screen w-full max-w-full min-w-0 flex flex-col overflow-y-auto overflow-x-hidden md:overflow-hidden">
@@ -848,15 +956,21 @@ export default function DealsListPage() {
           </div>
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4 w-full sm:w-auto mt-3 sm:mt-0">
             <Button
+              disabled={exportLoading}
+              onClick={exportDeals}
               variant="outline"
               className="w-full sm:w-auto justify-center group border-[#E2E4E9] text-[#525866]
                             hover:shadow-[0px_1px_2px_0px_#5258660F] hover:border-[#375DFB] hover:text-[#375DFB]"
             >
-              <ExportIcon
-                size={14}
-                className="fill-[#525866] group-hover:fill-[#375DFB]"
-              />
-              Export
+              {exportLoading ? (
+                <Loader2 className="mr-1 animate-spin" size={14} />
+              ) : (
+                <ExportIcon
+                  size={14}
+                  className="fill-[#525866] group-hover:fill-[#375DFB]"
+                />
+              )}
+              {exportLoading ? "Exporting..." : "Export"}
             </Button>
 
             <Button

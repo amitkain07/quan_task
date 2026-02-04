@@ -70,7 +70,7 @@ export default function DealsTable({
                                     <StatusBadge status={item.deal_status} />
                                 </td>
                                 <td className="px-4 py-3">
-                                    {item.proposals?.map((p: any) => p.proposal_name).join(", ") || "—"}
+                                    {item.proposal_count}
                                 </td>
 
                                 <td className='px-4 py-3'>

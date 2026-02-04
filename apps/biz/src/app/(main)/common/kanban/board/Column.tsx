@@ -4,7 +4,7 @@ import {
     SortableContext,
     verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
-import type { Deal, DrawerTab, Status } from '../../../Types';
+import type { Deal, DrawerTab, Status } from '../../../proposal/deals/Types';
 import { TaskCard } from './TaskCard';
 import { Plus } from 'lucide-react';
 
@@ -86,7 +86,7 @@ export const Column: React.FC<ColumnProps> = ({
                 className="mt-4 w-full flex items-center justify-center gap-2 py-2 px-4 text-sm font-medium text-slate-600 hover:bg-slate-200 rounded-lg transition-all hover:text-slate-800 border-2 border-dashed border-slate-300 hover:border-slate-400"
             >
                 <Plus className="w-4 h-4" />
-                Add 
+                Add
             </button>
         </div>
     );
