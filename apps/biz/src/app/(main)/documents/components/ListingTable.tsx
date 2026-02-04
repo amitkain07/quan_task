@@ -31,6 +31,7 @@ import { useToast } from "@spmfrontend/ui-components";
 import { useDebounce } from "@/hooks/useDebounce";
 import JSZip from "jszip";
 import { saveAs } from "file-saver";
+import { clients, jobs } from "../dummy";
 
 const columns = [
   "Document Name",
@@ -97,6 +98,13 @@ export default function ListingTable({ setOpenUploadFile, setEditDocId }: any) {
     );
   };
 
+  const getFolders = () => {
+    customfetch(
+      "docsFolder",
+      () => apiGet<any>("/folders/list").then((r) => r.data),
+      { force: true },
+    );
+  };
   const handleDelete = async (docId: string) => {
     try {
       await apiDelete<any>(`/folders/doc/${docId}`);
@@ -105,7 +113,7 @@ export default function ListingTable({ setOpenUploadFile, setEditDocId }: any) {
         type: "success",
       });
       getDocsList();
-      
+      getFolders();
     } catch (e) {
       console.log(e);
       toast.push({
@@ -115,7 +123,7 @@ export default function ListingTable({ setOpenUploadFile, setEditDocId }: any) {
     }
   };
 
-  const handleDownload = async (docId: string) => {
+  const handleOpen = async (docId: string) => {
     try {
       const res = await apiGet<any>(`/folders/doc/download/${docId}`);
       const url = res?.data?.data?.url;
@@ -125,6 +133,32 @@ export default function ListingTable({ setOpenUploadFile, setEditDocId }: any) {
       window.open(url, "_blank", "noopener,noreferrer");
     } catch (e) {
       console.log(e);
+      toast.push({
+        message: "Failed to download document.",
+        type: "error",
+      });
+    }
+  };
+
+  const handleDownload = async (docId: string) => {
+    try {
+      const res = await apiGet(`/folders/doc/download/${docId}`);
+      const file = res?.data?.data;
+
+      if (!file?.url) throw new Error("No download URL");
+
+      const zip = new JSZip();
+
+      const response = await fetch(file.url);
+      const blob = await response.blob();
+
+      zip.file(file.name || "document", blob);
+
+      
+      const zipBlob = await zip.generateAsync({ type: "blob" });
+      saveAs(zipBlob, `${file.name || "document"}`);
+    } catch (e) {
+      console.error(e);
       toast.push({
         message: "Failed to download document.",
         type: "error",
@@ -155,9 +189,11 @@ export default function ListingTable({ setOpenUploadFile, setEditDocId }: any) {
           zip.file(file.name || "file", blob);
         }),
       );
+      
 
       const zipBlob = await zip.generateAsync({ type: "blob" });
-      saveAs(zipBlob, "documents.zip");
+      const date = new Date().toISOString().slice(0, 10);
+      saveAs(zipBlob, `document-${date}.zip`);
     } catch (e) {
       console.error(e);
       toast.push({
@@ -183,7 +219,14 @@ export default function ListingTable({ setOpenUploadFile, setEditDocId }: any) {
 
   return (
     <>
-      <ViewFileModal open={open} onOpenChange={setOpen} id={selectedId} />
+      <ViewFileModal
+        open={open}
+        onOpenChange={setOpen}
+        id={selectedId}
+        handleDelete={handleDelete}
+        handleDownload={handleDownload}
+        handleOpen={handleOpen}
+      />
       <div className="flex flex-col gap-3 ">
         <div className="flex justify-between items-center">
           <h3 className="font-semibold text-base text-[#0A0D14] px-1">
@@ -266,7 +309,7 @@ export default function ListingTable({ setOpenUploadFile, setEditDocId }: any) {
           </div>
         </div>
         {view === "list" && (
-          <div className={`pr-3 pl-1 h-[calc(100vh-365px)] overflow-y-auto `}>
+          <div className={`pr-3 pl-1 h-[calc(100vh-310px)] overflow-y-auto `}>
             <DocumentsTableView
               columns={columns}
               data={ListData}
@@ -299,7 +342,7 @@ export default function ListingTable({ setOpenUploadFile, setEditDocId }: any) {
                   </td>
 
                   <td className="py-3 px-4 text-sm font-medium text-[#0A0A0A] whitespace-nowrap">
-                    <div className="flex items-center justify-center gap-2">
+                    <div className="flex items-center justify-start gap-2">
                       <Image
                         src="/assets/components/pdf_format.svg"
                         alt="file"
@@ -313,7 +356,7 @@ export default function ListingTable({ setOpenUploadFile, setEditDocId }: any) {
                   </td>
 
                   <td className="py-3 px-2 text-sm font-medium text-[#0A0A0A] whitespace-nowrap">
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center  gap-2">
                       <Image
                         src="/assets/components/avatar.svg"
                         alt={"profile"}
@@ -322,18 +365,21 @@ export default function ListingTable({ setOpenUploadFile, setEditDocId }: any) {
                         className="rounded-full"
                       />
                       <p className="max-w-[100px] truncate overflow-x-auto">
-                        {"Dianne Russell"}
+                        {clients.find(
+                          (c) => c.id === item.accesses?.[0]?.client_id,
+                        )?.name ?? "Dianne Russell"}
                       </p>
                     </div>
                   </td>
 
-                  <td className="py-3 px-2 text-sm font-medium text-center text-[#0A0A0A]">
+                  <td className=" px-2 flex justify-center items-center text-sm font-medium  text-[#0A0A0A]">
                     <p className="max-w-[80px] truncate overflow-x-auto">
-                      {"BAS"}
+                      {jobs.find((c) => c.id === item.accesses?.[0]?.job_id)
+                        ?.name ?? "BAS"}
                     </p>
                   </td>
 
-                  <td className="py-3 px-2 text-sm flex ">
+                  <td className=" text-sm  ">
                     <p
                       className={`px-2 py-1 flex items-center justify-center rounded-md text-xs font-medium ${
                         item.document_status === "APPROVED"
@@ -418,7 +464,7 @@ export default function ListingTable({ setOpenUploadFile, setEditDocId }: any) {
           </div>
         )}
         {view === "grid" && (
-          <div className="pr-3 pl-1 h-[calc(100vh-365px)] overflow-y-auto">
+          <div className="pr-3 pl-1 h-[calc(100vh-310px)] overflow-y-auto">
             {ListData?.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center text-gray-500">
                 <p className="text-sm font-medium">No documents found</p>
