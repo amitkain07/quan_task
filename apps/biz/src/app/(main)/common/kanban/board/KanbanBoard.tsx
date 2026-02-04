@@ -474,7 +474,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
       <main className="max-w-[3000px] min-w-[100px] w-full h-full overflow-x-auto [&::-webkit-scrollbar]:hidden [scrollbar-width:none] [-ms-overflow-style:none]">
         <div
           ref={scrollContainerRef}
-          className="h-full px-6 py-2 overflow-y-auto relative"
+          className="h-full px-2 py-2 overflow-y-auto relative"
         >
           {viewMode === "board" ? (
             <DndContext
