@@ -7,13 +7,17 @@ export default function NextStep({
     handleNxtStpChangeEditor,
     nxtStpEditorValue,
     handleNxtStpChange,
-    nxtStpData
+    nxtStpData,
+    nxtStpTempListOptions,
+    loadedRef
 }: {
     handleNxtStpTemplateDrawer: any;
     handleNxtStpChangeEditor: any;
     nxtStpEditorValue: any;
     handleNxtStpChange: any;
     nxtStpData: any;
+    nxtStpTempListOptions: any;
+    loadedRef: any;
 }) {
     return (
         <div className="bg-[#F2F3F9] max-w-[85rem] mx-auto h-[78vh] m-3 rounded-[24px] p-4">
@@ -26,7 +30,7 @@ export default function NextStep({
                 <div className="mt-4 flex flex-col gap-1">
                     <Label className="text-[13px]">Template</Label>
                     <SearchableSelect
-                        options={[]}
+                        options={nxtStpTempListOptions}
                         value={nxtStpData.template_id}
                         onValueChange={(value) => handleNxtStpChange('template_id', value)}
                         placeholder="Select template"
@@ -40,6 +44,7 @@ export default function NextStep({
                         placeholder="Start typing..."
                         onChange={handleNxtStpChangeEditor}
                         initialValue={nxtStpEditorValue}
+                        loadedRef={loadedRef}
                     />
                 </div>
 

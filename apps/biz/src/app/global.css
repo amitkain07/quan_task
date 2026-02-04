@@ -1022,3 +1022,8 @@ pre::-webkit-scrollbar-thumb {
   font-size: 24px !important;
 }
 
+.apexcharts-text tspan {
+  font-size: 12px;
+  font-weight: 400;
+}
+

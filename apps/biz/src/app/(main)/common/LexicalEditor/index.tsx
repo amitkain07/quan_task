@@ -37,6 +37,7 @@ type EditorProps = {
   onChange: (data: { json: any; html: string }) => void;
   initialValue?: string;
   showAttrButton?: boolean;
+  loadedRef?: any
 };
 
 const removeStylesExportDOM = (
@@ -127,20 +128,28 @@ const constructImportMap = (): DOMConversionMap => {
   return importMap;
 };
 
-function LoadInitialStatePlugin({ initialValue }: { initialValue?: string }) {
+function LoadInitialStatePlugin({ initialValue, loadedRef }: { initialValue?: string, loadedRef?: any }) {
   const [editor] = useLexicalComposerContext();
-  const loadedRef = useRef(false);
+  const defaultLoadedRef = useRef(false);
 
   useEffect(() => {
     if (!initialValue) return;
     if (isLexicalEmpty(initialValue)) return;
-    if (loadedRef.current) return;
+    if (loadedRef) {
+      if (loadedRef.current) return;
+    } else {
+      if (defaultLoadedRef.current) return;
+    }
 
    queueMicrotask(() => {
       editor.update(() => {
         const editorState = editor.parseEditorState(initialValue);
         editor.setEditorState(editorState);
-        loadedRef.current = true;
+        if (loadedRef) {
+          loadedRef.current = true;
+        } else {
+          defaultLoadedRef.current = true;
+        }
       });
     });
   }, [editor, initialValue]);
@@ -153,7 +162,8 @@ export default function Editor({
   onChange,
   initialValue,
   placeholder = 'Enter some text...',
-  showAttrButton = true
+  showAttrButton = true,
+  loadedRef = null
 }: EditorProps) {
   const editorConfig = {
     html: {
@@ -191,7 +201,7 @@ export default function Editor({
 
   return (
     <LexicalComposer initialConfig={editorConfig}>
-      <LoadInitialStatePlugin initialValue={initialValue} />
+      <LoadInitialStatePlugin initialValue={initialValue} loadedRef={loadedRef} />
       <div className="editor-container h-full flex flex-col">
         <ToolbarPlugin showAttrButton={showAttrButton} />
         <div className="editor-inner h-full overflow-y-auto">

@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import React, { Suspense, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Button, useToast } from "@spmfrontend/ui-components";
 import { FcGoogle } from "react-icons/fc";
 import { useSignIn, useUser, useSignUp } from "@clerk/nextjs";
@@ -14,7 +14,16 @@ import { useAuthStore } from "@/app/store";
 import { apiGet } from "@/app/helper/api";
 
 export default function LoginPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-gray-50 py-12 px-4">Loading onboarding...</div>}>
+      <LoginSignUpPage />
+    </Suspense>
+  );
+}
+
+function LoginSignUpPage() {
   const setOrgId = useAuthStore((s: any) => s.setOrgId);
+  const searchParams = useSearchParams();
   const router = useRouter();
   const { signIn } = useSignIn();
   const { signUp } = useSignUp();
@@ -94,6 +103,7 @@ export default function LoginPage() {
         });
       } else {
         setCurrentStep("create-password");
+        setPassword("");
       }
     } catch (err) {
       console.error(err);
@@ -223,6 +233,7 @@ export default function LoginPage() {
         );
         if (alreadySignedIn) {
           if(currentStep === 'login') {
+            await getUserData();
             router.push('proposal/list');
           } else {
             router.push(`/onboarding?verifyQuery=${encodeURIComponent(JSON.stringify({ is_verified: true }))}`);
@@ -260,6 +271,7 @@ export default function LoginPage() {
     setErrorEmail(null);
     setEmail("");
     setSubmitting(false);
+    setPassword("");
   };
 
   const openInbox = async () => {
@@ -296,6 +308,7 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (!isLoaded) return;
+    const invitedUser = searchParams.get("is_invited");
     if (isLoaded && isSignedIn && user) {
       const email = user.primaryEmailAddress?.emailAddress;
       if(email) {
@@ -324,8 +337,21 @@ export default function LoginPage() {
             } else if (body?.data?.org_id && !body?.data?.is_org_onboarded) {
               router.push(`/onboarding?verifyQuery=${encodeURIComponent(JSON.stringify({ is_verified: true, email: email }))}&organizationId=${encodeURIComponent(body.data.org_id)}`);
             } else {
+              await getUserData();
               router.push("/proposal/list");
             }
+        })();
+      }
+    } else if(invitedUser === "true") {
+      const token = searchParams.get("token");
+      const orgId = searchParams.get("org_id");
+      if(token && orgId) {
+        (async () => {
+          setOrgId(orgId);
+          Cookies.set("orgId", orgId);
+          Cookies.set("__org_session", token);
+          await getUserData();
+          router.push('proposal/list');
         })();
       }
     } else {

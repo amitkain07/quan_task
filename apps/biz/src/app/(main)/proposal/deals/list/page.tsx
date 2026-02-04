@@ -23,8 +23,7 @@ import {
   SortAsc,
   X,
 } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { apiDelete, apiGet, apiPost, apiPut } from "@/app/helper/api";
 import Cookies from "js-cookie";
 import { useDataStore } from "@/app/store/data.store";
@@ -119,6 +118,17 @@ function mapApiDealToDeal(apiDeal: ApiDeal): Deal {
       : new Date(),
     createdAt: apiDeal.created_at ? new Date(apiDeal.created_at) : new Date(),
     updatedAt: apiDeal.updated_at ? new Date(apiDeal.updated_at) : new Date(),
+     otherDocs: apiDeal.other_doc_data
+      ? {
+          id: apiDeal.other_doc_data.id,
+          name: apiDeal.other_doc_data.name,
+          size: apiDeal.other_doc_data.size,
+          status: apiDeal.other_doc_data.status,
+          url: apiDeal.other_doc_data.url,
+          uploadedBy: apiDeal.other_doc_data.uploaded_by,
+          uploadedAt: apiDeal.other_doc_data.uploaded_at,
+        }
+      : null,
   };
 }
 
@@ -137,6 +147,7 @@ function toDealFormPriority(priority: string | undefined): Priority | "" {
 }
 
 function mapApiDealToDealForm(apiDeal: ApiDeal): DealForm {
+  console.log("RAW API DEAL:", apiDeal);
   const mapped = mapApiDealToDeal(apiDeal);
   return {
     ...initialDealForm,
@@ -154,12 +165,13 @@ function mapApiDealToDealForm(apiDeal: ApiDeal): DealForm {
     value: mapped.value,
     projectedCloseDate: mapped.projectedCloseDate,
     priority: toDealFormPriority(apiDeal.priority),
+    attachDocs: null,
   };
 }
 
 export default function DealsListPage() {
-  const router = useRouter();
   const toast = useToast();
+  const filterTriggeredByUser = useRef(false);
   const customfetch = useDataStore((s: any) => s.fetch);
   const cache = useDataStore((s: any) => s.cache);
   const [DealsList, setDealsList] = useState<any>({
@@ -210,8 +222,8 @@ export default function DealsListPage() {
   const [minValue, setMinValue] = useState<number>(0);
   const [maxValue, setMaxValue] = useState<number>(560);
   const [searchTerm, setSearchTerm] = useState<string>("");
-  const [filterApplied, setFilterApplied] = useState(false);
   const [filterVersion, setFilterVersion] = useState(0);
+  const [isFilterLoading, setIsFilterLoading] = useState(false);
   const [ownerOptions, setOwnerOptions] = useState<Option[]>([]);
   const [clientOptions, setClientOptions] = useState<Option[]>([]);
   const [proposalOptionsForMultiSelect, setProposalOptionsForMultiSelect] =
@@ -272,16 +284,21 @@ export default function DealsListPage() {
 
   const hasTableData =
     Array.isArray(tableList?.data) && tableList.data.length > 0;
-  const hasKanbanData = kanbanDeals.length > 0;
-  const isLoading = view === "table" ? tableList?.loading : DealsList?.loading;
-  const hasData = view === "table" ? hasTableData : hasKanbanData;
-  const showTableOrKanban = hasData || isLoading;
+    const hasKanbanData = kanbanDeals.length > 0;
+
+    const isCurrentViewLoading =
+    view === "table" ? tableList.loading : DealsList.loading;
+
+    const hasData = view === "table" ? hasTableData : hasKanbanData;
+
+    const showTableOrKanban =
+    hasData || isFilterLoading || isCurrentViewLoading;
 
   useEffect(() => {
     if (openDealDrawer) {
       window.scrollTo({ top: 0, left: 0, behavior: "smooth" });
     }
-  }, [openDealDrawer]);
+  }, [openDealDrawer]); 
 
   useEffect(() => {
     getBusinessUserList();
@@ -447,17 +464,34 @@ export default function DealsListPage() {
       });
   };
 
+ useEffect(() => {
+  if (!filterTriggeredByUser.current) return;
+
+  setIsFilterLoading(true);
+
+  const fetch =
+    view === "kanban"
+      ? fetchDealsKanbanList(false)
+      : fetchDealsTableList();
+
+  Promise.resolve(fetch).finally(() => {
+    setIsFilterLoading(false);
+    filterTriggeredByUser.current = false;
+  });
+}, [filterVersion]);
+
+
   useEffect(() => {
     if (view === "kanban") {
       fetchDealsKanbanList(kanbanPagination.page > 1);
     }
-  }, [view, kanbanPagination.page, filterVersion]);
+  }, [view, kanbanPagination.page]);
 
   useEffect(() => {
     if (view === "table") {
       fetchDealsTableList();
     }
-  }, [view, pagination.page, pagination.limit, filterVersion]);
+  }, [view, pagination.page, pagination.limit]);
 
   const handlePageChange = (data: any) => {
     setPagination({ ...pagination, page: data?.page || 1 });
@@ -784,6 +818,7 @@ export default function DealsListPage() {
   };
 
   const resetFilters = () => {
+    filterTriggeredByUser.current = true;
     setSelectedStatuses([]);
     setSelectedPriority(null);
     setRecentActivity("");
@@ -792,15 +827,14 @@ export default function DealsListPage() {
     setMaxValue(560);
     setSearchTerm("");
     setOpenFilter(false);
-    setFilterApplied(false);
     setKanbanPagination((prev) => ({ ...prev, page: 1, hasMore: true }));
     setPagination((prev) => ({ ...prev, page: 1 }));
     setFilterVersion((v) => v + 1);
   };
 
   const applyFilters = () => {
+     filterTriggeredByUser.current = true;
     setOpenFilter(false);
-    setFilterApplied(true);
     setKanbanPagination((prev) => ({ ...prev, page: 1, hasMore: true }));
     setPagination((prev) => ({ ...prev, page: 1 }));
     setFilterVersion((v) => v + 1);
@@ -1279,8 +1313,8 @@ export default function DealsListPage() {
                       variant="primary"
                       className="w-1/2 bg-[#375DFB] hover:bg-[#2d4ed7]"
                       onClick={applyFilters}
-                    >
-                      Apply Filter
+                      >
+                       Apply Filter
                     </Button>
                   </div>
                 </DropdownMenuContent>
@@ -1288,7 +1322,17 @@ export default function DealsListPage() {
             </div>
           </div>
         </div>
-        <div className="flex-1 min-w-0 px-6 sm:px-8 py-3 flex flex-col sm:min-h-0 overflow-hidden">
+        <div className="flex-1 min-w-0 px-6 sm:px-8 py-3 flex flex-col sm:min-h-0 overflow-hidden relative">
+            {(isFilterLoading || (view === "table" ? tableList.loading : DealsList.loading)) && (
+                <div className="absolute inset-0 z-40 flex items-center justify-center bg-white/60 backdrop-blur-[2px]">
+                    <div className="flex flex-col items-center gap-3">
+                    <div className="h-10 w-10 rounded-full border-4 border-[#375DFB] border-t-transparent animate-spin" />
+                    <span className="text-sm text-[#525866]">
+                        {isFilterLoading ? "Applying filters…" : `Loading ${view === "table" ? "table" : "kanban"} view…`}
+                    </span>
+                    </div>
+                </div>
+                )}
           {showTableOrKanban ? (
             view === "table" ? (
               <div className="bg-[#F2F3F9] rounded-[22px] p-4 flex flex-col overflow-y-auto ">

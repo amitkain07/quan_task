@@ -7,7 +7,7 @@ import Cookies from 'js-cookie';
 import { ChevronLeft, ChevronRight, CircleX, Download, Info, Loader2, Mail, MessageCircleQuestionMark, Phone, RefreshCcw, X } from "lucide-react";
 import { apiGet, apiPost, apiPut } from "@/app/helper/api";
 import { SplashScreenStep } from "./ProposalSteps/SplashScreenStep";
-import { getFirstNameInitials, lightenHex } from "@/lib/utils";
+import { formatUSD, getFirstNameInitials, lightenHex } from "@/lib/utils";
 import { IntroStep } from "./ProposalSteps/IntroStep";
 import { format } from "date-fns";
 import { BrochureStep } from "./ProposalSteps/Brochure";
@@ -180,7 +180,7 @@ export default function ClientPortalContent() {
                 let remaning = total - deposit;
                 return `$${remaning.toFixed(2)} + $${deposit.toFixed(2)} (deposit)`
             }
-            return `$${total.toFixed(2)}`;
+            return `${formatUSD(total)}`;
         } else {
             return 'Prices to be confirmed';
         }
@@ -310,7 +310,7 @@ export default function ClientPortalContent() {
                     }
                     total = total - discountedPrice
                 }
-                return `$${total.toFixed(2)}`;
+                return `${formatUSD(total)}`;
             case 'UNIT_PRICE':
                 if (service?.discount) {
                     if (service?.discount_type == 'PERCENTAGE') {
@@ -319,9 +319,9 @@ export default function ClientPortalContent() {
                         discountedPrice = service.price - service.discount
                     }
                     total = service.price - discountedPrice
-                    return `$${total.toFixed(2)} ${getPriceChargeTypeLabel(service?.price_charge_type)}`
+                    return `${formatUSD(total)} ${getPriceChargeTypeLabel(service?.price_charge_type)}`
                 }
-                return `$${service.price?.toFixed(2)} ${getPriceChargeTypeLabel(service?.price_charge_type)}`;
+                return `${formatUSD(service.price)} ${getPriceChargeTypeLabel(service?.price_charge_type)}`;
             case 'MINIMUM_PRICE':
                 if (service?.discount) {
                     if (service?.discount_type == 'PERCENTAGE') {
@@ -330,9 +330,9 @@ export default function ClientPortalContent() {
                         discountedPrice = service.price - service.discount
                     }
                     total = service.price - discountedPrice
-                    return `From $${total.toFixed(2)}`
+                    return `From ${formatUSD(total)}`
                 }
-                return `From $${service.price?.toFixed(2)}`;
+                return `From ${formatUSD(service.price)}`;
             case 'PRICE_RANGE':
                 if (service?.discount) {
                     if (service?.discount_type == 'PERCENTAGE') {
@@ -342,9 +342,9 @@ export default function ClientPortalContent() {
                     }
                     let updatedStart = service.price_range_start - discountedPrice
                     let updatedEnd = service.price_range_end - discountedPrice
-                    return `From $${updatedStart?.toFixed(2)} to $${updatedEnd?.toFixed(2)}`
+                    return `From ${formatUSD(updatedStart)} to ${formatUSD(updatedEnd)}`
                 }
-                return `From $${service.price_range_start?.toFixed(2)} to $${service.price_range_end?.toFixed(2)}`;
+                return `From ${formatUSD(service.price_range_start)} to ${formatUSD(service.price_range_end)}`;
             case 'INCLUDED':
                 return 'Included';
             default:
@@ -1481,6 +1481,7 @@ export default function ClientPortalContent() {
                                                         expendAddDocs={expendAddDocs}
                                                         isCurrentUserSigned={isCurrentUserSigned}
                                                         getCurrentUserSignData={getCurrentUserSignData}
+                                                        previewMode={previewMode}
                                                     />
                                                 }
                                                 {currentProposalStep === 'Next Step' &&
@@ -1507,7 +1508,7 @@ export default function ClientPortalContent() {
                                                 </Button>
                                                 {!selectedDoc?.signed_pdf_url &&
                                                     <Button
-                                                        disabled={finishSignInLoading}
+                                                        disabled={finishSignInLoading || previewMode}
                                                         style={{ backgroundColor: proposalDetails?.proposal_theme_data?.theme_color || '#375dfb' }}
                                                         variant="default"
                                                         className="flex items-center gap-2"

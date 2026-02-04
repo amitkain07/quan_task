@@ -22,12 +22,14 @@ export default function AdditionalDocSignView({
     signaturePdfUrl,
     originalPdfUrl,
     fields,
-    setAddDocSignedValue
+    setAddDocSignedValue,
+    previewMode
 }: {
     signaturePdfUrl: string;
     originalPdfUrl: string;
     fields: Field[];
     setAddDocSignedValue: any;
+    previewMode: boolean;
 }) {
     const containerRef = useRef<HTMLDivElement>(null);
     const canvasRefs = useRef<(HTMLCanvasElement | null)[]>([]);
@@ -37,6 +39,12 @@ export default function AdditionalDocSignView({
     const [inputValue, setInputValue] = useState("");
 
     const scale = 1.1;
+
+    const handleFieldClick = (field: Field) => {
+        if(previewMode) return
+        setActiveField(field);
+        setInputValue(values[field.id]?.value || "");
+    }
 
     /* ---------------- LOAD PDF ---------------- */
     useEffect(() => {
@@ -95,10 +103,7 @@ export default function AdditionalDocSignView({
                             .map(field => (
                                 <div
                                     key={field.id}
-                                    onClick={() => {
-                                        setActiveField(field);
-                                        setInputValue(values[field.id]?.value || "");
-                                    }}
+                                    onClick={() => handleFieldClick(field)}
                                     className="absolute border-2 border-blue-500 bg-blue-100/40 cursor-pointer flex items-center justify-center"
                                     style={{
                                         top: field.y,

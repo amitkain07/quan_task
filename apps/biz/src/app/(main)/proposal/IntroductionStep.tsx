@@ -4,6 +4,7 @@ import { FileText, Image, Plus, Repeat, Save, SquarePlay, Trash2 } from "lucide-
 
 export default function IntroductionStep({
     introData,
+    introTempListOptions,
     introDataError,
     handleIntroDataChange,
     businessUserOptions,
@@ -11,13 +12,13 @@ export default function IntroductionStep({
     handleChangeEditor,
     introEditorValue,
     handleAddContent,
-    imageContentData,
-    videoContentData,
-    brochureContentData,
     handleReplaceContent,
-    handleRemoveContent
+    handleRemoveContent,
+    handleIntroTemplateSelect,
+    loadedRef
 }: {
     introData: any;
+    introTempListOptions: any;
     introDataError: any;
     handleIntroDataChange: any;
     businessUserOptions: any;
@@ -25,11 +26,10 @@ export default function IntroductionStep({
     handleChangeEditor: any;
     introEditorValue: any;
     handleAddContent: any;
-    imageContentData: any;
-    videoContentData: any;
-    brochureContentData: any;
     handleReplaceContent: any;
-    handleRemoveContent: any
+    handleRemoveContent: any;
+    handleIntroTemplateSelect: any;
+    loadedRef: any;
 }) {
     return (
         <div className="bg-[#F2F3F9] max-w-[85rem] mx-auto h-[78vh] m-3 rounded-[24px] p-4">
@@ -55,9 +55,9 @@ export default function IntroductionStep({
                 <div className="mt-4 flex flex-col gap-1">
                     <Label className="text-[13px]">Template</Label>
                     <SearchableSelect
-                        options={[]}
+                        options={introTempListOptions}
                         value={introData?.template_id}
-                        onValueChange={() => { }}
+                        onValueChange={(value) => handleIntroTemplateSelect(value)}
                         placeholder="Select template"
                         selectClassName={`w-full`}
                         showAsDropdown={true}
@@ -69,6 +69,7 @@ export default function IntroductionStep({
                         placeholder="Start typing..."
                         onChange={handleChangeEditor}
                         initialValue={introEditorValue}
+                        loadedRef={loadedRef}
                     />
                 </div>
 
