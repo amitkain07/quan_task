@@ -21,7 +21,7 @@ import { useClerk } from '@clerk/nextjs';
 import { usePathname, useRouter } from 'next/navigation';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "./collapsible";
 import { ChevronUp, LogOut } from "lucide-react";
-import { DashboardIcon, ProposalIcon,DocumentHubIcon } from "./icons";
+import { DashboardIcon, ProposalIcon,DocumentHubIcon,JobManagementIcon } from "./icons";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "./dropdown-menu";
 import Cookies from 'js-cookie';
 import { useEffect, useState } from "react";
@@ -93,6 +93,13 @@ const items = [
                 hasChild: false
             }
         ]
+    },
+       {
+        title: "Job Management",
+        url: "/job-management",
+        icon: JobManagementIcon,
+        innerRoutes: [],
+        hasChild: false
     },
 ]
 
