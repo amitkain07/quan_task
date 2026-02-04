@@ -52,7 +52,6 @@ const DEAL_EXPORT_HEADERS = [
   { label: "Value", key: "deal_value" },
 ];
 
-
 type ApiDeal = {
   id: string;
   deal_name: string;
@@ -278,6 +277,17 @@ export default function DealsListPage() {
     );
   };
 
+  const apiStatusToStatus: Record<string, Status> = {
+    NEW_LEAD: "New Lead",
+    PROSPECTING: "Prospecting",
+    QUALIFIED: "Qualified",
+    PROPOSAL_SENT: "Proposal Sent",
+    NEGOTIATING: "Negotiating",
+    WON: "Won",
+    CLOSED_WON: "Won",
+    LOST: "Lost",
+  };
+
   const kanbanDeals: Deal[] = useMemo(() => {
     const data = DealsList?.data;
     if (!data) return [];
@@ -290,6 +300,27 @@ export default function DealsListPage() {
       ) as ApiDeal[];
     }
     return flat.map(mapApiDealToDeal);
+  }, [DealsList?.data]);
+
+  const forecastValuesByStatus = useMemo(() => {
+    const data = DealsList?.data;
+    if (!data || Array.isArray(data)) return {};
+    const result: Record<Status, number> = {
+      "New Lead": 0,
+      Prospecting: 0,
+      Qualified: 0,
+      "Proposal Sent": 0,
+      Negotiating: 0,
+      Won: 0,
+      Lost: 0,
+    };
+    Object.entries(data).forEach(([apiStatus, col]: [string, any]) => {
+      const status = apiStatusToStatus[apiStatus];
+      if (status && col?.forecast_value != null) {
+        result[status] = Number(col.forecast_value);
+      }
+    });
+    return result;
   }, [DealsList?.data]);
 
   const hasTableData =
@@ -528,13 +559,13 @@ export default function DealsListPage() {
     const form = rawDeal
       ? mapApiDealToDealForm(rawDeal)
       : {
-        ...initialDealForm,
-        ...deal,
-        deal_id: String((deal as Deal).id),
-        priority: toDealFormPriority(
-          (deal as Deal).priority ?? (deal as ApiDeal).priority,
-        ),
-      };
+          ...initialDealForm,
+          ...deal,
+          deal_id: String((deal as Deal).id),
+          priority: toDealFormPriority(
+            (deal as Deal).priority ?? (deal as ApiDeal).priority
+          ),
+        };
     setDealForm(form);
     if (rawDeal?.client_id || form.clientId) {
       setDrawerView("Saved_Client");
@@ -910,10 +941,10 @@ export default function DealsListPage() {
   const convertDealsToCSV = (data: any[]) => {
     if (!data.length) return "";
 
-    const headerRow = DEAL_EXPORT_HEADERS.map(h => `"${h.label}"`).join(",");
+    const headerRow = DEAL_EXPORT_HEADERS.map((h) => `"${h.label}"`).join(",");
 
-    const rows = data.map(item =>
-      DEAL_EXPORT_HEADERS.map(h => {
+    const rows = data.map((item) =>
+      DEAL_EXPORT_HEADERS.map((h) => {
         let value = "";
 
         switch (h.key) {
@@ -922,7 +953,9 @@ export default function DealsListPage() {
             break;
 
           case "proposal":
-            value = item.proposals?.map((p: any) => p.proposal_name).join(" | ") || "";
+            value =
+              item.proposals?.map((p: any) => p.proposal_name).join(" | ") ||
+              "";
             break;
 
           case "deal_owner":
@@ -964,9 +997,7 @@ export default function DealsListPage() {
       const filterParams = buildFilterParams();
 
       const endpoint =
-        view === "kanban"
-          ? "/deal/kanban/list"
-          : "/deal/table/list";
+        view === "kanban" ? "/deal/kanban/list" : "/deal/table/list";
 
       const res = await apiGet<any>(
         `${endpoint}?is_export=true${filterParams ? `&${filterParams}` : ""}`
@@ -1000,7 +1031,6 @@ export default function DealsListPage() {
       setExportLoading(false);
     }
   };
-
 
   return (
     <>
@@ -1524,6 +1554,7 @@ export default function DealsListPage() {
                 <div className="w-full min-w-0 flex-1 min-h-0 overflow-x-auto overflow-y-hidden">
                   <KanbanBoard
                     deals={kanbanDeals}
+                    forecastValuesByStatus={forecastValuesByStatus}
                     onDealMove={handleDealMove}
                     onAddDeal={handleAddDealFromColumn}
                     onDealClick={handleDealClick}

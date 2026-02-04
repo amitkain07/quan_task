@@ -10,7 +10,12 @@ import {
 } from "@dnd-kit/core";
 import { Column } from "./Column";
 import { TaskCard } from "./TaskCard";
-import { Deal, Status, Priority, DrawerTab } from "../../../proposal/deals/Types";
+import {
+  Deal,
+  Status,
+  Priority,
+  DrawerTab,
+} from "../../../proposal/deals/Types";
 import { Spinner, Skeleton } from "@spmfrontend/ui-components";
 import {
   Search,
@@ -38,12 +43,15 @@ export interface KanbanBoardProps {
   // Required props
   deals: Deal[];
 
+  // Forecast value per status column (from API)
+  forecastValuesByStatus?: Partial<Record<Status, number>>;
+
   // Callbacks for CRUD operations
   onDealCreate?: (deal: Deal) => void | Promise<void>;
   onDealMove?: (
     dealId: string,
     newStatus: Status,
-    oldStatus: Status,
+    oldStatus: Status
   ) => void | Promise<void>;
   onAddDeal?: (status: Status) => void | Promise<void>;
   onDealClick: (deal: Deal, tab?: DrawerTab) => void;
@@ -64,7 +72,7 @@ export interface KanbanBoardProps {
   // Advanced customization
   renderTaskCard?: (
     deal: Deal,
-    defaultCard: React.ReactNode,
+    defaultCard: React.ReactNode
   ) => React.ReactNode;
   renderHeader?: (defaultHeader: React.ReactNode) => React.ReactNode;
 
@@ -80,6 +88,7 @@ export interface KanbanBoardProps {
 
 export const KanbanBoard: React.FC<KanbanBoardProps> = ({
   deals,
+  forecastValuesByStatus = {},
   onDealCreate,
   onDealMove,
   onAddDeal,
@@ -121,7 +130,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
       activationConstraint: {
         distance: 8,
       },
-    }),
+    })
   );
 
   // Get unique assignees for filter
@@ -281,20 +290,22 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                   <div className="flex bg-slate-100 rounded-lg p-1">
                     <button
                       onClick={() => setViewMode("board")}
-                      className={`px-3 py-1.5 rounded-md flex items-center gap-2 transition-all ${viewMode === "board"
-                        ? "bg-white text-primary-600 shadow-sm"
-                        : "text-slate-600 hover:text-slate-900"
-                        }`}
+                      className={`px-3 py-1.5 rounded-md flex items-center gap-2 transition-all ${
+                        viewMode === "board"
+                          ? "bg-white text-primary-600 shadow-sm"
+                          : "text-slate-600 hover:text-slate-900"
+                      }`}
                     >
                       <LayoutGrid className="w-4 h-4" />
                       <span className="text-sm font-medium">Board</span>
                     </button>
                     <button
                       onClick={() => setViewMode("list")}
-                      className={`px-3 py-1.5 rounded-md flex items-center gap-2 transition-all ${viewMode === "list"
-                        ? "bg-white text-primary-600 shadow-sm"
-                        : "text-slate-600 hover:text-slate-900"
-                        }`}
+                      className={`px-3 py-1.5 rounded-md flex items-center gap-2 transition-all ${
+                        viewMode === "list"
+                          ? "bg-white text-primary-600 shadow-sm"
+                          : "text-slate-600 hover:text-slate-900"
+                      }`}
                     >
                       <List className="w-4 h-4" />
                       <span className="text-sm font-medium">List</span>
@@ -448,7 +459,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
       (entries) => {
         if (entries[0]?.isIntersecting) onLoadMore();
       },
-      { root, rootMargin: "100px", threshold: 0 },
+      { root, rootMargin: "100px", threshold: 0 }
     );
     observer.observe(el);
     return () => observer.disconnect();
@@ -479,6 +490,8 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                     (sum, deal) => sum + deal.value,
                     0
                   );
+                  const forecastValue =
+                    forecastValuesByStatus[column.id] ?? columnTotalValue;
 
                   return (
                     <Column
@@ -490,6 +503,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                       onAddDeal={handleAddDeal}
                       updatingDealId={updatingDealId}
                       totalValue={columnTotalValue}
+                      forecastValue={forecastValue}
                     />
                   );
                 })}
