@@ -10,7 +10,7 @@ import {
   Loader2,
 } from "lucide-react";
 import * as Dialog from "@radix-ui/react-dialog";
-
+import { formatName } from "@/lib/utils";
 import Image from "next/image";
 import { Button, Input } from "@spmfrontend/ui-components";
 import { useDataStore } from "@/app/store/data.store";
@@ -20,10 +20,16 @@ export default function ViewFileModal({
   open,
   onOpenChange,
   id,
+  handleDownload,
+  handleOpen,
+  handleDelete,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   id: string | null;
+  handleDownload: (id: string) => void;
+  handleOpen: (id: string) => void;
+  handleDelete: (id: string) => void;
 }) {
   const [activeTab, setActiveTab] = useState<"activity" | "note" | "version">(
     "activity",
@@ -35,9 +41,12 @@ export default function ViewFileModal({
   const [loadingNote, setLoadingNote] = useState(false);
   const [note, setNote] = useState("");
   const [loadingEmail, setLoadingEmail] = useState(false);
+  const [showEmailBox, setShowEmailBox] = useState(false);
+  const [showEmails, setShowEmails] = useState(true);
   const [emails, setEmails] = useState<string[]>([]);
   const [emailInput, setEmailInput] = useState("");
-  const [openEmail, setOpenEmail] = useState(false);
+  const [downloadLoading, setDownloadLoading] = useState(false);
+  const [openLoading, setOpenLoading] = useState(false);
   const toast = useToast();
   const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -66,6 +75,34 @@ export default function ViewFileModal({
   }, [open, id]);
 
   const userId = modalData?.id;
+
+  const handleDeleteClick = () => {
+    if (!id) return;
+    handleDelete(id);
+    onOpenChange(false);
+  };
+
+  const handleDownLoadClick = async () => {
+    if (!id || downloadLoading) return;
+
+    try {
+      setDownloadLoading(true);
+      await handleDownload(id);
+    } finally {
+      setDownloadLoading(false);
+    }
+  };
+
+  const handleOpenClick = async () => {
+    if (!id || openLoading) return;
+
+    try {
+      setOpenLoading(true);
+      await handleOpen(id);
+    } finally {
+      setOpenLoading(false);
+    }
+  };
 
   const handleAddNote = async () => {
     if (!note.trim() || !userId) return;
@@ -96,8 +133,9 @@ export default function ViewFileModal({
       });
 
       setLoadingEmail(false);
-      setOpenEmail(false);
       setEmails([]);
+      setEmailInput("");
+      setShowEmailBox(false);
     } catch (error) {
       console.log(error);
       setLoadingEmail(false);
@@ -106,80 +144,11 @@ export default function ViewFileModal({
 
   return (
     <>
-      <Dialog.Root open={openEmail} onOpenChange={setOpenEmail}>
-        <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-40 bg-black/30" />
-          <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-[300px] -translate-x-1/2 -translate-y-1/2 rounded-xl bg-white p-6 shadow-lg focus:outline-none">
-            <div className="flex flex-col gap-2">
-              <Dialog.Title className="text-base font-semibold text-[#0A0D14]">
-                Send Emails
-              </Dialog.Title>
-            </div>
-
-            <div className=" mt-4 flex flex-wrap items-center gap-2 border rounded-md px-2 py-2 focus-within:border-blue-500">
-              {emails.map((email) => (
-                <span
-                  key={email}
-                  className="flex items-center gap-1 bg-gray-100 text-sm px-2 py-1 rounded-full"
-                >
-                  {email}
-                  <button
-                    onClick={() =>
-                      setEmails((prev) => prev.filter((e) => e !== email))
-                    }
-                    className="text-gray-500 hover:text-black"
-                  >
-                    ×
-                  </button>
-                </span>
-              ))}
-
-              <input
-                type="email"
-                value={emailInput}
-                onChange={(e) => setEmailInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === ",") {
-                    e.preventDefault();
-                    addEmail(emailInput);
-                    setEmailInput("");
-                  }
-
-                  if (e.key === "Backspace" && !emailInput && emails.length) {
-                    setEmails((prev) => prev.slice(0, -1));
-                  }
-                }}
-                placeholder={
-                  emails.length ? "" : "Add email (press Enter or ,)"
-                }
-                className="flex-1 min-w-[160px] border-none outline-none text-sm"
-              />
-            </div>
-
-            <div className="mt-6 flex gap-3">
-              <Dialog.Close asChild>
-                <button className="h-10 w-44 rounded-md border border-[#E5E7EB] px-4 text-sm font-medium text-[#525866] hover:bg-[#F9FAFB]">
-                  Cancel
-                </button>
-              </Dialog.Close>
-
-              <button
-                onClick={sendByEmail}
-                disabled={loadingEmail || !emails.length}
-                className="h-10 flex items-center justify-center w-44 rounded-md bg-[#4D4DFF] px-4 text-sm font-medium text-white hover:bg-[#4338CA]"
-              >
-                {loadingEmail ? <Loader2 className="animate-spin" /> : "Send"}
-              </button>
-            </div>
-          </Dialog.Content>
-        </Dialog.Portal>
-      </Dialog.Root>
-
       <Dialog.Root open={open} onOpenChange={onOpenChange}>
         <Dialog.Portal>
           <Dialog.Overlay className="fixed inset-0 z-50 bg-black/50 " />
 
-          <Dialog.Content className="fixed right-0 top-0 z-50 h-[98vh] my-4 rounded-2xl  mx-4 max-w-[420px] min-w-[420px] bg-white shadow-xl outline-none flex flex-col">
+          <Dialog.Content className="fixed right-0 top-0 z-50 h-[97vh] my-4 rounded-2xl  mx-4 max-w-[420px] min-w-[420px] bg-white shadow-xl outline-none flex flex-col">
             <Dialog.Title></Dialog.Title>
             <div className="flex items-start justify-between  p-4">
               <div className="flex items-center gap-3">
@@ -275,22 +244,140 @@ export default function ViewFileModal({
                 <div className="grid grid-cols-[160px_10px_1fr] items-center">
                   <span className="text-[#525866] text-sm">Send By Email </span>
                   <span className="text-[#525866] text-sm">:</span>
-                  <Button
-                    onClick={() => setOpenEmail(true)}
-                    variant="ghost"
-                    className="inline-flex items-center h-8 w-24 bg-[#375DFB]   font-medium p-1 ] text-white hover:bg-[#2e57fa] hover:text-white"
-                  >
-                    Send
-                  </Button>
+                  {!showEmailBox && (
+                    <Button
+                      onClick={() => setShowEmailBox(true)}
+                      className="h-8 w-24 rounded-md bg-[#375DFB] text-white hover:bg-[#2e57fa]"
+                    >
+                      Send
+                    </Button>
+                  )}
+                  {showEmailBox && (
+                    <div className="rounded-md border border-[#E2E4E9] bg-white shadow-sm">
+                      <div className="flex items-center justify-between px-3 py-2 border-b border-[#E2E4E9]">
+                        <div>
+                          <p className="text-xs text-[#6B7280]">
+                            Add one or more recipients
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="p-2 ">
+                        <Input
+                          value={emailInput}
+                          onChange={(e) => setEmailInput(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === ",") {
+                              e.preventDefault();
+                              addEmail(emailInput);
+                              setEmailInput("");
+                            }
+                          }}
+                          placeholder="Enter email  and press Enter"
+                          className="h-8 rounded-md w-full"
+                        />
+                      </div>
+                      <div className=" mt-2">
+                        {emails.length > 0 && showEmails && (
+                          <div className="px-3 pb-2 flex flex-wrap gap-2">
+                            {emails.map((email) => (
+                              <span
+                                key={email}
+                                className="inline-flex items-center gap-1 rounded-full border border-[#E2E4E9] bg-[#F9FAFB] px-3 py-1 text-xs font-medium text-[#0A0D14]"
+                              >
+                                {email}
+                                <button
+                                  onClick={() =>
+                                    setEmails((prev) =>
+                                      prev.filter((e) => e !== email),
+                                    )
+                                  }
+                                  className="ml-1 text-[#9CA3AF] hover:text-[#0A0D14]"
+                                >
+                                  ×
+                                </button>
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="flex items-center justify-between p-2 border-t border-[#E2E4E9]  rounded-b-xl">
+                        <Button
+                          variant="ghost"
+                          onClick={() => {
+                            setEmails([]);
+                            setEmailInput("");
+                            setShowEmailBox(false);
+                          }}
+                          className="h-8 rounded-md border border-[#E2E4E9] "
+                        >
+                          Cancel
+                        </Button>
+
+                        <Button
+                          onClick={sendByEmail}
+                          disabled={!emails.length || loadingEmail}
+                          className="bg-[#4D4DFF] h-8 rounded-md text-white hover:bg-[#4338CA]"
+                        >
+                          {loadingEmail ? (
+                            <Loader2 className="animate-spin" size={16} />
+                          ) : (
+                            "Send"
+                          )}
+                        </Button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
 
               <div className="flex justify-between">
-                <ActionButton icon={<Trash2 size={14} />} label="Delete" />
+                <button
+                  onClick={handleDeleteClick}
+                  className="flex items-center justify-center gap-2 rounded-md border border-[#E2E4E9] text-[#525866] px-3 py-1 w-32 text-base hover:bg-gray-50"
+                >
+                  <Trash2 size={14} />
+                  Delete
+                </button>
 
-                <ActionButton icon={<Download size={14} />} label="Download" />
+                <button
+                  onClick={handleDownLoadClick}
+                  disabled={downloadLoading}
+                  className={`flex items-center justify-center gap-2 rounded-md border px-3 py-1 w-32 text-base ${
+                    downloadLoading
+                      ? "border-[#E2E4E9] text-[#9CA3AF] cursor-not-allowed bg-gray-50"
+                      : "border-[#E2E4E9] text-[#525866] hover:bg-gray-50"
+                  }`}
+                >
+                  {downloadLoading ? (
+                    <Loader2 size={14} className="animate-spin" />
+                  ) : (
+                    <>
+                      <Download size={14} />
+                      <span>Download</span>
+                    </>
+                  )}
+                </button>
 
-                <ActionButton icon={<ExternalLink size={14} />} label="Open" />
+                <button
+                  onClick={handleOpenClick}
+                  disabled={openLoading}
+                  className={`flex items-center justify-center gap-2 rounded-md border px-3 py-1 w-32 text-base ${
+                    openLoading
+                      ? "border-[#E2E4E9] text-[#9CA3AF] cursor-not-allowed bg-gray-50"
+                      : "border-[#E2E4E9] text-[#525866] hover:bg-gray-50"
+                  }`}
+                >
+                  {openLoading ? (
+                    <Loader2 size={14} className="animate-spin" />
+                  ) : (
+                    <>
+                      <ExternalLink size={14} />
+                      <span>Open</span>
+                    </>
+                  )}
+                </button>
               </div>
 
               <div>
@@ -324,7 +411,14 @@ export default function ViewFileModal({
                           time={`${new Date(
                             item.created_at,
                           ).toLocaleString()}   `}
-                          text={`  ${item.business_user.first_name}  ${item.activity_type}`}
+                          text={
+                            <>
+                              {item.business_user.first_name}
+                              <span className="ml-3 text-[#525866] text-xs">
+                                {formatName(item.activity_type)}
+                              </span>
+                            </>
+                          }
                         />
                       ))}
                     </div>
@@ -337,28 +431,46 @@ export default function ViewFileModal({
                           modalData?.notes?.map((note: any) => (
                             <div
                               key={note?.id}
-                              className="flex gap-2  items-center  border-b-[1px] border-gray-300  py-2 "
+                              className="  border-b-[1px] border-gray-300  py-2 "
                             >
-                              <Image
-                                src="/assets/components/avatar.svg"
-                                alt="profilepic"
-                                width={20}
-                                height={20}
-                              />
-                              <div className="flex flex-col ">
-                                <span className="text-sm font-medium text-[#0A0D14]">
-                                  {modalData?.business_user ? (
-                                    <span className="text-blue-400 text-sm font-normal">
-                                      Me
-                                    </span>
-                                  ) : (
-                                    <span className="text-gray-400">user</span>
-                                  )}
-                                </span>
-                                <p className="text-xs text-[#525866]">
-                                  {note?.note_text}
-                                </p>
+                              <div className="flex gap-2  items-center ">
+                                <Image
+                                  src="/assets/components/avatar.svg"
+                                  alt="profilepic"
+                                  width={20}
+                                  height={20}
+                                />
+                                <div className="flex flex-col ">
+                                  <span className="text-sm font-medium text-[#0A0D14]">
+                                    {modalData?.business_user ? (
+                                      <span className="text-blue-400 text-sm font-normal">
+                                        Me
+                                      </span>
+                                    ) : (
+                                      <span className="text-gray-400">
+                                        user
+                                      </span>
+                                    )}
+                                  </span>
+                                </div>
                               </div>
+                              <p className="text-base mt-2 w-full text-[#525866] flex items-center justify-between ">
+                                {note?.note_text}
+                                <span className="text-xs">
+                                  {note?.created_by?.created_at
+                                    ? new Date(note.created_at).toLocaleString(
+                                        undefined,
+                                        {
+                                          day: "2-digit",
+                                          month: "short",
+                                          year: "numeric",
+                                          hour: "2-digit",
+                                          minute: "2-digit",
+                                        },
+                                      )
+                                    : "—"}
+                                </span>
+                              </p>
                             </div>
                           ))
                         ) : (
@@ -368,10 +480,10 @@ export default function ViewFileModal({
                         )}
                       </div>
 
-                      <div className=" absolute bottom-4 w-[97%] flex items-center gap-4  pt-2  ">
+                      <div className=" absolute bottom-3 w-[97%] flex items-center gap-4  pt-2  ">
                         <Input
                           placeholder="Type notes...."
-                          className="w-[82%] pl-3 text-[#868C98] rounded-full"
+                          className="w-[82%] pl-3 h-10 text-[#868C98] rounded-full"
                           value={note}
                           onChange={(e) => setNote(e.target.value)}
                           onKeyDown={(e) => {
@@ -384,7 +496,7 @@ export default function ViewFileModal({
                         <button
                           onClick={handleAddNote}
                           disabled={loadingNote}
-                          className="h-12 w-12 flex items-center justify-center rounded-full bg-[#4F46E5] text-white"
+                          className="h-10 w-10 flex items-center justify-center rounded-full bg-[#4F46E5] text-white"
                         >
                           <SendHorizonal size={18} />
                         </button>
@@ -417,23 +529,6 @@ export default function ViewFileModal({
   );
 }
 
-function ActionButton({
-  icon,
-  label,
-}: {
-  icon: React.ReactNode;
-  label: string;
-}) {
-  return (
-    <button
-      className={`flex items-center justify-center gap-2 rounded-md border border-[#E2E4E9] text-[#525866] px-3 py-1 w-32 text-base hover:bg-gray-50 `}
-    >
-      {icon}
-      {label}
-    </button>
-  );
-}
-
 function Tab({
   children,
   active,
@@ -456,9 +551,9 @@ function Tab({
     </button>
   );
 }
-function ActivityItem({ time, text }: { time: string; text: string }) {
+function ActivityItem({ time, text }: { time: string; text: any }) {
   return (
-    <div className="grid grid-cols-[140px_20px_1fr] items-center pl-2 text-[#525866]">
+    <div className="grid grid-cols-[140px_20px_1fr] items-center pl-2  text-black">
       <span className="text-xs font-medium">{time}</span>
 
       <span className="text-xs font-medium text-center">-</span>

@@ -9,7 +9,7 @@ import { useRouter } from "next/navigation";
 import UploadFileModal from "./UploadFileModal";
 import { useDataStore } from "@/app/store/data.store";
 import { apiGet } from "@/app/helper/api";
-import { formatFolderName } from "@/lib/utils";
+import { formatName } from "@/lib/utils";
 
 export default function CreateFolder() {
   const [opneUploadFile, setOpenUploadFile] = useState(false);
@@ -97,7 +97,7 @@ export default function CreateFolder() {
                         height={50}
                       />
                       <p className="text-sm font-medium text-[#0A0D14]">
-                        {formatFolderName(folder.folder_name)}
+                        {formatName(folder.folder_name)}
                       </p>
                       <span className="text-xs font-normal text-[#525866]">
                         {folder.folder_items?.length ?? 0} Files
