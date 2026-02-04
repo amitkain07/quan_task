@@ -1,7 +1,7 @@
 import React from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import type { Deal, DrawerTab } from '../../../Types';
+import type { Deal, DrawerTab } from '../../../proposal/deals/Types';
 import { Button, Skeleton } from '@spmfrontend/ui-components';
 import {
     MoreVertical,

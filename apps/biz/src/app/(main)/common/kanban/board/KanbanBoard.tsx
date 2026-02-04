@@ -10,7 +10,7 @@ import {
 } from "@dnd-kit/core";
 import { Column } from "./Column";
 import { TaskCard } from "./TaskCard";
-import { Deal, Status, Priority, DrawerTab } from "../../../Types";
+import { Deal, Status, Priority, DrawerTab } from "../../../proposal/deals/Types";
 import { Spinner, Skeleton } from "@spmfrontend/ui-components";
 import {
   Search,
@@ -489,7 +489,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                       onDealClick={onDealClick}
                       onAddDeal={handleAddDeal}
                       updatingDealId={updatingDealId}
-                      totalValue={columnTotalValue} 
+                      totalValue={columnTotalValue}
                     />
                   );
                 })}

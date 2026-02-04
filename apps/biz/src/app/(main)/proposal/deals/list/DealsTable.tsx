@@ -72,12 +72,12 @@ export default function DealsTable({
                   </div>
                 </td>
 
-                <td className="px-4 py-3">
-                  <div className="flex gap-3 items-center">
-                    <div className="rounded-full bg-gray-300 w-6 h-6"></div>
-                    {item.company_name || item.contact_name || "—"}
-                  </div>
-                </td>
+                                <td className="px-4 py-3 font-medium">
+                                    <StatusBadge status={item.deal_status} />
+                                </td>
+                                <td className="px-4 py-3">
+                                    {item.proposal_count}
+                                </td>
 
                 <td className="px-4 py-3 font-medium">
                   <StatusBadge status={item.deal_status} />
