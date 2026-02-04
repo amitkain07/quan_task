@@ -29,15 +29,20 @@ export default function CreateFolder() {
     );
   };
 
-  useEffect(() => {
-    if (!docsFolder) {
-      getFolders();
-      getDocsList();
-    } else {
-      const rawFolders = docsFolder?.data?.data?.[0]?.children ?? [];
-      setFolders(rawFolders);
-    }
-  }, [docsFolder]);
+ useEffect(() => {
+  if (!docsFolder) {
+    getFolders();
+  } else {
+    const rawFolders = docsFolder?.data?.data?.[0]?.children ?? [];
+    setFolders(rawFolders);
+  }
+}, [docsFolder]);
+
+useEffect(() => {
+  if (!docsList) {
+    getDocsList();
+  }
+}, [docsList]);
 
   const getDocsList = () => {
     customfetch(
