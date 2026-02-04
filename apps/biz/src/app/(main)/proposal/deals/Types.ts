@@ -18,13 +18,9 @@ export interface Comment {
 }
 
 export type OtherDoc = {
-  id: string;
-  name: string;
-  size?: string;
-  status?: string;
-  url?: string;
-  uploadedBy?: string;
-  uploadedAt?: string | Date;
+    originalName: string;
+    size: number;
+    url: string;
 };
 
 
@@ -45,6 +41,8 @@ export type Deal = {
     projectedCloseDate: Date;
     createdAt: Date;
     updatedAt: Date;
+    uploadedAt: string;
+    uploadedBy: string;
 };
 
 export interface Column {
@@ -91,18 +89,20 @@ export const initialDealForm: DealForm = {
 };
 
 export type DealDetails = Pick<
-  Deal,
-  | "dealName"
-  | "contactName"
-  | "company"
-  | "client"
-  | "status"
-  | "email"
-  | "phone"
-  | "proposal"
-  | "owner"
-  | "value"
-  | "projectedCloseDate"
-  | "priority"
-  | "otherDocs"
+    Deal,
+    | "dealName"
+    | "contactName"
+    | "company"
+    | "client"
+    | "status"
+    | "email"
+    | "phone"
+    | "proposal"
+    | "owner"
+    | "value"
+    | "projectedCloseDate"
+    | "priority"
+    | "otherDocs"
+    | "uploadedAt"
+    | "uploadedBy"
 >;

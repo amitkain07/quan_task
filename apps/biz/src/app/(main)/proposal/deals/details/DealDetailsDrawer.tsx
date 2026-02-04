@@ -35,7 +35,7 @@ import {
     SendHorizonal,
 } from "lucide-react";
 import { Deal, Status, Priority, DrawerTab, Option } from "../Types";
-import { statusOptions, otherDocs, notes, activities } from "../MockData";
+import { statusOptions, notes, activities } from "../MockData";
 import StatusBadge from "../list/StatusBadge";
 
 type DealDetailsDrawerProps = {
@@ -94,7 +94,7 @@ export default function DealDetailsDrawer({
         if (activeTab) setTab(activeTab);
     }, [activeTab, deal?.id]);
 
-    
+
     useEffect(() => {
         if (!deal) return;
 
@@ -116,9 +116,28 @@ export default function DealDetailsDrawer({
 
         setOtherDocs(deal.proposal ?? []);
     }, [deal]);
-    
+
+    useEffect(() => {
+        if (!deal?.otherDocs) {
+            setOtherDocs([]);
+            return;
+        }
+
+        setOtherDocs([
+            {
+                name: deal.otherDocs.originalName,
+                size: `${(deal.otherDocs.size / 1024).toFixed(2)} KB`,
+                url: deal.otherDocs.url,
+                status: "Uploaded",
+                uploadedAt: new Date(deal.updatedAt).toLocaleDateString(),
+                uploadedBy: deal.uploadedBy,
+            },
+        ]);
+    }, [deal]);
+
+
     if (!deal || !editedDeal) return null;
-    
+
     const markAsOptions: { label: string; value: MarkAsStatus }[] = [
         { label: "Won", value: "Won" },
         { label: "Lost", value: "Lost" },
@@ -172,13 +191,18 @@ export default function DealDetailsDrawer({
         }
     };
 
-    // const validProposalValues = (editedDeal.proposal ?? []).filter((v) =>
-    //     proposals.some((p) => p.value === v),
-    // );
+    const handleDownload = (url: string, fileName?: string) => {
+        if (!url) return;
 
-    // const selectedProposals = proposals.filter((p) =>
-    //     validProposalValues.includes(p.value),
-    // );
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = fileName || "file";
+        link.target = "_blank";
+
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    };
 
     return (
         <Drawer direction="right" open={open} onOpenChange={setOpen}>
@@ -527,13 +551,13 @@ export default function DealDetailsDrawer({
                                                         </span>
 
                                                         <MultiSelect
-                                                            key={proposals.length}
+                                                            key={deal.proposal.length}
                                                             selectList={proposals}
                                                             showSearch
                                                             searchPlaceholder="Search proposal"
                                                             listPlaceholder="Attach proposal"
                                                             emptyOptionsMessage="No proposals found"
-                                                            selectedValues={deal.proposal}
+                                                            selectedValues={[]}
                                                             updatedSelectedValues={(values) => {
                                                                 handleUpdate({ proposal: values });
                                                             }}
@@ -569,7 +593,7 @@ export default function DealDetailsDrawer({
                                                         <div className="border border-[#E2E4E9] rounded-2xl p-4 bg-white flex flex-col gap-4">
                                                             {otherDocs.map((doc) => (
                                                                 <div
-                                                                    key={doc.id}
+                                                                    key={doc.url}
                                                                     className="flex flex-col gap-4"
                                                                 >
                                                                     <div className="flex justify-between items-center border border-[#E2E4E9] rounded-xl px-4 py-5">
@@ -598,7 +622,9 @@ export default function DealDetailsDrawer({
                                                                             </div>
                                                                         </div>
 
-                                                                        <Button variant="secondaryoutline">
+                                                                        <Button
+                                                                            onClick={() => handleDownload(doc.url, doc.name)}
+                                                                            variant="secondaryoutline">
                                                                             <Download className="h-4 w-4" />
                                                                             Download
                                                                         </Button>
@@ -618,7 +644,7 @@ export default function DealDetailsDrawer({
                                                                         </span>
                                                                         <span>:</span>
                                                                         <span className="font-medium">
-                                                                            {doc.uploadedDate}
+                                                                            {doc.uploadedAt}
                                                                         </span>
                                                                     </div>
                                                                 </div>

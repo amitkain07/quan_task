@@ -118,17 +118,15 @@ function mapApiDealToDeal(apiDeal: ApiDeal): Deal {
       : new Date(),
     createdAt: apiDeal.created_at ? new Date(apiDeal.created_at) : new Date(),
     updatedAt: apiDeal.updated_at ? new Date(apiDeal.updated_at) : new Date(),
-     otherDocs: apiDeal.other_doc_data
+    otherDocs: apiDeal.other_doc_data
       ? {
-          id: apiDeal.other_doc_data.id,
-          name: apiDeal.other_doc_data.name,
-          size: apiDeal.other_doc_data.size,
-          status: apiDeal.other_doc_data.status,
-          url: apiDeal.other_doc_data.url,
-          uploadedBy: apiDeal.other_doc_data.uploaded_by,
-          uploadedAt: apiDeal.other_doc_data.uploaded_at,
-        }
+        originalName: apiDeal.other_doc_data.originalName,
+        size: apiDeal.other_doc_data.size,
+        url: apiDeal.other_doc_data.url,
+      }
       : null,
+    uploadedAt: apiDeal.uploaded_at || "",
+    uploadedBy: apiDeal.uploaded_by,
   };
 }
 
@@ -284,21 +282,21 @@ export default function DealsListPage() {
 
   const hasTableData =
     Array.isArray(tableList?.data) && tableList.data.length > 0;
-    const hasKanbanData = kanbanDeals.length > 0;
+  const hasKanbanData = kanbanDeals.length > 0;
 
-    const isCurrentViewLoading =
+  const isCurrentViewLoading =
     view === "table" ? tableList.loading : DealsList.loading;
 
-    const hasData = view === "table" ? hasTableData : hasKanbanData;
+  const hasData = view === "table" ? hasTableData : hasKanbanData;
 
-    const showTableOrKanban =
+  const showTableOrKanban =
     hasData || isFilterLoading || isCurrentViewLoading;
 
   useEffect(() => {
     if (openDealDrawer) {
       window.scrollTo({ top: 0, left: 0, behavior: "smooth" });
     }
-  }, [openDealDrawer]); 
+  }, [openDealDrawer]);
 
   useEffect(() => {
     getBusinessUserList();
@@ -352,9 +350,8 @@ export default function DealsListPage() {
     if (append) setKanbanLoadingMore(true);
     else setDealsList((prev: any) => ({ ...prev, loading: true, error: null }));
     const filterParams = buildFilterParams();
-    const url = `/deal/kanban/list?page=${page}&limit=${
-      kanbanPagination.limit
-    }${filterParams ? `&${filterParams}` : ""}`;
+    const url = `/deal/kanban/list?page=${page}&limit=${kanbanPagination.limit
+      }${filterParams ? `&${filterParams}` : ""}`;
     await apiGet<any>(url)
       .then((res) => {
         const data = res?.data?.data ?? res?.data ?? [];
@@ -418,9 +415,8 @@ export default function DealsListPage() {
   const fetchDealsTableList = async () => {
     setTableList((prev: any) => ({ ...prev, loading: true, error: null }));
     const filterParams = buildFilterParams();
-    const url = `/deal/table/list?page=${pagination.page}&limit=${
-      pagination.limit
-    }${filterParams ? `&${filterParams}` : ""}`;
+    const url = `/deal/table/list?page=${pagination.page}&limit=${pagination.limit
+      }${filterParams ? `&${filterParams}` : ""}`;
     await apiGet<any>(url)
       .then((res) => {
         const data = res?.data?.data ?? res?.data ?? [];
@@ -443,21 +439,21 @@ export default function DealsListPage() {
       });
   };
 
- useEffect(() => {
-  if (!filterTriggeredByUser.current) return;
+  useEffect(() => {
+    if (!filterTriggeredByUser.current) return;
 
-  setIsFilterLoading(true);
+    setIsFilterLoading(true);
 
-  const fetch =
-    view === "kanban"
-      ? fetchDealsKanbanList(false)
-      : fetchDealsTableList();
+    const fetch =
+      view === "kanban"
+        ? fetchDealsKanbanList(false)
+        : fetchDealsTableList();
 
-  Promise.resolve(fetch).finally(() => {
-    setIsFilterLoading(false);
-    filterTriggeredByUser.current = false;
-  });
-}, [filterVersion]);
+    Promise.resolve(fetch).finally(() => {
+      setIsFilterLoading(false);
+      filterTriggeredByUser.current = false;
+    });
+  }, [filterVersion]);
 
 
   useEffect(() => {
@@ -502,13 +498,13 @@ export default function DealsListPage() {
       rawDeal
         ? mapApiDealToDealForm(rawDeal)
         : {
-            ...initialDealForm,
-            ...deal,
-            deal_id: String((deal as Deal).id),
-            priority: toDealFormPriority(
-              (deal as Deal).priority ?? (deal as ApiDeal).priority,
-            ),
-          },
+          ...initialDealForm,
+          ...deal,
+          deal_id: String((deal as Deal).id),
+          priority: toDealFormPriority(
+            (deal as Deal).priority ?? (deal as ApiDeal).priority,
+          ),
+        },
     );
     setMode("edit");
     setOpenDealDrawer(true);
@@ -613,8 +609,8 @@ export default function DealsListPage() {
         const ids = Array.isArray(value)
           ? value
           : value != null && value !== ""
-          ? [value]
-          : [];
+            ? [value]
+            : [];
         ids.forEach((id) => formData.append("proposal_ids", id));
       } else if (Array.isArray(value)) {
         formData.append(key, JSON.stringify(value));
@@ -639,7 +635,7 @@ export default function DealsListPage() {
     if (!res.ok || !data.success) {
       throw new Error(
         data.message ||
-          `Failed to ${method === "POST" ? "create" : "update"} deal`,
+        `Failed to ${method === "POST" ? "create" : "update"} deal`,
       );
     }
     return data;
@@ -804,7 +800,7 @@ export default function DealsListPage() {
   };
 
   const applyFilters = () => {
-     filterTriggeredByUser.current = true;
+    filterTriggeredByUser.current = true;
     setOpenFilter(false);
     setKanbanPagination((prev) => ({ ...prev, page: 1, hasMore: true }));
     setPagination((prev) => ({ ...prev, page: 1 }));
@@ -881,11 +877,10 @@ export default function DealsListPage() {
                 onClick={() => setView("kanban")}
                 variant="outline"
                 className={`w-1/2 sm:w-auto rounded-l-xl rounded-r-none justify-center border-[#E2E4E9]
-                                     ${
-                                       view === "kanban"
-                                         ? "bg-white text-[#0A0A0A] border-[#E5E5E5] shadow-[0px_1px_2px_0px_#5258660F]"
-                                         : "bg-[#F2F3F9] text-[#525866] hover:bg-white hover:border-[#375DFB] hover:text-[#375DFB]"
-                                     }`}
+                                     ${view === "kanban"
+                    ? "bg-white text-[#0A0A0A] border-[#E5E5E5] shadow-[0px_1px_2px_0px_#5258660F]"
+                    : "bg-[#F2F3F9] text-[#525866] hover:bg-white hover:border-[#375DFB] hover:text-[#375DFB]"
+                  }`}
               >
                 <span className="truncate">Kanban Board</span>
               </Button>
@@ -894,11 +889,10 @@ export default function DealsListPage() {
                 onClick={() => setView("table")}
                 variant="outline"
                 className={`w-1/2 sm:w-auto rounded-r-xl rounded-l-none justify-center border-[#E2E4E9]
-                                    ${
-                                      view === "table"
-                                        ? "bg-white text-[#0A0A0A] border-[#E5E5E5] shadow-[0px_1px_2px_0px_#5258660F]"
-                                        : "bg-[#F5F5F5] text-[#525866] hover:bg-white hover:border-[#375DFB] hover:text-[#375DFB]"
-                                    }`}
+                                    ${view === "table"
+                    ? "bg-white text-[#0A0A0A] border-[#E5E5E5] shadow-[0px_1px_2px_0px_#5258660F]"
+                    : "bg-[#F5F5F5] text-[#525866] hover:bg-white hover:border-[#375DFB] hover:text-[#375DFB]"
+                  }`}
               >
                 <span className="truncate">Table List</span>
               </Button>
@@ -938,11 +932,10 @@ export default function DealsListPage() {
                             key={item.value}
                             onClick={() => setSelectedSort(item.value)}
                             className={`px-4 py-3 rounded-md cursor-pointer text-[14px]
-                                                        ${
-                                                          isActive
-                                                            ? "bg-[#EBF1FF]"
-                                                            : "text-[#525866] hover:bg-[#EEF2FF] hover:text-[#375DFB]"
-                                                        }`}
+                                                        ${isActive
+                                ? "bg-[#EBF1FF]"
+                                : "text-[#525866] hover:bg-[#EEF2FF] hover:text-[#375DFB]"
+                              }`}
                           >
                             {item.label}
                           </DropdownMenuItem>
@@ -1007,11 +1000,11 @@ export default function DealsListPage() {
                               <span className="truncate text-[#868C98]">
                                 {selectedStatuses.length > 0
                                   ? statusOptions
-                                      .filter((x) =>
-                                        selectedStatuses.includes(x.value),
-                                      )
-                                      .map((x) => x.label)
-                                      .join(", ")
+                                    .filter((x) =>
+                                      selectedStatuses.includes(x.value),
+                                    )
+                                    .map((x) => x.label)
+                                    .join(", ")
                                   : "Select Status"}
                               </span>
                               <ChevronDown
@@ -1041,21 +1034,19 @@ export default function DealsListPage() {
                                     );
                                   }}
                                   className={`flex items-center justify-between px-3 py-2 rounded-md cursor-pointer text-sm
-                                                                    ${
-                                                                      isChecked
-                                                                        ? "bg-[#EEF2FF] text-[#375DFB]"
-                                                                        : "hover:bg-[#F2F3F9] text-[#0A0A0A]"
-                                                                    }`}
+                                                                    ${isChecked
+                                      ? "bg-[#EEF2FF] text-[#375DFB]"
+                                      : "hover:bg-[#F2F3F9] text-[#0A0A0A]"
+                                    }`}
                                 >
                                   <span>{item.label}</span>
 
                                   <span
                                     className={`h-5 w-5 rounded-md border flex items-center justify-center
-                                                                        ${
-                                                                          isChecked
-                                                                            ? "border-[#375DFB] bg-[#375DFB] text-white"
-                                                                            : "border-[#D0D5DD] bg-white text-transparent"
-                                                                        }`}
+                                                                        ${isChecked
+                                        ? "border-[#375DFB] bg-[#375DFB] text-white"
+                                        : "border-[#D0D5DD] bg-white text-transparent"
+                                      }`}
                                   >
                                     <Check size={14} />
                                   </span>
@@ -1077,28 +1068,26 @@ export default function DealsListPage() {
                               {selectedPriority ? (
                                 <span
                                   className={`flex items-center gap-1 px-2 py-1 rounded-[6px] text-[12px] font-medium
-                                                                    ${
-                                                                      selectedPriority ===
-                                                                      "Low"
-                                                                        ? "bg-[#C2D6FF] text-[#162664]"
-                                                                        : selectedPriority ===
-                                                                          "Medium"
-                                                                        ? "bg-[#FFDAC2] text-[#6E330C]"
-                                                                        : "bg-[#F8C9D2] text-[#710E21]"
-                                                                    }`}
+                                                                    ${selectedPriority ===
+                                      "Low"
+                                      ? "bg-[#C2D6FF] text-[#162664]"
+                                      : selectedPriority ===
+                                        "Medium"
+                                        ? "bg-[#FFDAC2] text-[#6E330C]"
+                                        : "bg-[#F8C9D2] text-[#710E21]"
+                                    }`}
                                 >
                                   <Dot
                                     size={16}
                                     className={`w-4 h-4
-                                                                        ${
-                                                                          selectedPriority ===
-                                                                          "Low"
-                                                                            ? "text-[#162664]"
-                                                                            : selectedPriority ===
-                                                                              "Medium"
-                                                                            ? "text-[#6E330C]"
-                                                                            : "text-[#710E21]"
-                                                                        }`}
+                                                                        ${selectedPriority ===
+                                        "Low"
+                                        ? "text-[#162664]"
+                                        : selectedPriority ===
+                                          "Medium"
+                                          ? "text-[#6E330C]"
+                                          : "text-[#710E21]"
+                                      }`}
                                   />
                                   {
                                     priorityOptions.find(
@@ -1129,23 +1118,21 @@ export default function DealsListPage() {
                                 className={`flex items-center justify-between px-3 py-2 rounded-md cursor-pointer`}
                               >
                                 <div
-                                  className={`flex items-center justify-center ${
-                                    item.value === "Low"
-                                      ? "bg-[#C2D6FF] text-[#162664]"
-                                      : item.value === "Medium"
+                                  className={`flex items-center justify-center ${item.value === "Low"
+                                    ? "bg-[#C2D6FF] text-[#162664]"
+                                    : item.value === "Medium"
                                       ? "bg-[#FFDAC2] text-[#6E330C]"
                                       : "bg-[#F8C9D2] text-[#710E21]"
-                                  } px-2 py-1 rounded-[6px]`}
+                                    } px-2 py-1 rounded-[6px]`}
                                 >
                                   <Dot
                                     size={16}
-                                    className={`${
-                                      item.value === "Low"
-                                        ? "text-[#162664]"
-                                        : item.value === "Medium"
+                                    className={`${item.value === "Low"
+                                      ? "text-[#162664]"
+                                      : item.value === "Medium"
                                         ? "text-[#6E330C]"
                                         : "text-[#710E21]"
-                                    } w-4 h-4`}
+                                      } w-4 h-4`}
                                   />
                                   <span className="text-[12px]">
                                     {item.label}
@@ -1153,11 +1140,10 @@ export default function DealsListPage() {
                                 </div>
                                 <span
                                   className={`h-5 w-5 rounded-md border flex items-center justify-center
-                                                                    ${
-                                                                      isChecked
-                                                                        ? "border-[#375DFB] bg-[#375DFB] text-white"
-                                                                        : "border-[#D0D5DD] bg-white text-transparent"
-                                                                    }`}
+                                                                    ${isChecked
+                                      ? "border-[#375DFB] bg-[#375DFB] text-white"
+                                      : "border-[#D0D5DD] bg-white text-transparent"
+                                    }`}
                                 >
                                   <Check size={14} />
                                 </span>
@@ -1284,8 +1270,8 @@ export default function DealsListPage() {
                       variant="primary"
                       className="w-1/2 bg-[#375DFB] hover:bg-[#2d4ed7]"
                       onClick={applyFilters}
-                      >
-                       Apply Filter
+                    >
+                      Apply Filter
                     </Button>
                   </div>
                 </DropdownMenuContent>
@@ -1294,16 +1280,16 @@ export default function DealsListPage() {
           </div>
         </div>
         <div className="flex-1 min-w-0 px-6 sm:px-8 py-3 flex flex-col sm:min-h-0 overflow-hidden relative">
-            {(isFilterLoading || (view === "table" ? tableList.loading : DealsList.loading)) && (
-                <div className="absolute inset-0 z-40 flex items-center justify-center bg-white/60 backdrop-blur-[2px]">
-                    <div className="flex flex-col items-center gap-3">
-                    <div className="h-10 w-10 rounded-full border-4 border-[#375DFB] border-t-transparent animate-spin" />
-                    <span className="text-sm text-[#525866]">
-                        {isFilterLoading ? "Applying filters…" : `Loading ${view === "table" ? "table" : "kanban"} view…`}
-                    </span>
-                    </div>
-                </div>
-                )}
+          {(isFilterLoading || (view === "table" ? tableList.loading : DealsList.loading)) && (
+            <div className="absolute inset-0 z-40 flex items-center justify-center bg-white/60 backdrop-blur-[2px]">
+              <div className="flex flex-col items-center gap-3">
+                <div className="h-10 w-10 rounded-full border-4 border-[#375DFB] border-t-transparent animate-spin" />
+                <span className="text-sm text-[#525866]">
+                  {isFilterLoading ? "Applying filters…" : `Loading ${view === "table" ? "table" : "kanban"} view…`}
+                </span>
+              </div>
+            </div>
+          )}
           {showTableOrKanban ? (
             view === "table" ? (
               <div className="bg-[#F2F3F9] rounded-[22px] p-4 flex flex-col overflow-y-auto ">
