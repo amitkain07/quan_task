@@ -42,7 +42,6 @@ export default function ViewFileModal({
   const [note, setNote] = useState("");
   const [loadingEmail, setLoadingEmail] = useState(false);
   const [showEmailBox, setShowEmailBox] = useState(false);
-  const [showEmails, setShowEmails] = useState(true);
   const [emails, setEmails] = useState<string[]>([]);
   const [emailInput, setEmailInput] = useState("");
   const [downloadLoading, setDownloadLoading] = useState(false);
@@ -278,7 +277,7 @@ export default function ViewFileModal({
                         />
                       </div>
                       <div className=" mt-2">
-                        {emails.length > 0 && showEmails && (
+                        {emails.length > 0 && (
                           <div className="px-3 pb-2 flex flex-wrap gap-2">
                             {emails.map((email) => (
                               <span
