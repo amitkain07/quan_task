@@ -394,6 +394,7 @@ export default function ProposalCreatePage() {
     const [nxtStpTempListOptions, setNxtStpTempListOptions] = useState<any>([]);
     const [emailTempListOptions, setEmailTempListOptions] = useState<any>([]);
     const introEditorLoadedRef = useRef(false);
+    console.log('introEditorLoadedRef', introEditorLoadedRef.current)
     const termsLoadedRef = useRef(false);
     const nxtStpLoadedRef = useRef(false);
     const emailLoadedRef = useRef(false);
@@ -520,6 +521,9 @@ export default function ProposalCreatePage() {
 
     const handleTabClick = (step: Step) => {
         handleNextStep(false, step);
+        introEditorLoadedRef.current = false;
+        nxtStpLoadedRef.current = false;
+        emailLoadedRef.current = false;
     }
 
     const proposalTrigger = (type: any) => {
