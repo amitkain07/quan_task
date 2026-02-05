@@ -181,11 +181,10 @@ const AddDealDrawer: React.FC<AddDealDrawerProps> = ({
                   onClick={() => setDrawerView("New_Client")}
                   variant="outline"
                   className={`w-1/2 sm:w-auto rounded-l-xl rounded-r-none justify-center border-[#E2E4E9]
-                                     ${
-                                       drawerView === "New_Client"
-                                         ? "bg-white text-[#0A0A0A] border-[#E5E5E5] shadow-[0px_1px_2px_0px_#5258660F]"
-                                         : "bg-[#F2F3F9] text-[#525866] hover:bg-white hover:border-[#375DFB] hover:text-[#375DFB]"
-                                     }`}
+                                     ${drawerView === "New_Client"
+                      ? "bg-white text-[#0A0A0A] border-[#E5E5E5] shadow-[0px_1px_2px_0px_#5258660F]"
+                      : "bg-[#F2F3F9] text-[#525866] hover:bg-white hover:border-[#375DFB] hover:text-[#375DFB]"
+                    }`}
                 >
                   <span className="truncate">New Client</span>
                 </Button>
@@ -194,11 +193,10 @@ const AddDealDrawer: React.FC<AddDealDrawerProps> = ({
                   onClick={() => setDrawerView("Saved_Client")}
                   variant="outline"
                   className={`w-1/2 sm:w-auto rounded-r-xl rounded-l-none justify-center border-[#E2E4E9]
-                                    ${
-                                      drawerView === "Saved_Client"
-                                        ? "bg-white text-[#0A0A0A] border-[#E5E5E5] shadow-[0px_1px_2px_0px_#5258660F]"
-                                        : "bg-[#F5F5F5] text-[#525866] hover:bg-white hover:border-[#375DFB] hover:text-[#375DFB]"
-                                    }`}
+                                    ${drawerView === "Saved_Client"
+                      ? "bg-white text-[#0A0A0A] border-[#E5E5E5] shadow-[0px_1px_2px_0px_#5258660F]"
+                      : "bg-[#F5F5F5] text-[#525866] hover:bg-white hover:border-[#375DFB] hover:text-[#375DFB]"
+                    }`}
                 >
                   <span className="truncate">Saved Client</span>
                 </Button>
@@ -292,11 +290,10 @@ const AddDealDrawer: React.FC<AddDealDrawerProps> = ({
                 </div>
 
                 <div
-                  className={`flex flex-col gap-2 flex-1 w-full ${
-                    drawerView === "Saved_Client"
+                  className={`flex flex-col gap-2 flex-1 w-full ${drawerView === "Saved_Client"
                       ? "pointer-events-none rounded-lg bg-[#F2F3F9] p-2"
                       : ""
-                  }`}
+                    }`}
                 >
                   <PhoneNumberCodeInput
                     id="phone"
@@ -473,30 +470,26 @@ const AddDealDrawer: React.FC<AddDealDrawerProps> = ({
                           key={option.value}
                           htmlFor={option.value}
                           className={`min-h-36 w-[220px] cursor-pointer rounded-[14px] border p-4 transition-all
-                              ${
-                                isSelected
-                                  ? "border-[#375DFB] bg-[#EEF4FF] shadow-[0px_0px_0px_3px_#375DFB33]"
-                                  : "border-[#E2E4E9] bg-white hover:border-[#375DFB]"
-                              }`}
+                              ${isSelected
+                              ? "border-[#375DFB] bg-[#EEF4FF] shadow-[0px_0px_0px_3px_#375DFB33]"
+                              : "border-[#E2E4E9] bg-white hover:border-[#375DFB]"
+                            }`}
                         >
                           <div className="flex items-start justify-between gap-3">
                             <span
                               className={`px-3 py-1 rounded-full text-[12px] font-medium
-                                  ${
-                                    option.value === "High"
-                                      ? "bg-[#F8C9D2] text-[#710E21]"
-                                      : ""
-                                  }
-                                  ${
-                                    option.value === "Medium"
-                                      ? "bg-[#FFDAC2] text-[#6E330C]"
-                                      : ""
-                                  }
-                                  ${
-                                    option.value === "Low"
-                                      ? "bg-[#C2D6FF] text-[#162664]"
-                                      : ""
-                                  }
+                                  ${option.value === "High"
+                                  ? "bg-[#F8C9D2] text-[#710E21]"
+                                  : ""
+                                }
+                                  ${option.value === "Medium"
+                                  ? "bg-[#FFDAC2] text-[#6E330C]"
+                                  : ""
+                                }
+                                  ${option.value === "Low"
+                                  ? "bg-[#C2D6FF] text-[#162664]"
+                                  : ""
+                                }
                                 `}
                             >
                               {option.label}

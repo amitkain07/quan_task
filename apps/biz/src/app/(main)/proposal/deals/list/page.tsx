@@ -45,9 +45,9 @@ import { format } from "date-fns";
 
 const DEAL_EXPORT_HEADERS = [
   { label: "Deal Name", key: "deal_name" },
-  { label: "Client", key: "client" },
+  { label: "Client", key: "company_name" },
   { label: "Status", key: "deal_status" },
-  { label: "Proposal", key: "proposal" },
+  { label: "Proposal", key: "proposal_count" },
   { label: "Owner", key: "deal_owner" },
   { label: "Value", key: "deal_value" },
 ];
@@ -271,6 +271,7 @@ export default function DealsListPage() {
     customfetch("clientList", () =>
       apiGet<any>("/clients/list")
         .then((r) => r.data)
+        
         .catch((err) => {
           console.log("error in getting client list", err);
         }),

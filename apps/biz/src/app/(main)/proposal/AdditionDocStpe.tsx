@@ -62,7 +62,7 @@ interface DocumentItem {
 }
 
 export type AdditionalDocStepRef = {
-    onNext: () => void;
+    onNext: (givenNextStep: any) => void;
 };
 
 type Step = "General" | "Introduction" | "Services" | "Add. Docs." | "Payments" | "Terms & Sign" | "Next Step" | "Theme" | "Notification";
@@ -206,7 +206,7 @@ const AdditionalDocStep = forwardRef<AdditionalDocStepRef, AdditionalDocStepProp
         }
     }
 
-    const handleNextFromParent = async () => {
+    const handleNextFromParent = async (givenNextStep: any = null) => {
         try {
             setAdditionalDocLoading(true);
             const originalFiles: File[] = [];
@@ -271,9 +271,9 @@ const AdditionalDocStep = forwardRef<AdditionalDocStepRef, AdditionalDocStepProp
             }).then(res => res.json());
             if (res.success) {
                 setAdditionalDocLoading(false);
-                setCurrentStep("Payments");
+                setCurrentStep(givenNextStep ? givenNextStep : "Payments");
                 const params = new URLSearchParams(searchParams.toString());
-                params.set("step", 'Payments');
+                params.set("step", givenNextStep ? givenNextStep : 'Payments');
                 router.replace(`?${params.toString()}`, { scroll: false });
                 toast.push({ message: res.message, type: "success" });
             } else {
@@ -287,8 +287,8 @@ const AdditionalDocStep = forwardRef<AdditionalDocStepRef, AdditionalDocStepProp
     };
 
     useImperativeHandle(ref, () => ({
-        onNext() {
-            handleNextFromParent();
+        onNext(givenNextStep: any = null) {
+            handleNextFromParent(givenNextStep);
         },
     }));
 

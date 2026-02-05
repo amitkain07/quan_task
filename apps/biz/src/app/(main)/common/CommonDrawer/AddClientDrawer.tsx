@@ -255,11 +255,12 @@ const AddClientDrawer = ({
                                                     fieldClassName=""
                                                     labelClassName="text-[13px] gap-1"
                                                 />
-                                                {showClientCreateError && !contact?.contact_name && <span className="text-[#DF1C41] text-[12px]">Contact name is required</span>}
+                                                {showClientCreateError && contact?.contact_name_error && <span className="text-[#DF1C41] text-[12px]">{contact?.contact_name_error}</span>}
                                             </div>
 
                                             <div className="mt-4">
                                                 <LabelInput
+                                                    type="email"
                                                     isRequired={true}
                                                     onChange={(e) => handleContactChange(e.target.value, 'contact_email', index)}
                                                     value={contact?.contact_email}
@@ -270,7 +271,7 @@ const AddClientDrawer = ({
                                                     fieldClassName=""
                                                     labelClassName="text-[13px] gap-1"
                                                 />
-                                                {showClientCreateError && !contact?.contact_email && <span className="text-[#DF1C41] text-[12px]">Contact email is required</span>}
+                                                {showClientCreateError && contact?.contact_email_error && <span className="text-[#DF1C41] text-[12px]">{contact?.contact_email_error}</span>}
                                             </div>
 
                                             <div className="flex w-full justify-end mt-5 cursor-pointer">

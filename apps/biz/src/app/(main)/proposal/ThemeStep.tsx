@@ -1,3 +1,5 @@
+'use client';
+
 import { getFirstNameInitials, hexToRgb } from "@/lib/utils";
 import { Button } from "@spmfrontend/ui-components";
 import { Check, Mail, Phone, Plus, X } from "lucide-react";
@@ -10,6 +12,7 @@ import { TempServicesStep } from "./TemplateSteps/TempServicesStep";
 import { PricingStep } from "./TemplateSteps/PricingStep";
 import { TermsStep } from "./TemplateSteps/TermsStep";
 import { NextStep } from "./TemplateSteps/NextStep";
+import { useEffect } from "react";
 
 export default function ThemeStep({
     selectedTemplateType,
@@ -38,7 +41,10 @@ export default function ThemeStep({
     getServicePriceValue,
     getIndivisualServicePriceValue,
     getServicePriceLabel,
-    getServiceEndDate
+    getServiceEndDate,
+    getProposalData,
+    getProposalDetails,
+    proposalId
 }: {
     selectedTemplateType: string;
     handleSelectThemeTemplate: (template_type: string) => void;
@@ -67,7 +73,15 @@ export default function ThemeStep({
     getIndivisualServicePriceValue: any;
     getServicePriceLabel: any;
     getServiceEndDate: any;
+    getProposalData: any;
+    getProposalDetails: any;
+    proposalId: any;
 }) {
+
+    useEffect(() => {
+        getProposalData(proposalId);
+        getProposalDetails(proposalId);
+    }, []);
 
     return (
         <div className="bg-[#F2F3F9] max-w-[80vw] mx-auto h-[78vh] m-3 rounded-[24px] p-4 flex items-center gap-4">

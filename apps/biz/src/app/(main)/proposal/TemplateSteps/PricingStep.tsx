@@ -39,6 +39,7 @@ export const PricingStep = ({
     return (
         <div className="p-4 h-[29rem] overflow-y-auto mb-2">
             <div className="border-b border-[#E2E4E9] w-full pb-2 text-[15px] font-[450]">Pricing</div>
+            {proposalDetails?.proposal_services?.length == 0 && <div className="text-[13px] text-[#525866] mt-2">This proposal doesn’t have any billable services</div>}
             {groupByIdAndPriceType && Object.keys(groupByIdAndPriceType).map((cardId: any, idx: number) => (
                 <div key={idx}>
                     <div className="bg-[#F2F3F9] p-3 mt-3 flex justify-between">

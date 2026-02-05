@@ -70,7 +70,7 @@ export default function InviteMember({
                         onClick={handleAddNewMember}
                     >
                         <Plus className="transform duration-200 group-hover:-translate-x-1" color="#525866" />
-                        Add Team
+                        Add Member
                     </Button>
 
                 <div className="flex w-full gap-2 mt-8">

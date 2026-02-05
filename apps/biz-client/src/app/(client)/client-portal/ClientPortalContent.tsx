@@ -25,6 +25,7 @@ import { isEmpty } from "lodash";
 import { PDFDocument, rgb } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
 import { AddOnsStep } from "./ProposalSteps/AddOnsStep";
+import { PaymentStep } from "./ProposalSteps/PaymentStep";
 
 const ALL_STEPS = [
     'Introduction',
@@ -118,7 +119,14 @@ export default function ClientPortalContent() {
             if (currentUserSignData?.signed_at || previewMode) {
                 setCurrentProposalStep('Next Step');
             }
-        } else {
+        } if ((step == 'Review agreement' || step == 'Next Step') && proposalDetails?.payment_required && proposalDetails?.payment_status != 'paid') {
+            toast.push({
+                message: 'Please complete the payment first',
+                type: 'error'
+            })
+            return;
+        }
+        else {
             setCurrentProposalStep(step);
         }
     }
@@ -532,9 +540,7 @@ export default function ClientPortalContent() {
                         (item: any) => item.is_optional
                     );
 
-                    const hasPayment = newData?.proposal_services?.some(
-                        (item: any) => item.payment_required
-                    );
+                    const hasPayment = newData?.payment_required;
 
                     const visibleSteps = ALL_STEPS.filter((step) => {
                         if (step === "Brochure") return hasBrochure;
@@ -1074,7 +1080,7 @@ export default function ClientPortalContent() {
         let acceptanceServiceList: any = [];
         let totalBill = 0;
         validServices?.map((item: any) => {
-            if (item.service_billing_on == 'ACCEPTANCE' && item.service_billing_type == 'ONE_OFF') {
+            if ((item.service_billing_on == 'ACCEPTANCE' || item.service_billing_on == 'PROPOSAL_START') && item.service_billing_type == 'ONE_OFF') {
                 acceptanceServiceList.push(item);
             }
         })
@@ -1118,56 +1124,63 @@ export default function ClientPortalContent() {
     }
 
     const getDepositAcceptanceBills = (validServices: any) => {
-        let acceptanceServiceList: any = [];
-        let totalBill = 0;
+        // let acceptanceServiceList: any = [];
+        // let totalBill = 0;
+        // let depositInServices = 0;
+        // validServices?.map((item: any) => {
+        //     if (item.service_billing_on == 'ACCEPTANCE') {
+        //         acceptanceServiceList.push(item);
+        //     }
+        // })
+        // acceptanceServiceList?.map((item: any) => {
+        //     switch (item?.price_type) {
+        //         case 'FIXED':
+        //             totalBill += item.price * item.quantity;
+        //             if (item?.discount) {
+        //                 if (item?.discount_type == 'PERCENTAGE') {
+        //                     totalBill -= (totalBill * item.discount) / 100;
+        //                 } else {
+        //                     totalBill -= item.discount;
+        //                 }
+        //             }
+        //             break;
+        //         case 'MINIMUM_PRICE':
+        //             totalBill += item.price;
+        //             if (item?.discount) {
+        //                 if (item?.discount_type == 'PERCENTAGE') {
+        //                     totalBill -= (totalBill * item.discount) / 100;
+        //                 } else {
+        //                     totalBill -= item.discount;
+        //                 }
+        //             }
+        //             break;
+        //         case 'PRICE_RANGE':
+        //             totalBill += item.price_range_start;
+        //             if (item?.discount) {
+        //                 if (item?.discount_type == 'PERCENTAGE') {
+        //                     totalBill -= (totalBill * item.discount) / 100;
+        //                 } else {
+        //                     totalBill -= item.discount;
+        //                 }
+        //             }
+        //             break;
+        //         default:
+        //             break;
+        //     }
+        // })
+        // acceptanceServiceList?.forEach((item: any) => {
+        //     item?.services?.forEach((service: any) => {
+        //         depositInServices += Number(service?.deposit_amount) || 0;
+        //     })
+        // })
+        // return Number(totalBill) + Number(depositInServices);
         let depositInServices = 0;
-        validServices?.map((item: any) => {
-            if (item.service_billing_on == 'ACCEPTANCE') {
-                acceptanceServiceList.push(item);
+        validServices?.forEach((item: any) => {
+            if (item?.service_billing_type !== 'ONE_OFF') {
+                depositInServices += Number(item?.deposit_amount) || 0;
             }
         })
-        acceptanceServiceList?.map((item: any) => {
-            switch (item?.price_type) {
-                case 'FIXED':
-                    totalBill += item.price * item.quantity;
-                    if (item?.discount) {
-                        if (item?.discount_type == 'PERCENTAGE') {
-                            totalBill -= (totalBill * item.discount) / 100;
-                        } else {
-                            totalBill -= item.discount;
-                        }
-                    }
-                    break;
-                case 'MINIMUM_PRICE':
-                    totalBill += item.price;
-                    if (item?.discount) {
-                        if (item?.discount_type == 'PERCENTAGE') {
-                            totalBill -= (totalBill * item.discount) / 100;
-                        } else {
-                            totalBill -= item.discount;
-                        }
-                    }
-                    break;
-                case 'PRICE_RANGE':
-                    totalBill += item.price_range_start;
-                    if (item?.discount) {
-                        if (item?.discount_type == 'PERCENTAGE') {
-                            totalBill -= (totalBill * item.discount) / 100;
-                        } else {
-                            totalBill -= item.discount;
-                        }
-                    }
-                    break;
-                default:
-                    break;
-            }
-        })
-        acceptanceServiceList?.forEach((item: any) => {
-            item?.services?.forEach((service: any) => {
-                depositInServices += Number(service?.deposit_amount) || 0;
-            })
-        })
-        return Number(totalBill) + Number(depositInServices);
+        return Number(depositInServices);
     }
 
     const getReccAcceptanceBills = (validServices: any) => {
@@ -1217,6 +1230,11 @@ export default function ClientPortalContent() {
         return totalBill;
     }
 
+    const handlePayment = () => {
+        if (proposalDetails?.stripe_checkout_url) {
+            window.location.href = proposalDetails?.stripe_checkout_url;
+        }
+    }
     useEffect(() => {
         if (!isLoaded) return;
         const params = new URLSearchParams(searchParams.toString());
@@ -1466,6 +1484,12 @@ export default function ClientPortalContent() {
                                                         getOneOffAcceptanceBills={getOneOffAcceptanceBills}
                                                         getDepositAcceptanceBills={getDepositAcceptanceBills}
                                                         getReccAcceptanceBills={getReccAcceptanceBills}
+                                                    />
+                                                }
+                                                {currentProposalStep === 'Payments' &&
+                                                    <PaymentStep
+                                                        proposalDetails={proposalDetails}
+                                                        handlePayment={handlePayment}
                                                     />
                                                 }
                                                 {currentProposalStep === 'Review agreement' &&

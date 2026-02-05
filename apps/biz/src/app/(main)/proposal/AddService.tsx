@@ -11,6 +11,7 @@ import { CurrencySelectInput } from '../common/PriceInputComponent/CurrencySelec
 import { apiGet } from '@/app/helper/api'
 
 export default function AddService({
+    showInnerHeader = true,
     loading,
     setLoading,
     formData,
@@ -40,6 +41,7 @@ export default function AddService({
     getDeliveryValue,
     handleSave,
 }: {
+    showInnerHeader?: boolean;
     loading: any;
     setLoading: any;
     formData: any;
@@ -159,12 +161,12 @@ export default function AddService({
             )}
 
             <div className="flex flex-col">
-                <div className="py-4 px-10 flex justify-between items-center w-full">
+                {showInnerHeader && <div className="py-4 px-10 flex justify-between items-center w-full">
                     <div className="flex items-center gap-2">
                         <div onClick={() => handleBack()} className="rounded-full bg-[#F6F8FA] p-3 cursor-pointer hover:bg-[#e5e5e7]">
                             <ArrowLeft size={20} className='text-[#525866]' />
                         </div>
-                        <Label className="font-[500] text-lg">Add Service</Label>
+                        <Label className="font-[500] text-lg">{id ? 'Edit Service' : 'Add Service'}</Label>
                     </div>
                     <div className="flex items-center gap-4">
                         <Button
@@ -189,7 +191,7 @@ export default function AddService({
                             {formData?.id ? "Save Changes" : "Save"}
                         </Button>
                     </div>
-                </div>
+                </div>}
                 <div className="px-8 py-3">
                     <div className={`bg-[#F2F3F9] rounded-[22px] h-[85vh]`}>
                         <div ref={scrollRef} className='p-4 flex gap-5 items-start h-[83vh] overflow-y-auto'>

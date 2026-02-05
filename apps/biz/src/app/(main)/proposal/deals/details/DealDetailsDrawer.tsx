@@ -179,7 +179,7 @@ export default function DealDetailsDrawer({
   const [attachProposalsLoading, setAttachProposalsLoading] = useState(false);
   const [isEditingStatus, setIsEditingStatus] = useState(false);
   const [isStatusOpen, setIsStatusOpen] = useState(false);
-  const [isMarkOpen, setIsMarkOpen] = useState(false);
+  // const [isMarkOpen, setIsMarkOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [otherDocs, setOtherDocs] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
@@ -187,6 +187,7 @@ export default function DealDetailsDrawer({
   const [rawDeal, setRawDeal] = useState<ApiDeal | null>(null);
   const [noteText, setNoteText] = useState("");
   const [addNoteLoading, setAddNoteLoading] = useState(false);
+  const [noteSearch, setNoteSearch] = useState("");
 
   const fetchDealDetails = React.useCallback(
     async (silent = false) => {
@@ -200,7 +201,7 @@ export default function DealDetailsDrawer({
           `/deal/?deal_id=${dealId}`
         );
         if (!res?.data?.success || !res?.data?.data) {
-          throw new Error(res?.data?.message || "Failed to load deal");
+          throw new Error("Failed to load deal");
         }
         const apiDeal = res.data.data;
         setRawDeal(apiDeal);
@@ -266,7 +267,11 @@ export default function DealDetailsDrawer({
         }),
       };
     })
-    .filter((n) => n.message.length > 0);
+    .filter((n) => n.message.length > 0 && (
+      noteSearch === "" ||
+      n.message.toLowerCase().includes(noteSearch.toLowerCase()) ||
+      n.author.toLowerCase().includes(noteSearch.toLowerCase())
+    ));
 
   const dealActivities = [...(rawDeal?.deals_activity ?? [])]
     .sort(
@@ -278,7 +283,7 @@ export default function DealDetailsDrawer({
       const author = a.created_by_user || "U";
       const hasAuthor = !!a.created_by_user;
       return {
-        id: a.created_by || `activity-${index}`,
+        id: `${a.created_by || `activity`}-${index}`,
         author,
         hasAuthor,
         message: a.message,
@@ -383,7 +388,7 @@ export default function DealDetailsDrawer({
         throw new Error(res?.data?.message || "Failed to update deal status");
       }
       handleUpdate({ status: value });
-      setIsMarkOpen(false);
+      // setIsMarkOpen(false);
       toast.push({
         message: value === "Won" ? "Deal marked as Won" : "Deal marked as Lost",
         type: "success",
@@ -976,6 +981,8 @@ export default function DealDetailsDrawer({
                         className="absolute left-3 top-1/2 transform -translate-y-1/2 text-[#868C98]"
                       />
                       <input
+                        value={noteSearch}
+                        onChange={(e) => setNoteSearch(e.target.value)}
                         placeholder="Search notes...."
                         className="w-full pl-12 border border-[#E2E4E9] rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-1 focus:ring-[#E4E5E7]"
                       />
@@ -1015,7 +1022,7 @@ export default function DealDetailsDrawer({
                       </div>
                     ) : (
                       <div className="text-center py-10 text-[#99A0AE]">
-                        No notes added
+                       {noteSearch ? "No matching notes" : "No notes added"}
                       </div>
                     )}
 
@@ -1064,7 +1071,7 @@ export default function DealDetailsDrawer({
                             className="flex items-center justify-between gap-4"
                           >
                             <div className="flex items-center gap-3 min-w-0 flex-1">
-                              <div className="absolute left-[5px] z-10 w-4 h-4 rounded-full bg-white border border-[#0A0A0A] flex items-center justify-center" />
+                              <div className="absolute left-[8px] z-10 w-4 h-4 rounded-full bg-white border border-[#0A0A0A] flex items-center justify-center" />
                               <div className="ml-6 shrink-0">
                                 <div
                                   className={`relative z-10 w-5 h-5 rounded-full border border-[#0A0A0A] flex items-center justify-center ${
