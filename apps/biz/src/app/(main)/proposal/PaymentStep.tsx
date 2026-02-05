@@ -65,7 +65,7 @@ export const PaymentStep = ({
                         </div>
                     </>
                 }
-                {stripeData && stripeData?.bank_accounts && 
+                {stripeData && stripeData?.bank_accounts && payData.payment_required &&
                     <div className="mt-4">
                         <div className="font-[450] text-[13px] mb-2">Payout Details</div>
                         <div className="p-4 border border-[#E2E4E9] rounded-[10px]">
