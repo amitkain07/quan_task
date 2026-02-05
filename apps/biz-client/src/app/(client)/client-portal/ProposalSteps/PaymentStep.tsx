@@ -1,3 +1,4 @@
+import { formatUSD } from "@/lib/utils";
 import { Button } from "@spmfrontend/ui-components";
 import { Check } from "lucide-react";
 
@@ -17,7 +18,7 @@ export const PaymentStep = ({
                     <span className="text-[12px] text-[#525866]">excluding all taxes</span>
                 </div>
                 <div className="flex flex-col items-center gap-1">
-                    <span className="font-bold text-[20px]">${proposalDetails?.service_total_amount}</span>
+                    <span className="font-bold text-[20px]">{formatUSD(proposalDetails?.on_acceptance_amount || 0)}</span>
                     {proposalDetails?.payment_status != 'paid' ?
                         <Button
                             variant="primary"
