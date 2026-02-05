@@ -57,7 +57,13 @@ export default function FolderPage() {
     router.push("/documents");
   };
   const [view, setView] = useState<"list" | "grid">("list");
-  const [sort, setSort] = useState<"asc" | "desc">("asc");
+  const [sort, setSort] = useState<{
+    column: string | null;
+    direction: "asc" | "desc";
+  }>({
+    column: null,
+    direction: "asc",
+  });
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebounce(search, 1000);
@@ -363,9 +369,13 @@ export default function FolderPage() {
                     ...pagination,
                     totalPage: totalPages,
                   }}
+                  checkbox={true}
                   onPageChange={handlePageChange}
-                  sortDirection={sort}
-                  onSortChange={setSort}
+                  sortDirection={sort.direction}
+                  onSortChange={(column, direction) => {
+                    console.log("Sort requested:", { column, direction });
+                    setSort({ column, direction });
+                  }}
                   selectedIds={selectedIds}
                   setSelectedIds={setSelectedIds}
                   loading={showLoading}

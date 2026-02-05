@@ -216,48 +216,54 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
   const handleDragEnd = async (event: DragEndEvent) => {
     setActiveDeal(null);
     setActiveProject(null);
-    if (mode !== "deal") return;
+    
     const { active, over } = event;
 
     if (!over) return;
 
-    const dealId = active.id as string;
-    const deal = dealData.find((t) => t.id === dealId);
-    if (!deal) return;
+     const sourceList =
+    mode === "deal" ? dealData : projectData;
+    
 
+    const draggedItem = sourceList.find((t) => t.id === active.id);
+  if (!draggedItem) return;
     // Determine the new status
     // If dropped on a column, over.id will be the status
     // If dropped on a task, we need to find which column that task is in
     let newStatus: Status;
 
     // Check if over.id is a valid status (column)
-    const validStatuses: Status[] = [
-      "New Lead",
-      "Prospecting",
-      "Qualified",
-      "Proposal Sent",
-      "Negotiating",
-      "Won",
-      "Lost",
-    ];
-    if (validStatuses.includes(over.id as Status)) {
+ const isStatus = (value: unknown): value is Status => {
+  return [
+    "New Lead",
+    "Prospecting",
+    "Qualified",
+    "Proposal Sent",
+    "Negotiating",
+    "Won",
+    "Lost",
+  ].includes(value as Status);
+};
+    if (isStatus(over.id)) {
       newStatus = over.id as Status;
     } else {
       // Dropped on a task - find the task's column
-      const droppedOnTask = dealData.find((t) => t.id === over.id);
+      const droppedOnTask = sourceList.find((t) => t.id === over.id);
       if (!droppedOnTask) return;
-      newStatus = droppedOnTask.status;
+      newStatus = droppedOnTask.status as Status;;
     }
 
     // Don't do anything if dropped in same column
-    if (deal.status === newStatus) return;
+    if (draggedItem.status === newStatus) return;
 
-    const oldStatus = deal.status;
+    const oldStatus = draggedItem.status as Status;;
 
     // Call the callback if provided
     if (onDealMove) {
       try {
-        await onDealMove(dealId, newStatus, oldStatus);
+        await onDealMove( String(draggedItem.id),
+        newStatus,
+        oldStatus,);
       } catch (error) {
         console.error("Error moving deal:", error);
         // Deal will remain in original position since parent controls the data

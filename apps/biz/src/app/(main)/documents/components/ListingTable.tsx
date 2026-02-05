@@ -45,7 +45,13 @@ const columns = [
 
 export default function ListingTable({ setOpenUploadFile, setEditDocId }: any) {
   const [view, setView] = useState<"list" | "grid">("list");
-  const [sort, setSort] = useState<"asc" | "desc">("asc");
+  const [sort, setSort] = useState<{
+    column: string | null;
+    direction: "asc" | "desc";
+  }>({
+    column: null,
+    direction: "asc",
+  });
   const [open, setOpen] = useState(false);
   const toast = useToast();
   const [search, setSearch] = useState("");
@@ -316,8 +322,12 @@ export default function ListingTable({ setOpenUploadFile, setEditDocId }: any) {
                 totalPage: totalPages,
               }}
               onPageChange={handlePageChange}
-              sortDirection={sort}
-              onSortChange={setSort}
+              sortDirection={sort.direction}
+              onSortChange={(column, direction) => {
+                console.log("Sort requested:", { column, direction });
+                setSort({ column, direction });
+              }}
+              checkbox={true}
               selectedIds={selectedIds}
               setSelectedIds={setSelectedIds}
               loading={showLoading}

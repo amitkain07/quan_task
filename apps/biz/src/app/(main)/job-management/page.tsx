@@ -116,12 +116,12 @@ export default function JobManagementPage() {
 
             <>
               {view === "kanban" ? (
-                <div className=" min-h-[78vh] max-h-[78vh] mt-3 py-4 overflow-y-auto">
+                <div className=" h-[calc(100vh-150px)] mt-3 py-4 overflow-y-auto">
                   <KanbanView projects={dummyProjects} />
                 </div>
               ) : (
-                <div className="bg-[#F2F3F9] rounded-lg min-h-[78vh] mt-3 px-2 py-4">
-                  <TableView />
+                <div className="bg-[#F2F3F9] rounded-lg h-[calc(100vh-150px)] overflow-auto   mt-3 px-3 py-4">
+                  <TableView projects={dummyProjects} />
                 </div>
               )}
             </>

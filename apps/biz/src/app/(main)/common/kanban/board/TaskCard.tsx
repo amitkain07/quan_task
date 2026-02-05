@@ -245,9 +245,9 @@ export const TaskCard: React.FC<TaskCardProps> = ({
         ) : (
           <>
             {/* header */}
-            <div className="relative ">
+            <div className=" flex items-start justify-between  ">
               <div className="flex flex-col gap-2 border-b pb-4 border-[#EAEEF1]">
-                <h1 className="text-[#0E121B] text-lg font-medium truncate">
+                <h1 className="text-[#0E121B] text-lg font-medium truncate w-[90%]">
                   {project?.title}
                 </h1>
                 <div className="bg-[#F6F8FA] rounded-2xl w-[60%] flex items-center gap-2 p-1">
@@ -262,7 +262,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
                   </p>
                 </div>
               </div>
-              <button className=" absolute top-0 right-[-8px] ">
+              <button className="  ">
                 <RowActionMenu
                   trigger={
                     <Button
