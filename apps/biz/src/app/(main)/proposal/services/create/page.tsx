@@ -34,7 +34,7 @@ const deliveryOptions = [
 const billingTypeOptions = [
     { label: "Recurring", value: "RECURRING" },
     { label: "One Off", value: "ONE_OFF" },
-    { label: "Deposit", value: "DIPOSIT" }
+    // { label: "Deposit", value: "DIPOSIT" }
 ]
 const priceTypeOptions = [
     { label: "Fixed", value: "FIXED" },

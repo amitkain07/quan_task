@@ -164,7 +164,7 @@ export default function AddService({
                         <div onClick={() => handleBack()} className="rounded-full bg-[#F6F8FA] p-3 cursor-pointer hover:bg-[#e5e5e7]">
                             <ArrowLeft size={20} className='text-[#525866]' />
                         </div>
-                        <Label className="font-[500] text-lg">Add Service</Label>
+                        <Label className="font-[500] text-lg">{id ? 'Edit Service' : 'Add Service'}</Label>
                     </div>
                     <div className="flex items-center gap-4">
                         <Button

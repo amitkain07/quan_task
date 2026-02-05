@@ -1,4 +1,5 @@
 import { Image, Video } from "lucide-react";
+import { initialIntroEditorValue } from "../../common/DefaultEditorValues";
 
 export const IntroStep = ({
     proposalDetails,
@@ -59,7 +60,7 @@ export const IntroStep = ({
                     />
                 </div>
             }
-            <span dangerouslySetInnerHTML={{__html: proposalDetails?.introduction_html_content}}></span>
+            <span dangerouslySetInnerHTML={{__html: proposalDetails?.introduction_html_content ? proposalDetails?.introduction_html_content : initialIntroEditorValue?.html}}></span>
         </div>
     )
 }

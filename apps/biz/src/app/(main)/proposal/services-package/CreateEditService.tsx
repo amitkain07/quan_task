@@ -36,6 +36,7 @@ import { Plus } from "lucide-react";
 import { format } from "date-fns";
 import { DragEndEvent } from "@dnd-kit/core";
 import { apiPost, apiPut } from "@/app/helper/api";
+import { formatUSD } from "@/lib/utils";
 
 const durationTypes = [
   { label: "Days", value: "DAYS" },
@@ -711,7 +712,7 @@ export default function CreateEditService({
   }
 
   const getRecurrServicesPrice = (serviceData: any) => {
-    return `$${serviceData?.service_subtotal}`
+    return serviceData?.service_subtotal
   }
 
   const getOneTimeServices = () => {
@@ -719,7 +720,7 @@ export default function CreateEditService({
     let oneTimeServices = [];
     for (let key in groupByCardId) {
       let service = groupByCardId[key];
-      if (service?.[0]?.type == 'ONE_OFF') {
+      if (service?.[0]?.type == 'ONE_OFF' && (service?.[0]?.service_billing_on != "ACCEPTANCE" && service?.[0]?.service_billing_on != "PROPOSAL_START")) {
         oneTimeServices.push(service?.[0]);
       }
     }
@@ -731,7 +732,7 @@ export default function CreateEditService({
   }
 
   const getOneTimeServicesPrice = (serviceData: any) => {
-    return `$${serviceData?.service_subtotal}`
+    return serviceData?.service_subtotal;
   }
 
   const getVariableServices = () => {
@@ -750,7 +751,7 @@ export default function CreateEditService({
     let acceptanceServiceList: any = [];
     let totalBill = 0;
     selectedServiceData?.map((item: any) => {
-      if (item.service_billing_on == 'ACCEPTANCE' && item.type == 'ONE_OFF') {
+      if ((item.service_billing_on == 'ACCEPTANCE' || item.service_billing_on == 'PROPOSAL_START') && item.type == 'ONE_OFF') {
         acceptanceServiceList.push(item);
       }
     })
@@ -761,38 +762,30 @@ export default function CreateEditService({
   }
 
   const getDepositAcceptanceBills = () => {
-    let acceptanceServiceList: any = [];
-    let totalBill = 0;
     let depositInServices = 0;
-    selectedServiceData?.map((item: any) => {
-      if (item.service_billing_on == 'ACCEPTANCE' && item.type == 'DEPOSIT') {
-        acceptanceServiceList.push(item);
+    selectedServiceData?.forEach((item: any) => {
+      if (item?.type !== 'ONE_OFF') {
+        item?.services?.forEach((service: any) => {
+          depositInServices += Number(service?.deposit_amount) || 0;
+        })
       }
     })
-    acceptanceServiceList?.map((item: any) => {
-      totalBill += item.service_subtotal;
-    })
-    acceptanceServiceList?.forEach((item: any) => {
-      item?.services?.forEach((service: any) => {
-        depositInServices += Number(service?.deposit_amount) || 0;
-      })
-    })
-    return Number(totalBill) + Number(depositInServices);
+    return Number(depositInServices);
   }
 
-  const getReccAcceptanceBills = () => {
-    let acceptanceServiceList: any = [];
-    let totalBill = 0;
-    selectedServiceData?.map((item: any) => {
-      if (item.service_billing_on == 'ACCEPTANCE' && item.type == 'RECURRING') {
-        acceptanceServiceList.push(item);
-      }
-    })
-    acceptanceServiceList?.map((item: any) => {
-      totalBill += item.service_subtotal;
-    })
-    return totalBill;
-  }
+  // const getReccAcceptanceBills = () => {
+  //   let acceptanceServiceList: any = [];
+  //   let totalBill = 0;
+  //   selectedServiceData?.map((item: any) => {
+  //     if (item.service_billing_on == 'ACCEPTANCE' && item.type == 'RECURRING') {
+  //       acceptanceServiceList.push(item);
+  //     }
+  //   })
+  //   acceptanceServiceList?.map((item: any) => {
+  //     totalBill += item.service_subtotal;
+  //   })
+  //   return totalBill;
+  // }
 
   return (
     <div className=" ">
@@ -1261,107 +1254,109 @@ export default function CreateEditService({
                 </div>
               ))
             )}
-          <div className="flex flex-col gap-3 w-[520px] float-right right-0 sticky bottom-0 p-4 bg-white border border-[#E5E5E5] rounded-[16px]">
-            <span className="text-[17px] font-[450] mb-4">Summary</span>
-            <div>
-              <div className="flex items-center gap-1 cursor-pointer" onClick={() => handleSummaryToggle('recurring')}>
-                <span className="font-[500]">Recurring</span>
-                <ChevronRight size={12} className={`mt-1 transform duration-200 ${summaryExpend?.recurring ? 'rotate-90' : 'rotate-0'}`} />
+          {selectedServiceData?.length > 0 && 
+            <div className="flex flex-col gap-3 w-[520px] float-right right-0 sticky bottom-0 p-4 bg-white border border-[#E5E5E5] rounded-[16px]">
+              <span className="text-[17px] font-[450] mb-4">Summary</span>
+              <div>
+                <div className="flex items-center gap-1 cursor-pointer" onClick={() => handleSummaryToggle('recurring')}>
+                  <span className="font-[500]">Recurring</span>
+                  <ChevronRight size={12} className={`mt-1 transform duration-200 ${summaryExpend?.recurring ? 'rotate-90' : 'rotate-0'}`} />
+                </div>
+                {summaryExpend?.recurring && <div className="ms-8 mt-2">
+                  {getRecurrServices()?.map((item: any, index: number) => (
+                    <ul key={index} className="list-disc">
+                      <li className={`${index > 0 && 'mt-1'}`}>
+                        <div className="flex items-center justify-between">
+                          <div className="text-[13px] text-[#525866]">{getRecurrServicesLabel(item)}</div>
+                          <div className="flex items-center gap-2"><span className="text-[13px] text-[#868C98]">(minimum)</span>{formatUSD(getRecurrServicesPrice(item))}</div>
+                        </div>
+                      </li>
+                    </ul>
+                  ))}
+                </div>}
               </div>
-              {summaryExpend?.recurring && <div className="ms-8 mt-2">
-                {getRecurrServices()?.map((item: any, index: number) => (
-                  <ul key={index} className="list-disc">
-                    <li className={`${index > 0 && 'mt-1'}`}>
+              <div>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1 cursor-pointer" onClick={() => handleSummaryToggle('upcoming')}>
+                    <span className="font-[500]">Upcoming one-time Payments</span>
+                    <span className="text-[13px] italic text-[#525866]">(Excluding tax)</span>
+                    <ChevronRight size={12} className={`mt-1 transform duration-200 ${summaryExpend?.upcoming ? 'rotate-90' : 'rotate-0'}`} />
+                  </div>
+                  <div className="flex items-center gap-1 cursor-pointer">
+                    <span className="text-[13px] text-[#868C98] font-[600]">(minimum)</span>
+                    <span className="font-[600]">{formatUSD(getOneTimeServices()?.length ? getOneTimeServices()?.map((item: any) => item?.service_subtotal)?.reduce((a: any, b: any) => a + b) : 0)}</span>
+                  </div>
+                </div>
+                {summaryExpend?.upcoming && <div className="ms-8 mt-2">
+                  {getOneTimeServices()?.map((item: any, index: number) => (
+                    <ul key={index} className="list-disc">
+                      <li className={`${index > 0 && 'mt-1'}`}>
+                        <div className="flex items-center justify-between">
+                          <div className="text-[13px] text-[#525866]">{getOneTimeServicesLabel(item)}</div>
+                          <div className="flex items-center gap-2"><span className="text-[13px] text-[#868C98]">(minimum)</span>{formatUSD(getOneTimeServicesPrice(item))}</div>
+                        </div>
+                      </li>
+                    </ul>
+                  ))}
+                </div>}
+              </div>
+              <div>
+                <div className="flex items-center gap-1 cursor-pointer" onClick={() => handleSummaryToggle('variable')}>
+                  <span className="font-[500]">Variable Charges</span>
+                  <ChevronRight size={12} className={`mt-1 transform duration-200 ${summaryExpend?.variable ? 'rotate-90' : 'rotate-0'}`} />
+                </div>
+                {summaryExpend?.variable && <div className="ms-8 mt-2">
+                  {getVariableServices()?.map((item: any, index: number) => (
+                    <ul key={index} className="list-disc">
+                      <li className={`${index > 0 && 'mt-1'}`}>
+                        <div className="flex items-center justify-between">
+                          <div className="text-[13px] text-[#525866]">{`Price-range services (${item?.billing_type === 'RECURRING' ? 'Recurring' : item?.billing_type === 'ONE_OFF' ? 'One-time' : 'Deposit'})`}</div>
+                          <div className="flex items-center gap-2"><span className="text-[13px] text-[#868C98]">(minimum)</span>{`${formatUSD(item?.price_range_start || 0)}` + ' - ' + `${formatUSD(item?.price_range_end || 0)}`}</div>
+                        </div>
+                      </li>
+                    </ul>
+                  ))}
+                </div>}
+                <div className="mt-2 text-[12px] text-[#868C98] italic">Please note: Final pricing will be confirmed after scope assessment.</div>
+              </div>
+              <hr className="my-3" />
+              <div>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1 cursor-pointer" onClick={() => handleSummaryToggle('payable')}>
+                    <span className="font-[500]">Payable On Acceptance</span>
+                    <span className="text-[13px] italic text-[#525866]">(Excluding tax)</span>
+                    <ChevronRight size={12} className={`mt-1 transform duration-200 ${summaryExpend?.payable ? 'rotate-90' : 'rotate-0'}`} />
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-[13px] text-[#868C98] font-[600]">(minimum)</span>
+                    <span className="font-[600]">{formatUSD(getOneOffAcceptanceBills() + getDepositAcceptanceBills())}</span>
+                  </div>
+                </div>
+                {summaryExpend?.payable && <div className="ms-8 mt-2">
+                  <ul className="list-disc">
+                    <li>
                       <div className="flex items-center justify-between">
-                        <div className="text-[13px] text-[#525866]">{getRecurrServicesLabel(item)}</div>
-                        <div className="flex items-center gap-2"><span className="text-[13px] text-[#868C98]">(minimum)</span>{getRecurrServicesPrice(item)}</div>
+                        <div className="text-[13px] text-[#525866]">One-off services billed on proposal acceptance date</div>
+                        <div className="flex items-center gap-2"><span className="text-[13px] text-[#868C98]">(minimum)</span>{formatUSD(getOneOffAcceptanceBills())}</div>
                       </div>
                     </li>
-                  </ul>
-                ))}
-              </div>}
-            </div>
-            <div>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1 cursor-pointer" onClick={() => handleSummaryToggle('upcoming')}>
-                  <span className="font-[500]">Upcoming one-time Payments</span>
-                  <span className="text-[13px] italic text-[#525866]">(Excluding tax)</span>
-                  <ChevronRight size={12} className={`mt-1 transform duration-200 ${summaryExpend?.upcoming ? 'rotate-90' : 'rotate-0'}`} />
-                </div>
-                <div className="flex items-center gap-1 cursor-pointer">
-                  <span className="text-[13px] text-[#868C98] font-[600]">(minimum)</span>
-                  <span className="font-[600]">${getOneTimeServices()?.length ? getOneTimeServices()?.map((item: any) => item?.service_subtotal)?.reduce((a: any, b: any) => a + b) : 0}</span>
-                </div>
-              </div>
-              {summaryExpend?.upcoming && <div className="ms-8 mt-2">
-                {getOneTimeServices()?.map((item: any, index: number) => (
-                  <ul key={index} className="list-disc">
-                    <li className={`${index > 0 && 'mt-1'}`}>
+                    <li className="mt-1">
                       <div className="flex items-center justify-between">
-                        <div className="text-[13px] text-[#525866]">{getOneTimeServicesLabel(item)}</div>
-                        <div className="flex items-center gap-2"><span className="text-[13px] text-[#868C98]">(minimum)</span>{getOneTimeServicesPrice(item)}</div>
+                        <div className="text-[13px] text-[#525866]">Deposits billed on proposal acceptance date</div>
+                        <div className="flex items-center gap-2"><span className="text-[13px] text-[#868C98]">(minimum)</span>{formatUSD(getDepositAcceptanceBills())}</div>
                       </div>
                     </li>
+                    {/* <li className="mt-1">
+                                                  <div className="flex items-center justify-between">
+                                                      <div className="text-[13px] text-[#525866]">First cycle of recurring services starting on proposal acceptance</div>
+                                                      <div className="flex items-center gap-2"><span className="text-[13px] text-[#868C98]">(minimum)</span>{`$${getReccAcceptanceBills()}`}</div>
+                                                  </div>
+                                              </li> */}
                   </ul>
-                ))}
-              </div>}
-            </div>
-            <div>
-              <div className="flex items-center gap-1 cursor-pointer" onClick={() => handleSummaryToggle('variable')}>
-                <span className="font-[500]">Variable Charges</span>
-                <ChevronRight size={12} className={`mt-1 transform duration-200 ${summaryExpend?.variable ? 'rotate-90' : 'rotate-0'}`} />
+                </div>}
               </div>
-              {summaryExpend?.variable && <div className="ms-8 mt-2">
-                {getVariableServices()?.map((item: any, index: number) => (
-                  <ul key={index} className="list-disc">
-                    <li className={`${index > 0 && 'mt-1'}`}>
-                      <div className="flex items-center justify-between">
-                        <div className="text-[13px] text-[#525866]">{`Price-range services (${item?.service_billing_type === 'RECURRING' ? 'Recurring' : item?.service_billing_type === 'ONE_OFF' ? 'One-time' : 'Deposit'})`}</div>
-                        <div className="flex items-center gap-2"><span className="text-[13px] text-[#868C98]">(minimum)</span>{`$${item?.price_range_start} - $${item?.price_range_end}`}</div>
-                      </div>
-                    </li>
-                  </ul>
-                ))}
-              </div>}
-              <div className="mt-2 text-[12px] text-[#868C98] italic">Please note: Final pricing will be confirmed after scope assessment.</div>
             </div>
-            <hr className="my-3" />
-            <div>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1 cursor-pointer" onClick={() => handleSummaryToggle('payable')}>
-                  <span className="font-[500]">Payable On Acceptance</span>
-                  <span className="text-[13px] italic text-[#525866]">(Excluding tax)</span>
-                  <ChevronRight size={12} className={`mt-1 transform duration-200 ${summaryExpend?.payable ? 'rotate-90' : 'rotate-0'}`} />
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-[13px] text-[#868C98] font-[600]">(minimum)</span>
-                  <span className="font-[600]">{`$${getOneOffAcceptanceBills() + getDepositAcceptanceBills() + getReccAcceptanceBills()}`}</span>
-                </div>
-              </div>
-              {summaryExpend?.payable && <div className="ms-8 mt-2">
-                <ul className="list-disc">
-                  <li>
-                    <div className="flex items-center justify-between">
-                      <div className="text-[13px] text-[#525866]">One-off services billed on proposal acceptance date</div>
-                      <div className="flex items-center gap-2"><span className="text-[13px] text-[#868C98]">(minimum)</span>{`$${getOneOffAcceptanceBills()}`}</div>
-                    </div>
-                  </li>
-                  <li className="mt-1">
-                    <div className="flex items-center justify-between">
-                      <div className="text-[13px] text-[#525866]">Deposits billed on proposal acceptance date</div>
-                      <div className="flex items-center gap-2"><span className="text-[13px] text-[#868C98]">(minimum)</span>{`$${getDepositAcceptanceBills()}`}</div>
-                    </div>
-                  </li>
-                  <li className="mt-1">
-                    <div className="flex items-center justify-between">
-                      <div className="text-[13px] text-[#525866]">First cycle of recurring services starting on proposal acceptance</div>
-                      <div className="flex items-center gap-2"><span className="text-[13px] text-[#868C98]">(minimum)</span>{`$${getReccAcceptanceBills()}`}</div>
-                    </div>
-                  </li>
-                </ul>
-              </div>}
-            </div>
-          </div>
+          }
         </div>
       </div>
     </div>

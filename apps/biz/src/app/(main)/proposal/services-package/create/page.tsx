@@ -292,10 +292,10 @@ export default function PackageCreatePage() {
                 What type of service?
               </DialogTitle>
             </DialogHeader>
-            <div className="flex items-center justify-center gap-3 p-4">
+            <div className="flex items-center justify-center gap-5 p-4 px-6">
               <div
                 onClick={() => selectSeriveType("RECURRING")}
-                className="cursor-pointer flex flex-col justify-around items-start gap-2 border border-[#E2E4E9] p-5 rounded-[10px] w-[16rem] h-[11.3rem] duration-200 hover:bg-[#F6F8FA] hover:scale-[1.02] hover:border-[#C2D6FF] hover:shadow-[0px_4px_20px_rgba(55,93,251,0.2)]"
+                className="cursor-pointer flex flex-col justify-around items-start gap-2 border border-[#E2E4E9] p-5 rounded-[10px] w-full h-[11.3rem] duration-200 hover:bg-[#F6F8FA] hover:scale-[1.02] hover:border-[#C2D6FF] hover:shadow-[0px_4px_20px_rgba(55,93,251,0.2)]"
               >
                 <div className="bg-[#EBF1FF] p-3 rounded-[8px]">
                   <img
@@ -313,7 +313,7 @@ export default function PackageCreatePage() {
               </div>
               <div
                 onClick={() => selectSeriveType("ONE_OFF")}
-                className="cursor-pointer flex flex-col justify-around items-start gap-2 border border-[#E2E4E9] p-5 rounded-[10px] w-[16rem] h-[11.3rem] duration-200 hover:bg-[#F6F8FA] hover:scale-[1.02] hover:border-[#C2D6FF] hover:shadow-[0px_4px_20px_rgba(55,93,251,0.2)]"
+                className="cursor-pointer flex flex-col justify-around items-start gap-2 border border-[#E2E4E9] p-5 rounded-[10px] w-full h-[11.3rem] duration-200 hover:bg-[#F6F8FA] hover:scale-[1.02] hover:border-[#C2D6FF] hover:shadow-[0px_4px_20px_rgba(55,93,251,0.2)]"
               >
                 <div className="bg-[#EBF1FF] p-3 rounded-[8px]">
                   <img
@@ -329,7 +329,7 @@ export default function PackageCreatePage() {
                   </span>
                 </div>
               </div>
-              <div
+              {/* <div
                 onClick={() => selectSeriveType("DEPOSIT")}
                 className="cursor-pointer flex flex-col justify-around items-start gap-2 border border-[#E2E4E9] p-5 rounded-[10px] w-[16rem] h-[11.3rem] duration-200 hover:bg-[#F6F8FA] hover:scale-[1.02] hover:border-[#C2D6FF] hover:shadow-[0px_4px_20px_rgba(55,93,251,0.2)]"
               >
@@ -346,7 +346,7 @@ export default function PackageCreatePage() {
                     An upfront amount paid before the work begins.
                   </span>
                 </div>
-              </div>
+              </div> */}
             </div>
             <DialogDescription></DialogDescription>
           </DialogContent>

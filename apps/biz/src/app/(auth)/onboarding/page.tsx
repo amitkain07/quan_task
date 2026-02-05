@@ -731,7 +731,11 @@ function OnboardingContent() {
       value: country.code,
       label: country.name,
       flagCode: country.code.toLowerCase(),
-    }));
+    })).sort((a: any, b: any) => {
+    if (a.value === "AU") return -1;
+    if (b.value === "AU") return 1;
+    return a.label.localeCompare(b.label);
+  });
     setCountryOptions(countries);
     getPlanList();
   }, []);

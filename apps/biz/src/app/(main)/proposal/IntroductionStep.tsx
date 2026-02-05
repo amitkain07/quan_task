@@ -1,6 +1,9 @@
+'use client';
+
 import { Button, Label, SearchableSelect } from "@spmfrontend/ui-components";
 import Editor from "../common/LexicalEditor";
 import { FileText, Image, Plus, Repeat, Save, SquarePlay, Trash2 } from "lucide-react";
+import { useEffect } from "react";
 
 export default function IntroductionStep({
     introData,
@@ -31,6 +34,13 @@ export default function IntroductionStep({
     handleIntroTemplateSelect: any;
     loadedRef: any;
 }) {
+
+    useEffect(() => {
+        if (loadedRef) {
+            loadedRef.current = false;
+        }
+    }, []);
+
     return (
         <div className="bg-[#F2F3F9] max-w-[85rem] mx-auto h-[78vh] m-3 rounded-[24px] p-4">
             <div className="bg-white h-full overflow-auto rounded-[20px] p-6">
