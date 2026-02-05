@@ -136,7 +136,7 @@ export const formatUSD = (
   }).format(number);
 };
 
-export function formatFolderName(slug?: string) {
+export function formatName(slug?: string) {
   if (!slug || typeof slug !== "string") return "";
 
   return slug

@@ -29,11 +29,12 @@ import ViewFileModal from "../components/ViewFileModal";
 import UploadFileModal from "../components/UploadFileModal";
 import { useDataStore } from "@/app/store/data.store";
 import { apiGet, apiDelete, apiPost } from "@/app/helper/api";
-import { formatFolderName } from "@/lib/utils";
+import { formatName } from "@/lib/utils";
 import { useToast } from "@spmfrontend/ui-components";
-import { useDebounce } from "@/hooks/useDebounce";
 import JSZip from "jszip";
 import { saveAs } from "file-saver";
+import { useDebounce } from "@/hooks/useDebounce";
+import { clients, jobs } from "../dummy";
 const columns = [
   "Document Name",
   "Assign to Client",
@@ -51,33 +52,34 @@ export default function FolderPage() {
   const folder = params.get("name");
   const folderId = path.folderId;
 
-  const folderName = formatFolderName(folder as string);
+  const folderName = formatName(folder as string);
   const handleRoute = () => {
     router.push("/documents");
   };
   const [view, setView] = useState<"list" | "grid">("list");
   const [sort, setSort] = useState<"asc" | "desc">("asc");
   const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const debouncedSearch = useDebounce(search, 1000);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [opneUploadFile, setOpenUploadFile] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [editDocId, setEditDocId] = useState<string | null>(null);
   const toast = useToast();
-  const [search, setSearch] = useState("");
-  const debouncedSearch = useDebounce(search, 1000);
   const cache = useDataStore((state: any) => state.cache);
   const customfetch = useDataStore((state: any) => state.fetch);
   const singleList = cache[`singleList-${folderId}`];
+  const docsSearch = cache[`docsSearch-${folderId}-${debouncedSearch}`];
 
-  const docsSearch = cache[`docsSearch-${search}`];
-  const activeData =  singleList;
+  const activeData = search ? docsSearch : singleList;
 
   const ListData = Array.isArray(activeData?.data?.data)
     ? activeData.data.data
     : [];
 
-  const isLoading = singleList?.loading === true;
+  const showLoading =
+    activeData?.loading || !activeData || search !== debouncedSearch;
 
   const [pagination, setPagination] = useState({
     page: 1,
@@ -92,10 +94,21 @@ export default function FolderPage() {
     }));
   };
 
+  const searchDocs = (query: string) => {
+    customfetch(
+      `docsSearch-${folderId}-${query}`,
+      () =>
+        apiGet<any>(`/folders/items/search/${folderId}?search=${query}`).then(
+          (r) => r.data,
+        ),
+      { force: true },
+    );
+  };
+
   const getSingleList = () => {
     customfetch(
       `singleList-${folderId}`,
-      async () =>
+      () =>
         apiGet<any>(
           `/folders/items/${folderId}?page=${pagination.page}&limit=${pagination.limit}`,
         ).then((r) => r.data),
@@ -103,11 +116,10 @@ export default function FolderPage() {
     );
   };
 
-  const searchDocs = (query: string) => {
+  const getFolders = () => {
     customfetch(
-      `docsSearch-${query}`,
-      async () =>
-        await apiGet<any>(`/folders/search?name=${query}`).then((r) => r.data),
+      "docsFolder",
+      () => apiGet<any>("/folders/list").then((r) => r.data),
       { force: true },
     );
   };
@@ -120,6 +132,7 @@ export default function FolderPage() {
         type: "success",
       });
       getSingleList();
+      getFolders();
     } catch (e) {
       console.log(e);
       toast.push({
@@ -129,7 +142,7 @@ export default function FolderPage() {
     }
   };
 
-  const handleDownload = async (docId: string) => {
+  const handleOpen = async (docId: string) => {
     try {
       const res = await apiGet<any>(`/folders/doc/download/${docId}`);
       const url = res?.data?.data?.url;
@@ -139,6 +152,31 @@ export default function FolderPage() {
       window.open(url, "_blank", "noopener,noreferrer");
     } catch (e) {
       console.log(e);
+      toast.push({
+        message: "Failed to download document.",
+        type: "error",
+      });
+    }
+  };
+
+  const handleDownload = async (docId: string) => {
+    try {
+      const res = await apiGet(`/folders/doc/download/${docId}`);
+      const file = res?.data?.data;
+
+      if (!file?.url) throw new Error("No download URL");
+
+      const zip = new JSZip();
+
+      const response = await fetch(file.url);
+      const blob = await response.blob();
+
+      zip.file(file.name || "document", blob);
+
+      const zipBlob = await zip.generateAsync({ type: "blob" });
+      saveAs(zipBlob, `${file.name || "document"}`);
+    } catch (e) {
+      console.error(e);
       toast.push({
         message: "Failed to download document.",
         type: "error",
@@ -171,7 +209,8 @@ export default function FolderPage() {
       );
 
       const zipBlob = await zip.generateAsync({ type: "blob" });
-      saveAs(zipBlob, "documents.zip");
+      const date = new Date().toISOString().slice(0, 10);
+      saveAs(zipBlob, `document-${date}.zip`);
     } catch (e) {
       console.error(e);
       toast.push({
@@ -186,8 +225,16 @@ export default function FolderPage() {
   useEffect(() => {
     if (!folderId) return;
 
-    getSingleList();
-  }, [folderId, pagination.page]);
+    if (debouncedSearch.trim()) {
+      searchDocs(debouncedSearch);
+    } else {
+      getSingleList();
+    }
+  }, [folderId, debouncedSearch, pagination.page]);
+
+  useEffect(() => {
+    setPagination((p) => ({ ...p, page: 1 }));
+  }, [debouncedSearch]);
 
   return (
     <>
@@ -196,10 +243,20 @@ export default function FolderPage() {
         onOpenChange={setOpenUploadFile}
         id={folderId}
         docsId={editDocId}
-        onSuccess={getSingleList}
+        onSuccess={() => {
+          getSingleList();
+          getFolders();
+        }}
         onCancel={() => setEditDocId(null)}
       />
-      <ViewFileModal open={open} onOpenChange={setOpen} id={selectedId} />
+      <ViewFileModal
+        open={open}
+        onOpenChange={setOpen}
+        id={selectedId}
+        handleDelete={handleDelete}
+        handleDownload={handleDownload}
+        handleOpen={handleOpen}
+      />
       <div className="px-8 py-6">
         <div className="flex flex-col gap-1">
           <h3 className="text-lg font-medium text-[#0A0D14]">Docs</h3>
@@ -234,7 +291,7 @@ export default function FolderPage() {
                   onKeyDown={(e) => {
                     if (e.key === "Enter") {
                       e.preventDefault();
-                      // searchDocs(search.trim());
+                      searchDocs(search.trim());
                     }
                   }}
                 />
@@ -311,7 +368,7 @@ export default function FolderPage() {
                   onSortChange={setSort}
                   selectedIds={selectedIds}
                   setSelectedIds={setSelectedIds}
-                  loading={isLoading}
+                  loading={showLoading}
                   renderRow={(item: any) => (
                     <tr
                       key={item.id}
@@ -331,7 +388,7 @@ export default function FolderPage() {
                       </td>
 
                       <td className="py-3 px-4 text-sm font-medium text-[#0A0A0A] whitespace-nowrap">
-                        <div className="flex items-center justify-center gap-2">
+                        <div className="flex items-center justify-start gap-2">
                           <Image
                             src="/assets/components/pdf_format.svg"
                             alt="file"
@@ -345,7 +402,7 @@ export default function FolderPage() {
                       </td>
 
                       <td className="py-3 px-2 text-sm font-medium text-[#0A0A0A] whitespace-nowrap">
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center  gap-2">
                           <Image
                             src="/assets/components/avatar.svg"
                             alt={"profile"}
@@ -354,18 +411,21 @@ export default function FolderPage() {
                             className="rounded-full"
                           />
                           <p className="max-w-[100px] truncate overflow-x-auto">
-                            {"Dianne Russell"}
+                            {clients.find(
+                              (c) => c.id === item.accesses?.[0]?.client_id,
+                            )?.name ?? "Dianne Russell"}
                           </p>
                         </div>
                       </td>
 
-                      <td className="py-3 px-2 text-sm font-medium text-center text-[#0A0A0A]">
+                      <td className=" px-2 flex justify-center items-center text-sm font-medium  text-[#0A0A0A]">
                         <p className="max-w-[80px] truncate overflow-x-auto">
-                          {"BAS"}
+                          {jobs.find((c) => c.id === item.accesses?.[0]?.job_id)
+                            ?.name ?? "BAS"}
                         </p>
                       </td>
 
-                      <td className="py-3 px-2 text-sm flex ">
+                      <td className="py-3 px-2 text-sm  ">
                         <p
                           className={`px-2 py-1 flex items-center justify-center rounded-md text-xs font-medium ${
                             item.document_status === "APPROVED"

@@ -76,7 +76,7 @@ const items = [
             },
             {
                 title: "Deals",
-                url: "/proposal/deals",
+                url: "/proposal/deals/list",
                 innerRoutes: [],
                 hasChild: false
             },
