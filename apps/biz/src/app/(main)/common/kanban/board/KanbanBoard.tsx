@@ -13,16 +13,13 @@ import { TaskCard } from "./TaskCard";
 import {
   Deal,
   Status,
-  Priority,
   DrawerTab,
 } from "../../../proposal/deals/Types";
-import { Spinner, Skeleton } from "@spmfrontend/ui-components";
+import { Spinner } from "@spmfrontend/ui-components";
 import {
   Search,
-  Filter,
   LayoutGrid,
   List,
-  Plus,
   Settings,
   Bell,
 } from "lucide-react";
@@ -117,12 +114,9 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
   const boardColumns = customColumns || columns;
 
   const [activeDeal, setActiveDeal] = useState<Deal | null>(null);
-  const [isAddDealModalOpen, setIsAddDealModalOpen] = useState(false);
-  const [addDealStatus, setAddDealStatus] = useState<Status>("New Lead");
+  // const [isAddDealModalOpen, setIsAddDealModalOpen] = useState(false);
+  // const [addDealStatus, setAddDealStatus] = useState<Status>("New Lead");
   const [searchQuery, setSearchQuery] = useState("");
-  const [filterPriority, setFilterPriority] = useState<Priority | "all">("all");
-  // const [filterType, setFilterType] = useState<IssueType | 'all'>('all');
-  const [filterAssignee, setFilterAssignee] = useState<string>("all");
   const [viewMode, setViewMode] = useState<ViewMode>("board");
 
   const sensors = useSensors(
@@ -134,10 +128,10 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
   );
 
   // Get unique assignees for filter
-  const assignees = useMemo(() => {
-    const unique = new Set(deals.map((d) => d.owner).filter(Boolean));
-    return Array.from(unique) as string[];
-  }, [deals]);
+  // const assignees = useMemo(() => {
+  //   const unique = new Set(deals.map((d) => d.owner).filter(Boolean));
+  //   return Array.from(unique) as string[];
+  // }, [deals]);
 
   // Filter tasks
   // const filteredTasks = useMemo(() => {
@@ -242,19 +236,19 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
       return;
     }
 
-    setAddDealStatus(status);
-    setIsAddDealModalOpen(true);
+    // setAddDealStatus(status);
+    // setIsAddDealModalOpen(true);
   };
 
-  const handleDealAdded = async (newDeal: Deal) => {
-    if (onDealCreate) {
-      try {
-        await onDealCreate(newDeal);
-      } catch (error) {
-        console.error("Error creating deal:", error);
-      }
-    }
-  };
+  // const handleDealAdded = async (newDeal: Deal) => {
+  //   if (onDealCreate) {
+  //     try {
+  //       await onDealCreate(newDeal);
+  //     } catch (error) {
+  //       console.error("Error creating deal:", error);
+  //     }
+  //   }
+  // };
 
   // const activeFiltersCount = [
   //     filterPriority !== 'all',

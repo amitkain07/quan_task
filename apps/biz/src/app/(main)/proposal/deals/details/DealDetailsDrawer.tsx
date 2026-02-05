@@ -179,7 +179,7 @@ export default function DealDetailsDrawer({
   const [attachProposalsLoading, setAttachProposalsLoading] = useState(false);
   const [isEditingStatus, setIsEditingStatus] = useState(false);
   const [isStatusOpen, setIsStatusOpen] = useState(false);
-  const [isMarkOpen, setIsMarkOpen] = useState(false);
+  // const [isMarkOpen, setIsMarkOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [otherDocs, setOtherDocs] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
@@ -200,7 +200,7 @@ export default function DealDetailsDrawer({
           `/deal/?deal_id=${dealId}`
         );
         if (!res?.data?.success || !res?.data?.data) {
-          throw new Error(res?.data?.message || "Failed to load deal");
+          throw new Error("Failed to load deal");
         }
         const apiDeal = res.data.data;
         setRawDeal(apiDeal);
@@ -383,7 +383,7 @@ export default function DealDetailsDrawer({
         throw new Error(res?.data?.message || "Failed to update deal status");
       }
       handleUpdate({ status: value });
-      setIsMarkOpen(false);
+      // setIsMarkOpen(false);
       toast.push({
         message: value === "Won" ? "Deal marked as Won" : "Deal marked as Lost",
         type: "success",
