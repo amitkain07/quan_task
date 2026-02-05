@@ -1,6 +1,7 @@
 import { Button, CustomCalender, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Input, Label, Popover, PopoverContent, PopoverTrigger, SearchableSelect, Switch, Tabs, TabsList, TabsTrigger } from "@spmfrontend/ui-components";
 import { ChevronDown, ChevronRight, Dot, EllipsisVertical, Pencil, PencilIcon, PenLine, Plus, Save, Trash2, X } from "lucide-react";
 import ProposalServiceTable from "../common/ProposalServiceTable";
+import { formatUSD } from "@/lib/utils";
 
 export default function ServicesStep({
     handleServiceModal,
@@ -357,13 +358,13 @@ export default function ServicesStep({
                                                                                 >
                                                                                     One-Off
                                                                                 </TabsTrigger>
-                                                                                <TabsTrigger
+                                                                                {/* <TabsTrigger
                                                                                     onClick={() => handleServiceSettingChange('DEPOSIT', 'type')}
                                                                                     className="px-4 py-3 h-11 data-[state=active]:border rounded-[10px] data-[state=active]:border-[#4D4DFF] data-[state=active]:text-[#4D4DFF]"
                                                                                     value="DEPOSIT"
                                                                                 >
                                                                                     Deposit
-                                                                                </TabsTrigger>
+                                                                                </TabsTrigger> */}
                                                                             </TabsList>
                                                                         </Tabs>
                                                                     </div>
@@ -784,7 +785,7 @@ export default function ServicesStep({
                                         <li className={`${index > 0 && 'mt-1'}`}>
                                             <div className="flex items-center justify-between">
                                                 <div className="text-[13px] text-[#525866]">{getRecurrServicesLabel(item)}</div>
-                                                <div className="flex items-center gap-2"><span className="text-[13px] text-[#868C98]">(minimum)</span>{getRecurrServicesPrice(item)}</div>
+                                                <div className="flex items-center gap-2"><span className="text-[13px] text-[#868C98]">(minimum)</span>{formatUSD(getRecurrServicesPrice(item))}</div>
                                             </div>
                                         </li>
                                     </ul>
@@ -800,7 +801,7 @@ export default function ServicesStep({
                                 </div>
                                 <div className="flex items-center gap-1 cursor-pointer">
                                     <span className="text-[13px] text-[#868C98] font-[600]">(minimum)</span>
-                                    <span className="font-[600]">${getOneTimeServices()?.length ? getOneTimeServices()?.map((item: any) => item?.service_subtotal)?.reduce((a: any, b: any) => a + b) : 0}</span>  
+                                    <span className="font-[600]">{formatUSD(getOneTimeServices()?.length ? getOneTimeServices()?.map((item: any) => item?.service_subtotal)?.reduce((a: any, b: any) => a + b) : 0)}</span>  
                                 </div>
                             </div>
                             {summaryExpend?.upcoming && <div className="ms-8 mt-2">
@@ -809,7 +810,7 @@ export default function ServicesStep({
                                         <li className={`${index > 0 && 'mt-1'}`}>
                                             <div className="flex items-center justify-between">
                                                 <div className="text-[13px] text-[#525866]">{getOneTimeServicesLabel(item)}</div>
-                                                <div className="flex items-center gap-2"><span className="text-[13px] text-[#868C98]">(minimum)</span>{getOneTimeServicesPrice(item)}</div>
+                                                <div className="flex items-center gap-2"><span className="text-[13px] text-[#868C98]">(minimum)</span>{formatUSD(getOneTimeServicesPrice(item))}</div>
                                             </div>
                                         </li>
                                     </ul>
@@ -827,13 +828,13 @@ export default function ServicesStep({
                                         <li className={`${index > 0 && 'mt-1'}`}>
                                             <div className="flex items-center justify-between">
                                                 <div className="text-[13px] text-[#525866]">{`Price-range services (${item?.service_billing_type === 'RECURRING' ? 'Recurring' : item?.service_billing_type === 'ONE_OFF' ? 'One-time' : 'Deposit'})`}</div>
-                                                <div className="flex items-center gap-2"><span className="text-[13px] text-[#868C98]">(minimum)</span>{`$${item?.price_range_start} - $${item?.price_range_end}`}</div>
+                                                <div className="flex items-center gap-2"><span className="text-[13px] text-[#868C98]">(minimum)</span>{`${formatUSD(item?.price_range_start || 0)}` + ' - ' + `${formatUSD(item?.price_range_end || 0)}`}</div>
                                             </div>
                                         </li>
                                     </ul>
                                 ))}
-                                <div className="mt-2 text-[12px] text-[#868C98] italic">Please note: Final pricing will be confirmed after scope assessment.</div>
                             </div>}
+                            <div className="mt-2 text-[12px] text-[#868C98] italic">Please note: Final pricing will be confirmed after scope assessment.</div>
                         </div>
                         <hr className="my-3" />
                         <div>
@@ -845,7 +846,7 @@ export default function ServicesStep({
                                 </div>
                                 <div className="flex items-center gap-2">
                                     <span className="text-[13px] text-[#868C98] font-[600]">(minimum)</span>
-                                    <span className="font-[600]">{`$${getOneOffAcceptanceBills() + getDepositAcceptanceBills() + getReccAcceptanceBills()}`}</span>
+                                    <span className="font-[600]">{formatUSD(getOneOffAcceptanceBills() + getDepositAcceptanceBills())}</span>
                                 </div>
                             </div>
                             {summaryExpend?.payable && <div className="ms-8 mt-2">
@@ -853,21 +854,21 @@ export default function ServicesStep({
                                     <li>
                                         <div className="flex items-center justify-between">
                                             <div className="text-[13px] text-[#525866]">One-off services billed on proposal acceptance date</div>
-                                            <div className="flex items-center gap-2"><span className="text-[13px] text-[#868C98]">(minimum)</span>{`$${getOneOffAcceptanceBills()}`}</div>
+                                            <div className="flex items-center gap-2"><span className="text-[13px] text-[#868C98]">(minimum)</span>{formatUSD(getOneOffAcceptanceBills())}</div>
                                         </div>
                                     </li>
                                     <li className="mt-1">
                                         <div className="flex items-center justify-between">
                                             <div className="text-[13px] text-[#525866]">Deposits billed on proposal acceptance date</div>
-                                            <div className="flex items-center gap-2"><span className="text-[13px] text-[#868C98]">(minimum)</span>{`$${getDepositAcceptanceBills()}`}</div>
+                                            <div className="flex items-center gap-2"><span className="text-[13px] text-[#868C98]">(minimum)</span>{formatUSD(getDepositAcceptanceBills())}</div>
                                         </div>
                                     </li>
-                                    <li className="mt-1">
+                                    {/* <li className="mt-1">
                                         <div className="flex items-center justify-between">
                                             <div className="text-[13px] text-[#525866]">First cycle of recurring services starting on proposal acceptance</div>
                                             <div className="flex items-center gap-2"><span className="text-[13px] text-[#868C98]">(minimum)</span>{`$${getReccAcceptanceBills()}`}</div>
                                         </div>
-                                    </li>
+                                    </li> */}
                                 </ul>
                             </div>}
                         </div>

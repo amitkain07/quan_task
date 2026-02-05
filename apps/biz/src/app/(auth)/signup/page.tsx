@@ -269,6 +269,8 @@ function LoginSignUpPage() {
     setCurrentStep("signup");
     setErrorEmail(null);
     setEmail("");
+    setPassword("");
+    setConfirmPassword("");
     setSubmitting(false);
   };
 

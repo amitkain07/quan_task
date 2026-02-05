@@ -715,7 +715,7 @@ const ProposalServiceTable = ({
           <div className="flex items-center gap-1">
             <span>$</span>
             <input
-              disabled={item?.price_type == "INCLUDED"}
+              disabled={item?.price_type == "INCLUDED" || item?.is_optional || serviceData?.type == 'ONE_OFF'}
               type="text"
               className="w-[75px] text-[13px] border-b border-[#E5E5E5] focus:outline-none py-3"
               value={

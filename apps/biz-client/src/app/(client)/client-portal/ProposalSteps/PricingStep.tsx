@@ -141,7 +141,7 @@ export const PricingStep = ({
                         </div>
                         <div className="flex items-center gap-2">
                             <span className="text-[13px] text-[#868C98] font-[600]">(minimum)</span>
-                            <span className="font-[600]">{`${formatUSD(getDepositAcceptanceBills(validServices) + getReccAcceptanceBills(validServices))}`}</span>
+                            <span className="font-[600]">{`${formatUSD(getDepositAcceptanceBills(validServices) + getOneOffAcceptanceBills(validServices))}`}</span>
                         </div>
                     </div>
                     <div className="ms-8 mt-2">
@@ -158,12 +158,12 @@ export const PricingStep = ({
                                     <div className="flex items-center gap-2"><span className="text-[13px] text-[#868C98]">(minimum)</span>{`${formatUSD(getDepositAcceptanceBills(validServices))}`}</div>
                                 </div>
                             </li>
-                            <li className="mt-1">
+                            {/* <li className="mt-1">
                                 <div className="flex items-center justify-between">
                                     <div className="text-[13px] text-[#525866]">First cycle of recurring services starting on proposal acceptance</div>
                                     <div className="flex items-center gap-2"><span className="text-[13px] text-[#868C98]">(minimum)</span>{`${formatUSD(getReccAcceptanceBills(validServices))}`}</div>
                                 </div>
-                            </li>
+                            </li> */}
                         </ul>
                     </div>
                 </div>
