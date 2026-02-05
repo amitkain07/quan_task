@@ -1,8 +1,8 @@
 "use client";
 
-import { Button, Checkbox, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, getFullName, Input, Label, LabelInput, Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue, useToast } from "@spmfrontend/ui-components";
-import { ChevronLeft, ChevronRight, Dot, Eye, Loader2, PenLine, Plus, Save, Search, Trash2 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Button, Checkbox, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, getFullName, Input, Label, LabelInput, useToast } from "@spmfrontend/ui-components";
+import { ChevronLeft, ChevronRight, Dot, Eye, FileText, Loader2, PenLine, Plus, Save, Search, Trash2 } from "lucide-react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import countryList from 'country-list';
 import GeneralStep from "../GeneralStep";
 import AddClientDrawer from "../../common/CommonDrawer/AddClientDrawer";
@@ -339,6 +339,7 @@ export default function ProposalCreatePage() {
         video: false,
         brochure: false
     })
+    const [proposalTemplateList, setProposalTemplateList] = useState<any>([]);
     const [imageContentData, setImageContentData] = useState<{ file?: File;[key: string]: any } | null>(null);
     const [videoContentData, setVideoContentData] = useState('');
     const [brochureContentData, setBrochureContentData] = useState<{ file?: File;[key: string]: any } | null>(null);
@@ -477,6 +478,31 @@ export default function ProposalCreatePage() {
                 contract_end_date: getContractEndDate(generalData.contract_start_date, value)
             }));
         }
+    }
+
+    const handleSelectProposalTemplate = (templateId: any) => {
+        setGeneralData((prevData) => ({
+            ...prevData,
+            template_id: templateId
+        }))
+        getTemplateDetails(templateId);
+    }
+
+    const getTemplateDetails = async (templateId: any) => {
+        setProposalDataLoading(true);
+        await apiGet<any>(`template/proposal/details?template_id=${templateId}`).then((res) => {
+            if (res.data.success) {
+                setProposalDataLoading(false);
+                mapTemplateData(res.data.data);
+        }
+        }).catch((err) => {
+            setProposalDataLoading(false);
+            console.log('===Error in getting template list===', err);
+        })
+    }
+
+    const mapTemplateData = (data: any) => {
+        
     }
 
     const handleCustomLength = (value: any) => {
@@ -665,13 +691,6 @@ export default function ProposalCreatePage() {
 
     const handleSaveServies = async (saveDraft: boolean = false, givenNextStep: any = null) => {
         try {
-            if (selectedServiceData.length === 0 && givenNextStep == null) {
-                toast.push({
-                    message: 'Please add at least one service',
-                    type: 'error'
-                })
-                return;
-            }
             if (saveDraft) {
                 setSaveDraftLoading(true);
             } else {
@@ -715,7 +734,7 @@ export default function ProposalCreatePage() {
                 current_step: currentStep,
                 service_grand_total: getContractTotal(),
                 on_acceptance_amount: Number(getOneOffAcceptanceBills()) + Number(getDepositAcceptanceBills()),
-                service: allServices
+                service: allServices || []
             }
             let res = await apiPut<any>('/proposal', payload);
             if (res.data.success) {
@@ -897,7 +916,7 @@ export default function ProposalCreatePage() {
 
     const handleSaveNotificationData = async (saveDraft: boolean = false, givenNextStep: any = null) => {
         try {
-            if (selectedServiceData.length == 0 && givenNextStep == null) {
+            if (selectedServiceData.length == 0 && givenNextStep == null && !saveDraft) {
                 toast.push({
                     message: 'Please add at least one service.',
                     type: 'error'
@@ -1117,6 +1136,9 @@ export default function ProposalCreatePage() {
     }
 
     const handlePrevStep = () => {
+        introEditorLoadedRef.current = false;
+        termsLoadedRef.current = false;
+        nxtStpLoadedRef.current = false;
         const prevStep = stepOrder[stepOrder.indexOf(currentStep) - 1];
         const params = new URLSearchParams(searchParams.toString());
         params.set("step", prevStep);
@@ -1356,12 +1378,19 @@ export default function ProposalCreatePage() {
     }
 
     const handlePaymentData = (value: any, key: any) => {
-        setPayData((prevData: any) => ({
-            ...prevData,
-            [key]: value
-        }))
-        if (key == 'pay_method' && value == 'stripe' && value) {
-            connectStripe();
+        if (payData?.pay_method === value) {
+            setPayData((prevData: any) => ({
+                ...prevData,
+                [key]: ''
+            }))
+        } else {
+            setPayData((prevData: any) => ({
+                ...prevData,
+                [key]: value
+            }))
+            if (key == 'pay_method' && value == 'stripe' && value) {
+                connectStripe();
+            }
         }
     }
 
@@ -1377,13 +1406,15 @@ export default function ProposalCreatePage() {
             .then((res) => {
                 if (res.data.success) {
                     if (res?.data?.action && res?.data?.action == 'STRIPE_CONNECTED') {
-                        setStripeData(res?.data?.data?.stripeData);
+                        setStripeData(res?.data?.data);
                     } else if (res?.data?.action && res?.data?.action == 'STRIPE_ONBOARDING_REQUIRED') {
                         window.location.href = res?.data?.onboarding_url
                     }
+                    setStripeConnectLoading(false);
                 }
             })
         } catch (error) {
+            setStripeConnectLoading(false);
             console.log('===Error in connecting stripe===', error);
         }
     }
@@ -3004,6 +3035,22 @@ export default function ProposalCreatePage() {
         customfetch("proposalList", () => apiGet<any>(`/proposal/name/list`).then((r) => r.data));
     }
 
+    const getProposalTemplateList = async () => {
+        await apiGet<any>(`/template/proposal/name/list`).then((res) => {
+          if (res.data.success) {
+            let proposalTempList = res?.data?.data?.map((item: any) => {
+              return {
+                label: item.proposal_name,
+                value: item.id,
+              }
+            })
+            setProposalTemplateList(proposalTempList);
+          }
+        }).catch((err) => {
+          console.log('===Error in getting template list===', err);
+        })
+    }
+
     const getPackagesList = async () => {
         await apiGet<any>(`/package/name/list`)
             .then((res) => {
@@ -3391,6 +3438,7 @@ export default function ProposalCreatePage() {
         getServiceList();
         getPackagesList();
         getProposalList();
+        getProposalTemplateList();
     }, []);
 
     useEffect(() => {
@@ -3491,7 +3539,7 @@ export default function ProposalCreatePage() {
                     <Loader2 className="animate-spin mr-2" size={40} color="#4D4DFF" />
                 </div>
             )}
-            <div className={`${proposalDataLoading ? 'opacity-50 pointer-events-none' : ''}`}>
+            <div className={`${(proposalDataLoading || additionalDocLoading || stripeConnectLoading) ? 'opacity-50 pointer-events-none' : ''}`}>
                 <AddClientDrawer
                     clientData={clientData}
                     clientCreateLoading={clientCreateLoading}
@@ -3882,17 +3930,29 @@ export default function ProposalCreatePage() {
                     </div>
                     <div className="flex items-center gap-4">
                         <span className={`${getStatusClass()} flex items-center`}><Dot size={30} /> {proposalStatus}</span>
-                        <Select>
-                            <SelectTrigger className="w-[200px] h-[40px] rounded-[10px] data-[state=open]:shadow-[0px_0px_0px_4px_#4D4DFF33] data-[state=open]:border-[#4D4DFF]">
-                                <SelectValue placeholder="Use Template" />
-                            </SelectTrigger>
-                            <SelectContent className="border-[#E2E4E9] rounded-[16px]">
-                                <SelectGroup className="list">
-                                    {/* <SelectItem className="h-10" value="est">Eastern Standard Time (EST)</SelectItem> */}
-                                    <SelectItem className="h-10 flex items-center justify-center px-2 w-full" disabled value="none">No Template</SelectItem>
-                                </SelectGroup>
-                            </SelectContent>
-                        </Select>
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <div className="w-[10rem] flex items-center gap-1 border border-[#E2E4E9] rounded-[8px] px-4 py-[8px] cursor-pointer hover:border-[#4D4DFF] hover:text-[#4D4DFF] hover:bg-[#F2F3F9]">
+                                    <FileText size={18} className="" />
+                                    <span className="text-[13px]">Use Template</span>
+                                </div>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent
+                                align="end"
+                                sideOffset={8}
+                                className="w-70 h-[30rem] rounded-xl p-2 shadow-lg border-[#E2E4E9]"
+                            >
+                                {proposalTemplateList.map((item: any, index: any) => (
+                                    <React.Fragment key={index}>
+                                        <DropdownMenuItem
+                                            onClick={() => handleSelectProposalTemplate(item?.value)}
+                                        >
+                                            {item?.label}
+                                        </DropdownMenuItem>
+                                    </React.Fragment>
+                                ))}
+                            </DropdownMenuContent>
+                        </DropdownMenu>
                         <Button
                             variant='secondaryoutline'
                             className="flex gap-2 items-center"
@@ -4119,6 +4179,7 @@ export default function ProposalCreatePage() {
                         payData={payData}
                         handlePaymentData={handlePaymentData}
                         stripeData={stripeData}
+                        stripeConnectLoading={stripeConnectLoading}
                     />
                 }
                 {currentStep == 'Terms & Sign' &&
