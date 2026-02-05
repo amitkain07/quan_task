@@ -83,7 +83,7 @@ export default function KanbanView({ projects }: KanbanViewProps) {
       );
 
       toast.push({
-        message: "Project status updated",
+        message: "Project status updated.",
         type: "success",
       });
     } catch (err: any) {
