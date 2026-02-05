@@ -10,22 +10,9 @@ import {
 } from "@dnd-kit/core";
 import { Column } from "./Column";
 import { TaskCard } from "./TaskCard";
-import {
-  Deal,
-  Status,
-  Priority,
-  DrawerTab,
-} from "../../../proposal/deals/Types";
-import { Spinner, Skeleton } from "@spmfrontend/ui-components";
-import {
-  Search,
-  Filter,
-  LayoutGrid,
-  List,
-  Plus,
-  Settings,
-  Bell,
-} from "lucide-react";
+import { Deal, Status, DrawerTab, KanbanItem } from "./Types";
+import { Spinner } from "@spmfrontend/ui-components";
+import { Search, LayoutGrid, List, Settings, Bell } from "lucide-react";
 
 const columns: { id: Status; title: string }[] = [
   { id: "New Lead", title: "New Lead" },
@@ -38,10 +25,14 @@ const columns: { id: Status; title: string }[] = [
 ];
 
 type ViewMode = "board" | "list";
+type KanbanMode = "deal" | "project";
 
 export interface KanbanBoardProps {
   // Required props
-  deals: Deal[];
+
+  deals?: Deal[];
+  mode: KanbanMode;
+  items?: KanbanItem[];
 
   // Forecast value per status column (from API)
   forecastValuesByStatus?: Partial<Record<Status, number>>;
@@ -51,10 +42,10 @@ export interface KanbanBoardProps {
   onDealMove?: (
     dealId: string,
     newStatus: Status,
-    oldStatus: Status
+    oldStatus: Status,
   ) => void | Promise<void>;
   onAddDeal?: (status: Status) => void | Promise<void>;
-  onDealClick: (deal: Deal, tab?: DrawerTab) => void;
+  onDealClick?: (deal: Deal, tab?: DrawerTab) => void;
 
   // Optional customization
   columns?: { id: Status; title: string }[];
@@ -72,7 +63,7 @@ export interface KanbanBoardProps {
   // Advanced customization
   renderTaskCard?: (
     deal: Deal,
-    defaultCard: React.ReactNode
+    defaultCard: React.ReactNode,
   ) => React.ReactNode;
   renderHeader?: (defaultHeader: React.ReactNode) => React.ReactNode;
 
@@ -88,6 +79,8 @@ export interface KanbanBoardProps {
 
 export const KanbanBoard: React.FC<KanbanBoardProps> = ({
   deals,
+  mode,
+  items,
   forecastValuesByStatus = {},
   onDealCreate,
   onDealMove,
@@ -116,13 +109,19 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
 
   const boardColumns = customColumns || columns;
 
+  const dealData = useMemo(() => {
+    return mode === "deal" ? deals ?? [] : [];
+  }, [mode, deals]);
+
+  const projectData = useMemo(() => {
+    return mode === "project" ? items ?? [] : [];
+  }, [mode, items]);
+
   const [activeDeal, setActiveDeal] = useState<Deal | null>(null);
-  const [isAddDealModalOpen, setIsAddDealModalOpen] = useState(false);
-  const [addDealStatus, setAddDealStatus] = useState<Status>("New Lead");
+  const [activeProject, setActiveProject] = useState<KanbanItem | null>(null);
+  // const [isAddDealModalOpen, setIsAddDealModalOpen] = useState(false);
+  // const [addDealStatus, setAddDealStatus] = useState<Status>("New Lead");
   const [searchQuery, setSearchQuery] = useState("");
-  const [filterPriority, setFilterPriority] = useState<Priority | "all">("all");
-  // const [filterType, setFilterType] = useState<IssueType | 'all'>('all');
-  const [filterAssignee, setFilterAssignee] = useState<string>("all");
   const [viewMode, setViewMode] = useState<ViewMode>("board");
 
   const sensors = useSensors(
@@ -130,14 +129,14 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
       activationConstraint: {
         distance: 8,
       },
-    })
+    }),
   );
 
   // Get unique assignees for filter
-  const assignees = useMemo(() => {
-    const unique = new Set(deals.map((d) => d.owner).filter(Boolean));
-    return Array.from(unique) as string[];
-  }, [deals]);
+  // const assignees = useMemo(() => {
+  //   const unique = new Set(deals.map((d) => d.owner).filter(Boolean));
+  //   return Array.from(unique) as string[];
+  // }, [deals]);
 
   // Filter tasks
   // const filteredTasks = useMemo(() => {
@@ -161,7 +160,9 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
   // }, [deals, searchQuery, filterPriority, filterType, filterAssignee, enableSearch, enableFilters]);
 
   // Group tasks by status
-  const tasksByStatus = useMemo(() => {
+  const dealsByStatus = useMemo(() => {
+    if (mode !== "deal") return null;
+
     const grouped: Record<Status, Deal[]> = {
       "New Lead": [],
       Prospecting: [],
@@ -172,28 +173,56 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
       Lost: [],
     };
 
-    deals.forEach((task) => {
-      if (grouped[task.status]) {
-        grouped[task.status].push(task);
+    dealData.forEach((deal) => {
+      grouped[deal.status].push(deal);
+    });
+
+    return grouped;
+  }, [mode, dealData]);
+
+  const projectsByStatus = useMemo(() => {
+    if (mode !== "project") return null;
+
+    const grouped: Record<Status, KanbanItem[]> = {
+      "New Lead": [],
+      Prospecting: [],
+      Qualified: [],
+      "Proposal Sent": [],
+      Negotiating: [],
+      Won: [],
+      Lost: [],
+    };
+
+    projectData.forEach((item) => {
+      if (item.status in grouped) {
+        grouped[item.status as Status].push(item);
       }
     });
 
     return grouped;
-  }, [deals]);
+  }, [mode, projectData]);
 
   const handleDragStart = (event: DragStartEvent) => {
-    const deal = deals.find((t) => t.id === event.active.id);
-    setActiveDeal(deal || null);
-  };
+    if (mode === "deal") {
+      const deal = dealData.find((d) => d.id === event.active.id);
+      setActiveDeal(deal || null);
+    }
 
+    if (mode === "project") {
+      const project = projectData.find((p) => p.id === event.active.id);
+      setActiveProject(project || null);
+    }
+  };
   const handleDragEnd = async (event: DragEndEvent) => {
-    const { active, over } = event;
     setActiveDeal(null);
+    setActiveProject(null);
+    if (mode !== "deal") return;
+    const { active, over } = event;
 
     if (!over) return;
 
     const dealId = active.id as string;
-    const deal = deals.find((t) => t.id === dealId);
+    const deal = dealData.find((t) => t.id === dealId);
     if (!deal) return;
 
     // Determine the new status
@@ -215,7 +244,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
       newStatus = over.id as Status;
     } else {
       // Dropped on a task - find the task's column
-      const droppedOnTask = deals.find((t) => t.id === over.id);
+      const droppedOnTask = dealData.find((t) => t.id === over.id);
       if (!droppedOnTask) return;
       newStatus = droppedOnTask.status;
     }
@@ -238,23 +267,23 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
 
   const handleAddDeal = (status: Status) => {
     if (onAddDeal) {
-      onAddDeal(status);
+      onAddDeal?.(status);
       return;
     }
 
-    setAddDealStatus(status);
-    setIsAddDealModalOpen(true);
+    // setAddDealStatus(status);
+    // setIsAddDealModalOpen(true);
   };
 
-  const handleDealAdded = async (newDeal: Deal) => {
-    if (onDealCreate) {
-      try {
-        await onDealCreate(newDeal);
-      } catch (error) {
-        console.error("Error creating deal:", error);
-      }
-    }
-  };
+  // const handleDealAdded = async (newDeal: Deal) => {
+  //   if (onDealCreate) {
+  //     try {
+  //       await onDealCreate(newDeal);
+  //     } catch (error) {
+  //       console.error("Error creating deal:", error);
+  //     }
+  //   }
+  // };
 
   // const activeFiltersCount = [
   //     filterPriority !== 'all',
@@ -431,14 +460,21 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                   <span className="text-slate-600">Total:</span>
                   {/* <span className="font-semibold text-slate-900">{filteredTasks.length}</span> */}
                 </div>
-                {boardColumns.map((col) => (
-                  <div key={col.id} className="flex items-center gap-2">
-                    <span className="text-slate-600">{col.title}:</span>
-                    <span className="font-semibold text-slate-900">
-                      {tasksByStatus[col.id]?.length || 0}
-                    </span>
-                  </div>
-                ))}
+                {boardColumns.map((col) => {
+                  const count =
+                    mode === "deal"
+                      ? dealsByStatus?.[col.id]?.length ?? 0
+                      : projectsByStatus?.[col.id]?.length ?? 0;
+
+                  return (
+                    <div key={col.id} className="flex items-center gap-2">
+                      <span className="text-slate-600">{col.title}:</span>
+                      <span className="font-semibold text-slate-900">
+                        {count}
+                      </span>
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>
@@ -459,7 +495,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
       (entries) => {
         if (entries[0]?.isIntersecting) onLoadMore();
       },
-      { root, rootMargin: "100px", threshold: 0 }
+      { root, rootMargin: "100px", threshold: 0 },
     );
     observer.observe(el);
     return () => observer.disconnect();
@@ -484,12 +520,18 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
             >
               <div className="flex gap-4 pb-4 scrollbar-thin ">
                 {boardColumns.map((column) => {
-                  const columnDeals = tasksByStatus[column.id] || [];
+                  const columnItems =
+                    mode === "deal"
+                      ? dealsByStatus?.[column.id] ?? []
+                      : projectsByStatus?.[column.id] ?? [];
 
-                  const columnTotalValue = columnDeals.reduce(
-                    (sum, deal) => sum + deal.value,
-                    0
-                  );
+                  const columnTotalValue =
+                    mode === "deal"
+                      ? columnItems.reduce(
+                          (sum, deal) => sum + (deal as Deal).value,
+                          0,
+                        )
+                      : 0;
                   const forecastValue =
                     forecastValuesByStatus[column.id] ?? columnTotalValue;
 
@@ -498,8 +540,12 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                       key={column.id}
                       id={column.id}
                       title={column.title}
-                      deals={columnDeals}
-                      onDealClick={onDealClick}
+                      deals={columnItems as Deal[]}
+                      projects={columnItems as KanbanItem[]}
+                      onDealClick={(deal, tab) => {
+                        onDealClick?.(deal, tab);
+                      }}
+                      mode={mode}
                       onAddDeal={handleAddDeal}
                       updatingDealId={updatingDealId}
                       totalValue={columnTotalValue}
@@ -525,11 +571,26 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                   </div>
                 </div>
               )}
-
               <DragOverlay>
-                {activeDeal && (
+                {mode === "deal" && activeDeal && (
                   <div className="rotate-3 scale-105">
-                    <TaskCard deal={activeDeal} onTaskClick={onDealClick} />
+                    <TaskCard
+                      deal={activeDeal}
+                      mode="deal"
+                      onTaskClick={(deal, tab) => {
+                        onDealClick?.(deal, tab);
+                      }}
+                    />
+                  </div>
+                )}
+
+                {mode === "project" && activeProject && (
+                  <div className="rotate-3 scale-105">
+                    <TaskCard
+                      project={activeProject } 
+                      mode="project"
+                      onTaskClick={() => {}}
+                    />
                   </div>
                 )}
               </DragOverlay>

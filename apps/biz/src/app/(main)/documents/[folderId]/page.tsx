@@ -24,7 +24,7 @@ import {
   Checkbox,
 } from "@spmfrontend/ui-components";
 import Image from "next/image";
-import DocumentsTableView from "../components/DocumentsTableView";
+import DocumentsTableView from "../../common/CommonTable/ListTableView";
 import ViewFileModal from "../components/ViewFileModal";
 import UploadFileModal from "../components/UploadFileModal";
 import { useDataStore } from "@/app/store/data.store";

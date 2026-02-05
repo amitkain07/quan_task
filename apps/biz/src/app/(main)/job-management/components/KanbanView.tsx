@@ -1,58 +1,64 @@
 "use client";
-import type { Deal, Status, Priority } from "../../proposal/deals/Types";
-import { ProjectStatus } from "../dummy";
-import { KanbanBoard } from "../../common/kanban/board/KanbanBoard";
 
-const projectStatusToKanbanStatus: Record<ProjectStatus, Status> = {
+import { KanbanBoard } from "../../common/kanban/board/KanbanBoard";
+import {
+  Project,
+  ProjectStatus,
+  Status,
+} from "../../common/kanban/board/Types";
+
+export type KanbanItem<T = Project> = {
+  id: string | number;
+  title: string;
+  status: Status;
+  owner?: string;
+  client?: string;
+  startDate?: Date;
+  endDate?: Date;
+  progress?: number;
+  proposal?: string;
+  raw: T;
+};
+
+const projectStatusToStatus: Record<ProjectStatus, Status> = {
   NotStarted: "New Lead",
   InProgress: "Prospecting",
   OnHold: "Negotiating",
   Ended: "Won",
 };
 
-export function projectToDeal(project: {
-  id: string;
-  title: string;
-  status: ProjectStatus;
-  owner?: { name?: string };
-  client?: { name?: string };
-  progress?: number;
-  proposal?: string;
-  startDate?: string;
-}): Deal {
-  const now = new Date();
+const projectColumns: { id: Status; title: string }[] = [
+  { id: "New Lead", title: "Not Started" },
+  { id: "Prospecting", title: "In Progress" },
+  { id: "Negotiating", title: "On Hold" },
+  { id: "Won", title: "Ended" },
+];
 
-  return {
-    id: project.id,
-    dealName: project.title ?? "Untitled Project",
-    company: project.client?.name ?? "—",
-    client: project.client?.name ?? "—",
-    status: projectStatusToKanbanStatus[project.status] ?? "New Lead",
-    value: project.progress ?? 0,
-    owner: project.owner?.name ?? "Unassigned",
-    proposal: project.proposal ? [project.proposal] : [],
-    priority: "Medium" as Priority,
-    contactName: project.owner?.name ?? "—",
-    email: "—",
-    phone: "—",
-    projectedCloseDate: now,
-    createdAt: now,
-    updatedAt: now,
-    uploadedAt: now.toISOString(),
-    uploadedBy: project.owner?.name ?? "System",
-    otherDocs: null,
-  };
+interface KanbanViewProps {
+  projects: Project[];
 }
 
-export default function KanbanView({ projects }: { projects: any[] }) {
-  const deals: Deal[] = projects.map(projectToDeal);
+export default function KanbanView({ projects }: KanbanViewProps) {
+  const items: KanbanItem<Project>[] = projects.map((project) => ({
+    id: project.id,
+    title: project.title,
+    status: projectStatusToStatus[project.status],
+    owner: project.owner.name,
+    client: project.client.name,
+    startDate: new Date(project.startDate),
+    endDate: new Date(project.endDate),
+    progress: project.progress,
+    proposal: project.proposal,
+
+    raw: project,
+  }));
 
   return (
-    <div className="w-full min-w-0 flex-1 min-h-0 overflow-x-auto">
+    <div className="w-full overflow-x-auto">
       <KanbanBoard
-        deals={deals}
-        onDealClick={() => {}}
-        onDealMove={() => {}}
+        mode="project"
+        items={items}
+        columns={projectColumns}
         style={{
           showHeader: false,
           showStats: false,

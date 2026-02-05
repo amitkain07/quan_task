@@ -7,7 +7,7 @@ import {
   Input,
 } from "@spmfrontend/ui-components";
 import { ChevronDown, ListFilter, Plus, Search } from "lucide-react";
-import { Projects } from "./dummy";
+import { dummyProjects } from "./dummy";
 import Image from "next/image";
 import { useState } from "react";
 import KanbanView from "./components/KanbanView";
@@ -47,7 +47,7 @@ export default function JobManagementPage() {
         </div>
       </div>
       <div>
-        {Projects?.length > 0 ? (
+        {dummyProjects?.length > 0 ? (
           <div className="mt-6">
             <div className="  flex  justify-between gap-3 w-full min-w-0">
               <div className="relative w-full sm:max-w-80">
@@ -117,7 +117,7 @@ export default function JobManagementPage() {
             <>
               {view === "kanban" ? (
                 <div className=" min-h-[78vh] max-h-[78vh] mt-3 py-4 overflow-y-auto">
-                  <KanbanView projects={Projects} />
+                  <KanbanView projects={dummyProjects} />
                 </div>
               ) : (
                 <div className="bg-[#F2F3F9] rounded-lg min-h-[78vh] mt-3 px-2 py-4">

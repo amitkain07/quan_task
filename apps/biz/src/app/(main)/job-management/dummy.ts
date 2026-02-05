@@ -1,29 +1,5 @@
-export type ProjectStatus =
-  | "NotStarted"
-  | "InProgress"
-  | "OnHold"
-  | "Ended";
-
-export type Project = {
-  id: string;
-  title: string;
-  status: ProjectStatus;
-  startDate: string;
-  endDate: string;
-  client: {
-    name: string;
-    avatar: string;
-  };
-  owner: {
-    name: string;
-    avatar: string;
-  };
-  proposal: string;
-  progress: number;
-};
-
-
-export const Projects:Project[]= [
+import { Project } from "../common/kanban/board/Types";
+export const dummyProjects: Project[] = [
   {
     id: "p1",
     title: "Website Redesign",
@@ -55,7 +31,7 @@ export const Projects:Project[]= [
       name: "Evelyn",
       avatar: "E",
     },
-    proposal: "Mobile App Launch Plan",
+    proposal: "Mobile App Launch Proposal",
     progress: 0,
   },
   {
@@ -70,49 +46,15 @@ export const Projects:Project[]= [
     },
     owner: {
       name: "Omar",
-      avatar: "M",
+      avatar: "O",
     },
-    proposal: "Revamp Website Docs",
+    proposal: "Revamp Website Design Doc",
     progress: 40,
   },
   {
     id: "p4",
-    title: "User Experience Testing",
-    status: "OnHold",
-    startDate: "2026-02-15",
-    endDate: "2026-05-15",
-    client: {
-      name: "Emily Chen",
-      avatar: "/avatars/emily-chen.png",
-    },
-    owner: {
-      name: "Ethan",
-      avatar: "A",
-    },
-    proposal: "UX Testing Report",
-    progress: 30,
-  },
-  {
-    id: "p5",
-    title: "Mobile App Development",
-    status: "OnHold",
-    startDate: "2026-03-01",
-    endDate: "2026-08-30",
-    client: {
-      name: "Michael Lee",
-      avatar: "/avatars/michael.png",
-    },
-    owner: {
-      name: "Maria",
-      avatar: "A",
-    },
-    proposal: "Mobile App Development",
-    progress: 10,
-  },
-  {
-    id: "p6",
     title: "E-commerce Integration",
-    status: "Ended",
+    status: "InProgress",
     startDate: "2026-03-01",
     endDate: "2026-05-15",
     client: {
@@ -121,15 +63,15 @@ export const Projects:Project[]= [
     },
     owner: {
       name: "Maya",
-      avatar: "N",
+      avatar: "M",
     },
-    proposal: "E-commerce Integration",
-    progress: 100,
+    proposal: "E-commerce Integration Plan",
+    progress: 65,
   },
   {
-    id: "p7",
+    id: "p5",
     title: "SEO Optimization",
-    status: "Ended",
+    status: "InProgress",
     startDate: "2026-01-20",
     endDate: "2026-02-20",
     client: {
@@ -140,58 +82,92 @@ export const Projects:Project[]= [
       name: "Sam",
       avatar: "S",
     },
-    proposal: "SEO Optimization Plan",
-    progress: 100,
+    proposal: "SEO Roadmap Document",
+    progress: 85,
+  },
+  {
+    id: "p6",
+    title: "User Experience Testing",
+    status: "OnHold",
+    startDate: "2026-02-15",
+    endDate: "2026-05-15",
+    client: {
+      name: "Emily Chen",
+      avatar: "/avatars/emily-chen.png",
+    },
+    owner: {
+      name: "Ethan",
+      avatar: "E",
+    },
+    proposal: "User Experience Testing Report",
+    progress: 30,
+  },
+  {
+    id: "p7",
+    title: "Mobile App Development",
+    status: "OnHold",
+    startDate: "2026-03-01",
+    endDate: "2026-08-30",
+    client: {
+      name: "Michael Lee",
+      avatar: "/avatars/michael.png",
+    },
+    owner: {
+      name: "Maria",
+      avatar: "M",
+    },
+    proposal: "Mobile App Development Spec",
+    progress: 10,
   },
   {
     id: "p8",
-    title: "Quarterly Financial Review",
+    title: "Mobile App Update",
     status: "Ended",
-    startDate: "2026-03-01",
-    endDate: "2026-05-15",
+    startDate: "2026-02-15",
+    endDate: "2026-04-30",
     client: {
-      name: "Michael Smith",
-      avatar: "/avatars/michael-smith.png",
+      name: "Emily Carter",
+      avatar: "/avatars/emily.png",
     },
     owner: {
-      name: "Sarah Johnson",
-      avatar: "A",
+      name: "Ethan",
+      avatar: "E",
     },
-    proposal: "Financial Review Q1",
+    proposal: "Mobile App Update Changelog",
     progress: 100,
   },
   {
     id: "p9",
-    title: "Vendor Contract Negotiation",
-    status: "NotStarted",
-    startDate: "2026-07-18",
-    endDate: "2026-09-30",
+    title: "CRM System Implementation",
+    status: "Ended",
+    startDate: "2026-01-10",
+    endDate: "2026-03-20",
     client: {
-      name: "Chris Martin",
-      avatar: "/avatars/chris.png",
+      name: "David Wilson",
+      avatar: "/avatars/david.png",
     },
     owner: {
-      name: "Nora",
-      avatar: "E",
+      name: "Diana",
+      avatar: "D",
     },
-    proposal: "Vendor Contracts",
-    progress: 0,
+    proposal: "CRM Implementation Strategy",
+    progress: 100,
   },
   {
     id: "p10",
-    title: "New Feature Development",
+    title: "Cloud Migration Project",
     status: "InProgress",
-    startDate: "2026-12-20",
-    endDate: "2027-01-30",
+    startDate: "2026-02-01",
+    endDate: "2026-07-31",
     client: {
-      name: "Sophie Taylor",
-      avatar: "/avatars/sophie.png",
+      name: "Tech Solutions Inc",
+      avatar: "/avatars/tech-solutions.png",
     },
     owner: {
-      name: "Tom Harris",
-      avatar: "J",
+      name: "Chris",
+      avatar: "C",
     },
-    proposal: "Vendor Contracts",
+    proposal: "Cloud Migration Blueprint",
     progress: 55,
   },
 ];

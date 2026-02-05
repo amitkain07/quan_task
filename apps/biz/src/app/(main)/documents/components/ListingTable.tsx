@@ -23,7 +23,7 @@ import {
 
 import Image from "next/image";
 import DocumentsGridView from "./DocumentGridVeiw";
-import DocumentsTableView from "./DocumentsTableView";
+import DocumentsTableView from "../../common/CommonTable/ListTableView";
 import ViewFileModal from "./ViewFileModal";
 import { useDataStore } from "@/app/store/data.store";
 import { apiGet, apiDelete, apiPost } from "@/app/helper/api";
@@ -154,7 +154,6 @@ export default function ListingTable({ setOpenUploadFile, setEditDocId }: any) {
 
       zip.file(file.name || "document", blob);
 
-      
       const zipBlob = await zip.generateAsync({ type: "blob" });
       saveAs(zipBlob, `${file.name || "document"}`);
     } catch (e) {
@@ -189,7 +188,6 @@ export default function ListingTable({ setOpenUploadFile, setEditDocId }: any) {
           zip.file(file.name || "file", blob);
         }),
       );
-      
 
       const zipBlob = await zip.generateAsync({ type: "blob" });
       const date = new Date().toISOString().slice(0, 10);

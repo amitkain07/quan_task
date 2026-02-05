@@ -24,7 +24,7 @@ interface ListTableProps<T extends { id: string }> {
   setSelectedIds: React.Dispatch<React.SetStateAction<string[]>>;
 }
 
-export default function DocumentsTableView<T extends { id: string }>({
+export default function ListTableView<T extends { id: string }>({
   columns,
   data,
   renderRow,

@@ -212,7 +212,7 @@ export default function DealsListPage() {
   const [selectedSort, setSelectedSort] = useState("TITLE_ASC");
   const [selectedStatuses, setSelectedStatuses] = useState<Status[]>([]);
   const [selectedPriority, setSelectedPriority] = useState<Priority | null>(
-    null
+    null,
   );
   const [recentActivity, setRecentActivity] = useState<string>("");
   const [selectedProposal, setSelectedProposal] = useState<string>("");
@@ -253,7 +253,7 @@ export default function DealsListPage() {
         .then((r) => r.data)
         .catch((err) => {
           console.log("error in getting user list", err);
-        })
+        }),
     );
   };
 
@@ -263,7 +263,7 @@ export default function DealsListPage() {
         .then((r) => r.data)
         .catch((err) => {
           console.log("error in getting proposal list", err);
-        })
+        }),
     );
   };
 
@@ -273,7 +273,7 @@ export default function DealsListPage() {
         .then((r) => r.data)
         .catch((err) => {
           console.log("error in getting client list", err);
-        })
+        }),
     );
   };
 
@@ -296,7 +296,7 @@ export default function DealsListPage() {
       flat = data;
     } else {
       flat = Object.values(data).flatMap(
-        (v: any) => v?.items || (Array.isArray(v) ? v : [])
+        (v: any) => v?.items || (Array.isArray(v) ? v : []),
       ) as ApiDeal[];
     }
     return flat.map(mapApiDealToDeal);
@@ -456,12 +456,12 @@ export default function DealsListPage() {
     if (selectedStatuses?.length)
       params.set(
         "status",
-        selectedStatuses.map((s) => statusToApiMap[s] || s).join(",")
+        selectedStatuses.map((s) => statusToApiMap[s] || s).join(","),
       );
     if (selectedPriority)
       params.set(
         "priority",
-        priorityToApiMap[selectedPriority] || selectedPriority
+        priorityToApiMap[selectedPriority] || selectedPriority,
       );
     if (
       minValue != null &&
@@ -563,7 +563,7 @@ export default function DealsListPage() {
           ...deal,
           deal_id: String((deal as Deal).id),
           priority: toDealFormPriority(
-            (deal as Deal).priority ?? (deal as ApiDeal).priority
+            (deal as Deal).priority ?? (deal as ApiDeal).priority,
           ),
         };
     setDealForm(form);
@@ -600,7 +600,7 @@ export default function DealsListPage() {
 
   const buildDealUpdatePayloadFromRaw = (
     rawDeal: ApiDeal,
-    newProposalIds: string[]
+    newProposalIds: string[],
   ): Record<string, any> => {
     const projectedDate = rawDeal.projected_close_date
       ? new Date(rawDeal.projected_close_date)
@@ -695,7 +695,7 @@ export default function DealsListPage() {
 
   const sendDealWithFile = async (
     payload: Record<string, any>,
-    method: "POST" | "PUT"
+    method: "POST" | "PUT",
   ) => {
     const formData = new FormData();
     Object.entries(payload).forEach(([key, value]) => {
@@ -723,13 +723,13 @@ export default function DealsListPage() {
         method,
         headers: { Authorization: `Bearer ${token}` },
         body: formData,
-      }
+      },
     );
     const data = await res.json();
     if (!res.ok || !data.success) {
       throw new Error(
         data.message ||
-          `Failed to ${method === "POST" ? "create" : "update"} deal`
+          `Failed to ${method === "POST" ? "create" : "update"} deal`,
       );
     }
     return data;
@@ -800,7 +800,7 @@ export default function DealsListPage() {
       flat = data;
     } else {
       flat = Object.values(data).flatMap(
-        (v: any) => v?.items || (Array.isArray(v) ? v : [])
+        (v: any) => v?.items || (Array.isArray(v) ? v : []),
       ) as ApiDeal[];
     }
     return flat.find((d) => d.id === id) || null;
@@ -808,7 +808,7 @@ export default function DealsListPage() {
 
   const handleDealClick = (
     deal: Deal | ApiDeal,
-    tab: DrawerTab = "contact"
+    tab: DrawerTab = "contact",
   ) => {
     setOpenDealDrawer(false);
     const isApiDeal = "deal_name" in deal;
@@ -833,7 +833,7 @@ export default function DealsListPage() {
   const handleAttachProposals = async (
     dealId: string,
     proposalIds: string[],
-    rawDealFromDrawer?: ApiDeal
+    rawDealFromDrawer?: ApiDeal,
   ) => {
     const raw =
       rawDealFromDrawer ?? selectedDealRaw ?? getRawDealFromId(dealId);
@@ -848,13 +848,14 @@ export default function DealsListPage() {
     }
     const newProposalNames = proposalIds
       .map(
-        (id) => proposalOptionsForMultiSelect.find((p) => p.value === id)?.label
+        (id) =>
+          proposalOptionsForMultiSelect.find((p) => p.value === id)?.label,
       )
       .filter(Boolean) as string[];
     const updatedRaw = { ...raw, proposal_ids: proposalIds };
     setSelectedDealRaw(updatedRaw);
     setSelectedDeal((prev) =>
-      prev ? { ...prev, proposal: newProposalNames } : prev
+      prev ? { ...prev, proposal: newProposalNames } : prev,
     );
     if (view === "table") fetchDealsTableList();
     else {
@@ -866,7 +867,7 @@ export default function DealsListPage() {
   const handleDealMove = async (
     dealId: string,
     newStatus: Status,
-    _oldStatus: Status
+    _oldStatus: Status,
   ) => {
     setIsStatusUpdating(true);
     setUpdatingDealId(dealId);
@@ -969,7 +970,7 @@ export default function DealsListPage() {
         }
 
         return `"${String(value).replace(/"/g, '""')}"`;
-      }).join(",")
+      }).join(","),
     );
 
     return [headerRow, ...rows].join("\n");
@@ -1000,7 +1001,7 @@ export default function DealsListPage() {
         view === "kanban" ? "/deal/kanban/list" : "/deal/table/list";
 
       const res = await apiGet<any>(
-        `${endpoint}?is_export=true${filterParams ? `&${filterParams}` : ""}`
+        `${endpoint}?is_export=true${filterParams ? `&${filterParams}` : ""}`,
       );
 
       let data = res?.data?.data || res?.data || [];
@@ -1018,7 +1019,7 @@ export default function DealsListPage() {
 
       downloadCSV(
         csv,
-        `deal_${view}_list_${format(new Date(), "yyyy-MM-dd_HH-mm")}.csv`
+        `deal_${view}_list_${format(new Date(), "yyyy-MM-dd_HH-mm")}.csv`,
       );
 
       toast.push({ message: "Deals exported successfully", type: "success" });
@@ -1235,7 +1236,7 @@ export default function DealsListPage() {
                                 {selectedStatuses.length > 0
                                   ? statusOptions
                                       .filter((x) =>
-                                        selectedStatuses.includes(x.value)
+                                        selectedStatuses.includes(x.value),
                                       )
                                       .map((x) => x.label)
                                       .join(", ")
@@ -1254,7 +1255,7 @@ export default function DealsListPage() {
                           >
                             {statusOptions.map((item) => {
                               const isChecked = selectedStatuses.includes(
-                                item.value
+                                item.value,
                               );
 
                               return (
@@ -1264,7 +1265,7 @@ export default function DealsListPage() {
                                     setSelectedStatuses((prev) =>
                                       prev.includes(item.value)
                                         ? prev.filter((v) => v !== item.value)
-                                        : [...prev, item.value]
+                                        : [...prev, item.value],
                                     );
                                   }}
                                   className={`flex items-center justify-between px-3 py-2 rounded-md cursor-pointer text-sm
@@ -1329,7 +1330,7 @@ export default function DealsListPage() {
                                   />
                                   {
                                     priorityOptions.find(
-                                      (p) => p.value === selectedPriority
+                                      (p) => p.value === selectedPriority,
                                     )?.label
                                   }
                                 </span>
@@ -1553,6 +1554,7 @@ export default function DealsListPage() {
               <div className="w-full min-w-0 flex-1 flex flex-col min-h-0 overflow-hidden">
                 <div className="w-full min-w-0 flex-1 min-h-0 overflow-x-auto overflow-y-hidden">
                   <KanbanBoard
+                   mode="deal"
                     deals={kanbanDeals}
                     forecastValuesByStatus={forecastValuesByStatus}
                     onDealMove={handleDealMove}
