@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Checkbox, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, getFullName, Input, Label, LabelInput, useToast } from "@spmfrontend/ui-components";
+import { Button, Checkbox, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Drawer, DrawerContent, DrawerHeader, DrawerTitle, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, getFullName, Input, Label, LabelInput, useToast } from "@spmfrontend/ui-components";
 import { ChevronLeft, ChevronRight, Dot, Eye, FileText, Loader2, PenLine, Plus, Save, Search, Trash2 } from "lucide-react";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import countryList from 'country-list';
@@ -17,7 +17,7 @@ import TermsAndSign from "../TermsAndSign";
 import NextStep from "../NextStep";
 import SaveTemplateDrawer from "../../common/CommonDrawer/SaveTemplateDrawer";
 import NotificationStep from "../NotificationStep";
-import { isLexicalEmpty, isValidMail, lightenHex } from "@/lib/utils";
+import { getLexicalTextLength, isLexicalEmpty, isValidMail, lightenHex } from "@/lib/utils";
 import ThemeStep from "../ThemeStep";
 import { apiDelete, apiGet, apiPost, apiPut } from "@/app/helper/api";
 import { useDataStore } from "@/app/store/data.store";
@@ -28,7 +28,58 @@ import { v4 as uuidv4 } from 'uuid';
 import AdditionalDocStep, { AdditionalDocStepRef } from "../AdditionDocStpe";
 import { groupBy } from 'lodash';
 import { initialIntroEditorValue, initialMailNotifiEditorValue, initialNextStepsEditorValue, initialTermsEditorValue } from "../../common/DefaultEditorValues";
+import * as yup from 'yup';
 import { PaymentStep } from "../PaymentStep";
+import AddService from "../AddService";
+import { initialFormData } from "../services/ServiceFormData";
+
+const tagOptions = [
+    { label: "Branding", value: "BRANDING" },
+    { label: "Design", value: "DESIGN" },
+    { label: "Development", value: "DEVELOPMENT" },
+    { label: "Consulting", value: "CONSULTING" },
+    { label: "Accounting", value: "ACCOUNTING" },
+    { label: "Compliance", value: "COMPLIANCE" },
+    { label: "Marketing", value: "MARKETING" },
+    { label: "Strategy", value: "STRATEGY" },
+]
+const deliveryOptions = [
+    { label: "1 Day", value: "1_day" },
+    { label: "2 Days", value: "2_days" },
+    { label: "3 Days", value: "3_days" },
+    { label: "4 Days", value: "4_days" },
+    { label: "5 Days", value: "5_days" },
+    { label: "1 Week", value: "1_week" },
+    { label: "2 Weeks", value: "2_weeks" },
+    { label: "1 Month", value: "1_month" },
+    { label: "6 Weeks", value: "6_weeks" },
+    { label: "2 Months", value: "2_months" },
+    { label: "3 Months", value: "3_months" },
+]
+const billingTypeOptions = [
+    { label: "Recurring", value: "RECURRING" },
+    { label: "One Off", value: "ONE_OFF" },
+    // { label: "Deposit", value: "DIPOSIT" }
+]
+const priceTypeOptions = [
+    { label: "Fixed", value: "FIXED" },
+    { label: "Unit Price", value: "UNIT_PRICE" },
+    { label: "Minimum Price", value: "MINIMUM_PRICE" },
+    { label: "Price Range", value: "PRICE_RANGE" },
+    { label: 'Included', value: 'INCLUDED' }
+]
+const priceChargeTypeOptions = [
+    { label: "Per Day", value: "PER_DAY" },
+    { label: "Per Week", value: "PER_WEEK" },
+    { label: "Per Month", value: "PER_MONTH" },
+    { label: "Per Year", value: "PER_YEAR" }
+]
+const taxRateOptions = [
+    { label: "0%", value: '0' },
+    { label: "5%", value: '5' },
+    { label: "10%", value: '10' },
+    { label: "Custom", value: 'custom' },
+]
 
 type Step = "General" | "Introduction" | "Services" | "Add. Docs." | "Payments" | "Terms & Sign" | "Next Step" | "Theme" | "Notification";
 
@@ -244,6 +295,7 @@ export default function ProposalCreatePage() {
     const [calendarOpen, setCalendarOpen] = useState(false)
     const [billingCalendarOpen, setBillingCalendarOpen] = useState(false)
     const [showAddClientDrawer, setShowAddClientDrawer] = useState(false);
+    const [showAddServiceDrawer, setShowAddServiceDrawer] = useState(false);
     const [showAddIntroTempDrawer, setShowAddIntroTempDrawer] = useState(false);
     const [showAddTermsTempDrawer, setShowAddTermsTempDrawer] = useState(false);
     const [showAddNxtStpTempDrawer, setShowAddNxtStpTempDrawer] = useState(false);
@@ -282,6 +334,54 @@ export default function ProposalCreatePage() {
     const [nxtStpData, setNxtStpData] = useState<any>({
         template_id: null,
     })
+    const [loading, setLoading] = useState(false);
+    const [formData, setFormData] = useState(initialFormData);
+    const [errors, setErrors] = useState<Record<string, string>>({});
+    let serviceSchema = yup.object({
+        serviceName: yup.string().required("Service Name is required."),
+        tags: yup.array().min(1, "Category is required.").required("Category is required."),
+        taxCustomRate: yup.number().max(100, "Tax rate must be less than 100%").min(0, "Tax rate must be greater than 0%").optional(),
+    })
+    let serviceLimitSchema = yup.object({
+        revisionLimit: yup.number().required("Revision Limit is required"),
+        deliveryTime: yup.string().required("Delivery Time is required"),
+        supportPeriod: yup.string().required("Support Period is required"),
+    })
+    let pricingSchema = yup.object({
+        currency: yup.string().required("Currency is required"),
+        amount: yup.string().required("Amount is required"),
+    })
+    let priceRangeSchema = yup.object({
+        minAmount: yup.string().required("Min Amount is required").test(
+            "min-less-than-max",
+            "Min Amount must be less than Max Amount",
+            function (min) {
+                const { maxAmount } = this.parent;
+                if (min == null || maxAmount == null) return true;
+                return Number(min) < Number(maxAmount);
+            }
+        ),
+        maxAmount: yup.string().required("Max Amount is required").test(
+            "max-greater-than-min",
+            "Max Amount must be greater than Min Amount",
+            function (max) {
+                const { minAmount } = this.parent;
+                if (minAmount == null || max == null) return true;
+                return Number(max) > Number(minAmount);
+            }
+        ),
+    })
+    const hasServiceLimits =
+        formData.serviceLimits.revisionLimit > 0 ||
+        formData.serviceLimits.deliveryTime.trim() !== "" ||
+        formData.serviceLimits.supportPeriod.trim() !== "";
+    const [preFilledLimits, setPreFilledLimits] = useState({
+        revisionLimit: 0,
+        deliveryTime: "",
+        supportPeriod: "",
+    });
+    const [openDialog, setOpenDialog] = useState(false);
+    const [openEditDialog, setOpenEditDialog] = useState(false);
     const [clientData, setClientData] = useState<any>(ClientDataSchema);
     const [clientContactList, setClientContactList] = useState<any>(contactSchema);
     const [showDisconnectModal, setShowDisconnectModal] = useState({ show: false, id: null, name: '' });
@@ -493,7 +593,6 @@ export default function ProposalCreatePage() {
         setProposalDataLoading(true);
         await apiGet<any>(`template/proposal/details?template_id=${templateId}`).then((res) => {
             if (res.data.success) {
-                setProposalDataLoading(false);
                 mapTemplateData(res.data.data);
         }
         }).catch((err) => {
@@ -503,7 +602,94 @@ export default function ProposalCreatePage() {
     }
 
     const mapTemplateData = (data: any) => {
-        
+        let proposalData = data;
+        setStripeData(proposalData?.stripeData);
+        setPayData((prevData: any) => ({
+            ...prevData,
+            payment_required: proposalData?.payment_required,
+            pay_method: proposalData?.payment_provider
+        }))
+        setProposalData(proposalData);
+        setProposalTriggerType(proposalData?.contract_start_type);
+        setProposalStartDate(proposalData?.contract_start_date ? new Date(proposalData?.contract_start_date) : new Date());
+        let defaultClientData: any = internalClientOptions?.find((item: any) => item?.label === 'Demo Client');
+        setGeneralData((prevData) => ({
+            ...prevData,
+            proposal_name: proposalData?.proposal_name,
+            client_id: proposalData?.client_id ? proposalData?.client_id : defaultClientData?.value || null,
+            is_auto_expire: proposalData?.is_auto_expire,
+            expire_in_days: proposalData?.auto_expire_days,
+            contract_start_type: proposalData?.contract_start_type,
+            contract_start_date: proposalData?.contract_start_date ? new Date(proposalData?.contract_start_date) : new Date(),
+            contract_length: proposalData?.contract_length ? proposalData?.contract_length : '1',
+            contract_custom_length: proposalData?.contract_custom_length || 1,
+            contract_end_date: getContractEndDate(proposalData?.contract_start_date || new Date(), proposalData.contract_length === 'custom' ? proposalData.contract_custom_length : proposalData.contract_length || 1),
+        }));
+        setIntroData((prevData: any) => ({
+            ...prevData,
+            message_from: proposalData?.message_from?.email ? proposalData?.message_from?.email : prevData.message_from,
+            template_id: proposalData?.introduction_template_id ? proposalData?.introduction_template_id : null,
+            content_image_data: proposalData?.content_image_data,
+            content_video_data: proposalData?.content_video_data,
+            content_pdf_data: proposalData?.content_pdf_data,
+        }));
+        if (proposalData?.content_pdf_data?.url) {
+            setThemeSteps(['Splash Screen', 'Introduction', 'Brochure', 'Services', 'Pricing', 'Terms', 'Next Step'])
+        }
+        setIntroEditorValue((prevData: any) => ({
+            ...prevData,
+            json: !isLexicalEmpty(proposalData?.introduction_lexical_content) ? proposalData?.introduction_lexical_content : initialIntroEditorValue.json
+        }));
+        if (proposalData?.proposal_template_services?.length > 0) {
+            modifyServiceData(proposalData?.proposal_template_services);
+        }
+        setTermsData((prevData: any) => ({
+            ...prevData,
+            template_id: proposalData?.terms_template_id ? proposalData?.terms_template_id : null,
+        }))
+        setTermsEditorValue((prevData: any) => ({
+            ...prevData,
+            json: !isLexicalEmpty(proposalData?.terms_lexical_content) ? proposalData?.terms_lexical_content : initialTermsEditorValue.json
+        }));
+        setNxtStpData((prevData: any) => ({
+            ...prevData,
+            template_id: proposalData?.next_template_id ? proposalData?.next_template_id : null,
+        }));
+        setNxtStpEditorValue((prevData: any) => ({
+            ...prevData,
+            json: !isLexicalEmpty(proposalData?.next_lexical_content) ? proposalData?.next_lexical_content : initialNextStepsEditorValue.json
+        }));
+        setAppliedColor(proposalData?.proposal_theme_data ? proposalData?.proposal_theme_data?.theme_color : '#375dfb');
+        setSelectedTemplateType(proposalData?.proposal_theme_data ? proposalData?.proposal_theme_data?.theme_template_type : 'dotted_template');
+        let notifiMailData = proposalData?.notification_data?.find((item: any) => item?.type === 'email');
+        let notifiWtsappData = proposalData?.notification_data?.find((item: any) => item?.type === 'whatsapp');
+        let notifiSmsData = proposalData?.notification_data?.find((item: any) => item?.type === 'sms');
+        setEmailEditorValue((prevData: any) => ({
+            ...prevData,
+            json: !isLexicalEmpty(notifiMailData?.content) ? notifiMailData?.content : initialMailNotifiEditorValue.json
+        }))
+        setSendNotification({
+            email: notifiMailData?.send_notification,
+            wtsapp: notifiWtsappData?.send_notification,
+            sms: notifiSmsData?.send_notification
+        })
+        setAddedRecipientList((prevData: any) => ({
+            ...prevData,
+            EMAIL: notifiMailData?.recipients?.map((item: any) => item?.email) || [],
+            WHATSAPP: notifiWtsappData?.recipients?.map((item: any) => {
+                return {
+                    countryCode: item?.code,
+                    phoneNumber: item?.phone
+                }
+            }) || [],
+            SMS: notifiSmsData?.recipients?.map((item: any) => {
+                return {
+                    countryCode: item?.code,
+                    phoneNumber: item?.phone
+                }
+            }) || [],
+        }))
+        setProposalDataLoading(false);
     }
 
     const handleCustomLength = (value: any) => {
@@ -2054,6 +2240,213 @@ export default function ProposalCreatePage() {
         setAddServiceIndex(null);
     }
 
+    const handleAddServiceDrawer = () => {
+        setShowAddServiceDrawer(true);
+        setShowServiceListModal(false);
+    }
+
+    const updateForm = (key: string, value: any) => {
+        setErrors(prev => ({ ...prev, [key]: "" }));
+        setFormData(prev => ({ ...prev, [key]: value }));
+    };
+
+    const updatedSelectedValues = (values: any) => {
+        setErrors(prev => ({ ...prev, tags: "" }));
+        setFormData((prev) => ({
+            ...prev,
+            tags: values
+        }));
+    }
+    const updatePricing = (
+        key: 'currency' | 'amount',
+        value: string
+    ) => {
+        setErrors(prev => ({ ...prev, [key]: "" }));
+        setFormData((prev) => ({
+            ...prev,
+            pricing: {
+                ...prev.pricing,
+                [key]: value
+            },
+        }))
+    };
+
+    const updatePricingRange = (key: any, value: any) => {
+        setErrors(prev => ({ ...prev, minAmount: "", maxAmount: "" }));
+        setFormData((prev) => ({
+            ...prev,
+            pricingRange: {
+                ...prev.pricingRange,
+                [key]: value
+            },
+        }))
+    }
+
+    const validatePriceRange = async () => {
+        try {
+            await priceRangeSchema.validate(formData.pricingRange, { abortEarly: false });
+        } catch (err: any) {
+            if (err.name === "ValidationError") {
+                const fieldErrors: Record<string, string> = {};
+
+                err.inner.forEach((e: any) => {
+                    if (e.path && !fieldErrors[e.path]) {
+                        fieldErrors[e.path] = e.message;
+                    }
+                });
+
+                setErrors(fieldErrors);
+                return;
+            }
+        }
+    }
+
+    const handleOpenChange = (open: boolean) => {
+        if (open) {
+            setPreFilledLimits(formData.serviceLimits);
+        }
+        setOpenDialog(open);
+    }
+
+    const handleServiceLimitChange = (key: string, value: any) => {
+        setErrors(prev => ({ ...prev, [key]: "" }));
+        setPreFilledLimits(prev => ({ ...prev, [key]: value }));
+    }
+    const handleSaveServiceLimit = async () => {
+        try {
+            await serviceLimitSchema.validate(preFilledLimits, { abortEarly: false });
+        } catch (err: any) {
+            if (err.name === "ValidationError") {
+                const fieldErrors: Record<string, string> = {};
+
+                err.inner.forEach((e: any) => {
+                    if (e.path && !fieldErrors[e.path]) {
+                        fieldErrors[e.path] = e.message;
+                    }
+                });
+
+                setErrors(fieldErrors);
+                return;
+            }
+        }
+        setFormData(prev => ({
+            ...prev,
+            serviceLimits: preFilledLimits,
+        }));
+        setPreFilledLimits({ revisionLimit: 0, deliveryTime: "", supportPeriod: "" });
+        setOpenDialog(false);
+    }
+    const getDeliveryValue = (value: string) => {
+        const selectedOption = deliveryOptions.find((option: any) => option.value === value);
+        return selectedOption ? selectedOption.label : "";
+    }
+
+    const handleSave = async () => {
+        try {
+            setLoading(true);
+            let isValid = true;
+            await serviceSchema.validate(formData, { abortEarly: false });
+            if (formData?.priceType !== 'PRICE_RANGE') {
+                await pricingSchema.validate(formData.pricing, { abortEarly: false });
+            } else {
+                await priceRangeSchema.validate(formData.pricingRange, { abortEarly: false });
+            }
+            if (hasServiceLimits) {
+                await serviceLimitSchema.validate(formData.serviceLimits, { abortEarly: false });
+            }
+            if (getLexicalTextLength(formData.description) < 50) {
+                setErrors(prev => ({ ...prev, description: "Description must be at least 50 characters." }));
+                isValid = false;
+            }
+            if (getLexicalTextLength(formData.serviceTerms) < 50) {
+                setErrors(prev => ({ ...prev, serviceTerms: "Service Terms must be at least 50 characters." }));
+                isValid = false;
+            }
+            if (!isValid) {
+                setLoading(false);
+                return;
+            }
+            let payload: any = {
+                service_name: formData.serviceName,
+                tags: formData.tags,
+                description: formData.description?.json,
+                price_type: formData.priceType,
+                price: formData.pricing.amount ? parseFloat(formData.pricing.amount) : 0,
+                price_charge_type: formData.priceChargeType ?? null,
+                price_range_start: formData.pricingRange.minAmount ? parseFloat(formData.pricingRange.minAmount) : 0,
+                price_range_end: formData.pricingRange.maxAmount ? parseFloat(formData.pricingRange.maxAmount) : 0,
+                currency: formData.pricing.currency,
+                quantity: 5,
+                tax_rate: formData.taxRate,
+                tax_custom_rate: formData.taxCustomRate ? parseFloat(formData.taxCustomRate) : 0,
+                billing_type: formData.billingType,
+                service_terms_lexical: formData.serviceTerms?.json,
+                revision_limit: formData.serviceLimits.revisionLimit,
+                delivery_time: formData.serviceLimits.deliveryTime,
+                support_period: formData.serviceLimits.supportPeriod
+            }
+            const res: any = await apiPost('/services', payload);
+            if (res?.data?.success) {
+                toast.push({
+                    message: "Service Created Successfully",
+                    type: "success",
+                });
+                useDataStore.getState().invalidate("serviceList");
+                await apiGet<any>("/services/list").then((listRes: any) => {
+                    if (listRes?.data?.success) {
+                        let services = listRes?.data?.data?.map((item: any) => {
+                            if (item.price_type == "FIXED") {
+                                item.billing_mode = "AUTOMATIC";
+                            } else {
+                                item.billing_mode = "MANUAL";
+                            }
+                            item.discount = 0;
+                            item.discount_type = "PERCENTAGE";
+                            item.tax = item.tax_rate == 'custom' ? `${item.tax_custom_rate}%` : `${item.tax_rate}%`;
+                            item.total = calcIndividualServiceTotal(item);
+                            return item;
+                        })
+                        setServicesList(services);
+                        setLoading(false);
+                        setShowAddServiceDrawer(false);
+                        let currentService = services?.find((item: any) => item.id == res?.data?.data);
+                        handleSelectService(currentService);
+                    }
+                }).catch((err: any) => {
+                    toast.push({
+                        message: err?.data?.message || "Something went wrong",
+                        type: "error",
+                    });
+                });
+            } else {
+                setLoading(false);
+                toast.push({
+                    message: res?.data?.message || "Something went wrong",
+                    type: "error",
+                });
+            }
+        } catch (err: any) {
+            setLoading(false);
+            if (err.name === "ValidationError") {
+                const fieldErrors: Record<string, string> = {};
+
+                err.inner.forEach((e: any) => {
+                    if (e.path && !fieldErrors[e.path]) {
+                        fieldErrors[e.path] = e.message;
+                    }
+                });
+
+                setErrors(fieldErrors);
+                return;
+            } else {
+                toast.push({
+                    message: err.message || "Failed to create service",
+                    type: "error",
+                });
+            }
+        }
+    };
+
     const handleSelectService = (service: any) => {
         if (addServiceIndex !== null) {
             let currentServiceData = [...selectedServiceData];
@@ -3568,6 +3961,69 @@ export default function ProposalCreatePage() {
                     clientUserOptions={clientUserOptions}
                     showClientCreateError={showClientCreateError}
                 />
+                <Drawer direction="right" open={showAddServiceDrawer} onOpenChange={setShowAddServiceDrawer}>
+                    <DrawerContent className="data-[vaul-drawer-direction=right]:sm:max-w-[100%]">
+                        <div className="relative bg-[#F6F8FA] h-full rounded-[10px]">
+                            <DrawerHeader className="p-0 bg-white rounded-t-[10px]">
+                                <DrawerTitle>
+                                    <div className="px-4 py-3 flex justify-between items-center border-b border-[#E2E4E9]">
+                                        <span>Add Service</span>
+                                        <div className="flex gap-2 items-center">
+                                            <Button
+                                                disabled={loading}
+                                                variant="secondaryoutline"
+                                                onClick={() => setShowAddServiceDrawer(false)}
+                                            >
+                                                Cancel
+                                            </Button>
+                                            <Button
+                                                disabled={loading}
+                                                variant="primary"
+                                                onClick={handleSave}
+                                            >
+                                                {loading && <Loader2 className="animate-spin" />}
+                                                Save
+                                            </Button>
+                                        </div>
+                                    </div>
+                                </DrawerTitle>
+                            </DrawerHeader>
+                            <div className="bg-[#F6F8FA] h-[87vh]">
+                                <AddService
+                                    showInnerHeader={false}
+                                    loading={loading}
+                                    setLoading={setLoading}
+                                    formData={formData}
+                                    errors={errors}
+                                    setFormData={setFormData}
+                                    hasServiceLimits={hasServiceLimits}
+                                    preFilledLimits={preFilledLimits}
+                                    setPreFilledLimits={setPreFilledLimits}
+                                    openDialog={openDialog}
+                                    setOpenDialog={setOpenDialog}
+                                    openEditDialog={openEditDialog}
+                                    setOpenEditDialog={setOpenEditDialog}
+                                    tagOptions={tagOptions}
+                                    deliveryOptions={deliveryOptions}
+                                    billingTypeOptions={billingTypeOptions}
+                                    priceTypeOptions={priceTypeOptions}
+                                    priceChargeTypeOptions={priceChargeTypeOptions}
+                                    taxRateOptions={taxRateOptions}
+                                    updateForm={updateForm}
+                                    updatedSelectedValues={updatedSelectedValues}
+                                    updatePricing={updatePricing}
+                                    updatePricingRange={updatePricingRange}
+                                    validatePriceRange={validatePriceRange}
+                                    handleOpenChange={handleOpenChange}
+                                    handleServiceLimitChange={handleServiceLimitChange}
+                                    handleSaveServiceLimit={handleSaveServiceLimit}
+                                    getDeliveryValue={getDeliveryValue}
+                                    handleSave={handleSave}
+                                />
+                            </div>
+                        </div>
+                    </DrawerContent>
+                </Drawer>
                 <SaveTemplateDrawer
                     heading="Add Introduction Template"
                     tempData={introTempData}
@@ -3732,6 +4188,7 @@ export default function ProposalCreatePage() {
                             <Button
                                 variant="secondaryoutline"
                                 className="w-full flex items-center justify-center gap-2"
+                                onClick={() => handleAddServiceDrawer()}
                             >
                                 <Plus size={14} />
                                 Add Services
